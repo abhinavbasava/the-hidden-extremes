@@ -1,0 +1,181 @@
+season,families,sizes,scenario,pairing,method,coverage95,verdict_rate,coverage95_when_verdict,false_equivalence_5pt,false_equivalence_5pt_no_guard,excludes_zero
+Jul-Oct,17,all candidate site-days,none,comonotone,t,1.0,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,none,comonotone,percentile,1.0,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,none,comonotone,bootstrap-t,1.0,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,none,independent,t,0.97,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,none,independent,percentile,0.877,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,none,independent,bootstrap-t,0.867,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,+5 points,comonotone,t,0.927,0.0,,0.0,0.001,0.0
+Jul-Oct,17,all candidate site-days,+5 points,comonotone,percentile,0.91,0.0,,0.0,0.001,0.0
+Jul-Oct,17,all candidate site-days,+5 points,comonotone,bootstrap-t,0.96,0.0,,0.0,0.001,0.0
+Jul-Oct,17,all candidate site-days,+5 points,independent,t,0.973,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,+5 points,independent,percentile,0.923,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,+5 points,independent,bootstrap-t,0.916,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,+10 points,comonotone,t,0.969,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,+10 points,comonotone,percentile,0.957,0.0,,0.0,0.001,0.0
+Jul-Oct,17,all candidate site-days,+10 points,comonotone,bootstrap-t,0.978,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,+10 points,independent,t,0.973,0.0,,0.0,0.006,0.0
+Jul-Oct,17,all candidate site-days,+10 points,independent,percentile,0.932,0.0,,0.0,0.013,0.0
+Jul-Oct,17,all candidate site-days,+10 points,independent,bootstrap-t,0.934,0.0,,0.0,0.01,0.0
+Jul-Oct,17,all candidate site-days,rare large,comonotone,t,0.991,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,rare large,comonotone,percentile,0.991,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,rare large,comonotone,bootstrap-t,0.839,0.0,,0.0,0.001,0.0
+Jul-Oct,17,all candidate site-days,rare large,independent,t,0.995,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,rare large,independent,percentile,0.968,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,rare large,independent,bootstrap-t,0.965,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,heterogeneous,comonotone,t,0.999,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,heterogeneous,comonotone,percentile,0.996,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,heterogeneous,comonotone,bootstrap-t,0.998,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,heterogeneous,independent,t,0.998,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,heterogeneous,independent,percentile,0.987,0.0,,0.0,0.0,0.0
+Jul-Oct,17,all candidate site-days,heterogeneous,independent,bootstrap-t,0.991,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,none,comonotone,t,1.0,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,none,comonotone,percentile,1.0,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,none,comonotone,bootstrap-t,1.0,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,none,independent,t,0.969,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,none,independent,percentile,0.918,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,none,independent,bootstrap-t,0.91,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,+5 points,comonotone,t,0.923,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,+5 points,comonotone,percentile,0.912,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,+5 points,comonotone,bootstrap-t,0.955,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,+5 points,independent,t,0.957,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,+5 points,independent,percentile,0.911,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,+5 points,independent,bootstrap-t,0.91,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,+10 points,comonotone,t,0.967,0.0,,0.0,0.005,0.0
+Jul-Oct,17,max 20 per family,+10 points,comonotone,percentile,0.957,0.0,,0.0,0.006,0.0
+Jul-Oct,17,max 20 per family,+10 points,comonotone,bootstrap-t,0.985,0.0,,0.0,0.002,0.0
+Jul-Oct,17,max 20 per family,+10 points,independent,t,0.972,0.0,,0.0,0.008,0.0
+Jul-Oct,17,max 20 per family,+10 points,independent,percentile,0.939,0.0,,0.0,0.011,0.0
+Jul-Oct,17,max 20 per family,+10 points,independent,bootstrap-t,0.948,0.0,,0.0,0.009,0.0
+Jul-Oct,17,max 20 per family,rare large,comonotone,t,0.995,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,rare large,comonotone,percentile,0.995,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,rare large,comonotone,bootstrap-t,0.826,0.0,,0.0,0.008,0.0
+Jul-Oct,17,max 20 per family,rare large,independent,t,0.982,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,rare large,independent,percentile,0.953,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,rare large,independent,bootstrap-t,0.951,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,heterogeneous,comonotone,t,0.999,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,heterogeneous,comonotone,percentile,0.998,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,heterogeneous,comonotone,bootstrap-t,0.998,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,heterogeneous,independent,t,0.995,0.0,,0.0,0.0,0.0
+Jul-Oct,17,max 20 per family,heterogeneous,independent,percentile,0.98,0.0,,0.0,0.002,0.0
+Jul-Oct,17,max 20 per family,heterogeneous,independent,bootstrap-t,0.983,0.0,,0.0,0.001,0.0
+May-Oct,23,all candidate site-days,none,comonotone,t,1.0,0.0,,0.0,0.0,0.0
+May-Oct,23,all candidate site-days,none,comonotone,percentile,1.0,0.0,,0.0,0.0,0.0
+May-Oct,23,all candidate site-days,none,comonotone,bootstrap-t,1.0,0.0,,0.0,0.0,0.0
+May-Oct,23,all candidate site-days,none,independent,t,0.962,0.994,0.9618,0.0,0.0,0.038
+May-Oct,23,all candidate site-days,none,independent,percentile,0.893,0.994,0.8934,0.0,0.0,0.106
+May-Oct,23,all candidate site-days,none,independent,bootstrap-t,0.872,0.994,0.8732,0.0,0.0,0.126
+May-Oct,23,all candidate site-days,+5 points,comonotone,t,0.894,0.999,0.8949,0.0,0.0,0.981
+May-Oct,23,all candidate site-days,+5 points,comonotone,percentile,0.888,0.999,0.8889,0.0,0.0,0.999
+May-Oct,23,all candidate site-days,+5 points,comonotone,bootstrap-t,0.927,0.999,0.9279,0.0,0.0,0.999
+May-Oct,23,all candidate site-days,+5 points,independent,t,0.964,1.0,0.964,0.0,0.0,0.255
+May-Oct,23,all candidate site-days,+5 points,independent,percentile,0.918,1.0,0.918,0.001,0.001,0.354
+May-Oct,23,all candidate site-days,+5 points,independent,bootstrap-t,0.906,1.0,0.906,0.0,0.0,0.359
+May-Oct,23,all candidate site-days,+10 points,comonotone,t,0.952,1.0,0.952,0.005,0.005,1.0
+May-Oct,23,all candidate site-days,+10 points,comonotone,percentile,0.945,1.0,0.945,0.007,0.007,1.0
+May-Oct,23,all candidate site-days,+10 points,comonotone,bootstrap-t,0.964,1.0,0.964,0.005,0.005,1.0
+May-Oct,23,all candidate site-days,+10 points,independent,t,0.965,1.0,0.965,0.006,0.006,0.671
+May-Oct,23,all candidate site-days,+10 points,independent,percentile,0.928,1.0,0.928,0.012,0.012,0.729
+May-Oct,23,all candidate site-days,+10 points,independent,bootstrap-t,0.923,1.0,0.923,0.006,0.006,0.703
+May-Oct,23,all candidate site-days,rare large,comonotone,t,0.995,0.015,1.0,0.0,0.0,0.015
+May-Oct,23,all candidate site-days,rare large,comonotone,percentile,0.995,0.015,1.0,0.0,0.0,0.015
+May-Oct,23,all candidate site-days,rare large,comonotone,bootstrap-t,0.856,0.015,1.0,0.0,0.005,0.015
+May-Oct,23,all candidate site-days,rare large,independent,t,0.989,0.995,0.9889,0.0,0.0,0.096
+May-Oct,23,all candidate site-days,rare large,independent,percentile,0.976,0.995,0.9759,0.0,0.0,0.207
+May-Oct,23,all candidate site-days,rare large,independent,bootstrap-t,0.966,0.995,0.9658,0.0,0.0,0.249
+May-Oct,23,all candidate site-days,heterogeneous,comonotone,t,0.998,1.0,0.998,0.0,0.0,0.154
+May-Oct,23,all candidate site-days,heterogeneous,comonotone,percentile,0.998,1.0,0.998,0.0,0.0,0.247
+May-Oct,23,all candidate site-days,heterogeneous,comonotone,bootstrap-t,0.999,1.0,0.999,0.0,0.0,0.253
+May-Oct,23,all candidate site-days,heterogeneous,independent,t,0.991,1.0,0.991,0.001,0.001,0.133
+May-Oct,23,all candidate site-days,heterogeneous,independent,percentile,0.983,1.0,0.983,0.001,0.001,0.203
+May-Oct,23,all candidate site-days,heterogeneous,independent,bootstrap-t,0.982,1.0,0.982,0.001,0.001,0.199
+May-Oct,23,max 20 per family,none,comonotone,t,1.0,0.0,,0.0,0.0,0.0
+May-Oct,23,max 20 per family,none,comonotone,percentile,1.0,0.0,,0.0,0.0,0.0
+May-Oct,23,max 20 per family,none,comonotone,bootstrap-t,1.0,0.0,,0.0,0.0,0.0
+May-Oct,23,max 20 per family,none,independent,t,0.958,0.986,0.9574,0.0,0.0,0.042
+May-Oct,23,max 20 per family,none,independent,percentile,0.909,0.986,0.9087,0.0,0.0,0.09
+May-Oct,23,max 20 per family,none,independent,bootstrap-t,0.895,0.986,0.8966,0.0,0.0,0.102
+May-Oct,23,max 20 per family,+5 points,comonotone,t,0.937,0.957,0.9582,0.0,0.0,0.918
+May-Oct,23,max 20 per family,+5 points,comonotone,percentile,0.931,0.957,0.953,0.0,0.0,0.957
+May-Oct,23,max 20 per family,+5 points,comonotone,bootstrap-t,0.967,0.957,0.976,0.0,0.0,0.957
+May-Oct,23,max 20 per family,+5 points,independent,t,0.961,1.0,0.961,0.0,0.0,0.23
+May-Oct,23,max 20 per family,+5 points,independent,percentile,0.913,1.0,0.913,0.0,0.0,0.304
+May-Oct,23,max 20 per family,+5 points,independent,bootstrap-t,0.91,1.0,0.91,0.0,0.0,0.308
+May-Oct,23,max 20 per family,+10 points,comonotone,t,0.968,1.0,0.968,0.004,0.004,0.997
+May-Oct,23,max 20 per family,+10 points,comonotone,percentile,0.965,1.0,0.965,0.003,0.003,1.0
+May-Oct,23,max 20 per family,+10 points,comonotone,bootstrap-t,0.985,1.0,0.985,0.002,0.002,1.0
+May-Oct,23,max 20 per family,+10 points,independent,t,0.969,1.0,0.969,0.007,0.007,0.577
+May-Oct,23,max 20 per family,+10 points,independent,percentile,0.947,1.0,0.947,0.009,0.009,0.637
+May-Oct,23,max 20 per family,+10 points,independent,bootstrap-t,0.953,1.0,0.953,0.006,0.006,0.613
+May-Oct,23,max 20 per family,rare large,comonotone,t,0.991,0.03,1.0,0.0,0.0,0.03
+May-Oct,23,max 20 per family,rare large,comonotone,percentile,0.991,0.03,1.0,0.0,0.0,0.03
+May-Oct,23,max 20 per family,rare large,comonotone,bootstrap-t,0.835,0.03,1.0,0.0,0.004,0.03
+May-Oct,23,max 20 per family,rare large,independent,t,0.994,1.0,0.994,0.0,0.0,0.082
+May-Oct,23,max 20 per family,rare large,independent,percentile,0.984,1.0,0.984,0.0,0.0,0.193
+May-Oct,23,max 20 per family,rare large,independent,bootstrap-t,0.975,1.0,0.975,0.0,0.0,0.219
+May-Oct,23,max 20 per family,heterogeneous,comonotone,t,0.999,0.998,0.999,0.001,0.001,0.177
+May-Oct,23,max 20 per family,heterogeneous,comonotone,percentile,0.995,0.998,0.996,0.001,0.001,0.252
+May-Oct,23,max 20 per family,heterogeneous,comonotone,bootstrap-t,0.996,0.998,0.997,0.0,0.0,0.267
+May-Oct,23,max 20 per family,heterogeneous,independent,t,0.984,1.0,0.984,0.0,0.0,0.141
+May-Oct,23,max 20 per family,heterogeneous,independent,percentile,0.975,1.0,0.975,0.002,0.002,0.21
+May-Oct,23,max 20 per family,heterogeneous,independent,bootstrap-t,0.975,1.0,0.975,0.001,0.001,0.221
+all months,24,all candidate site-days,none,comonotone,t,1.0,0.0,,0.0,0.0,0.0
+all months,24,all candidate site-days,none,comonotone,percentile,1.0,0.0,,0.0,0.0,0.0
+all months,24,all candidate site-days,none,comonotone,bootstrap-t,1.0,0.0,,0.0,0.0,0.0
+all months,24,all candidate site-days,none,independent,t,0.961,0.997,0.9609,0.0,0.0,0.039
+all months,24,all candidate site-days,none,independent,percentile,0.899,0.997,0.8987,0.0,0.0,0.101
+all months,24,all candidate site-days,none,independent,bootstrap-t,0.873,0.997,0.8726,0.0,0.0,0.127
+all months,24,all candidate site-days,+5 points,comonotone,t,0.9,1.0,0.9,0.0,0.0,0.975
+all months,24,all candidate site-days,+5 points,comonotone,percentile,0.892,1.0,0.892,0.0,0.0,1.0
+all months,24,all candidate site-days,+5 points,comonotone,bootstrap-t,0.937,1.0,0.937,0.0,0.0,1.0
+all months,24,all candidate site-days,+5 points,independent,t,0.96,1.0,0.96,0.0,0.0,0.305
+all months,24,all candidate site-days,+5 points,independent,percentile,0.905,1.0,0.905,0.0,0.0,0.384
+all months,24,all candidate site-days,+5 points,independent,bootstrap-t,0.893,1.0,0.893,0.0,0.0,0.4
+all months,24,all candidate site-days,+10 points,comonotone,t,0.955,1.0,0.955,0.0,0.0,1.0
+all months,24,all candidate site-days,+10 points,comonotone,percentile,0.948,1.0,0.948,0.0,0.0,1.0
+all months,24,all candidate site-days,+10 points,comonotone,bootstrap-t,0.969,1.0,0.969,0.0,0.0,1.0
+all months,24,all candidate site-days,+10 points,independent,t,0.971,1.0,0.971,0.005,0.005,0.687
+all months,24,all candidate site-days,+10 points,independent,percentile,0.936,1.0,0.936,0.009,0.009,0.739
+all months,24,all candidate site-days,+10 points,independent,bootstrap-t,0.936,1.0,0.936,0.004,0.004,0.712
+all months,24,all candidate site-days,rare large,comonotone,t,0.992,0.031,1.0,0.0,0.0,0.031
+all months,24,all candidate site-days,rare large,comonotone,percentile,0.992,0.031,1.0,0.0,0.0,0.031
+all months,24,all candidate site-days,rare large,comonotone,bootstrap-t,0.84,0.031,1.0,0.0,0.002,0.031
+all months,24,all candidate site-days,rare large,independent,t,0.991,0.999,0.991,0.0,0.0,0.098
+all months,24,all candidate site-days,rare large,independent,percentile,0.981,0.999,0.981,0.0,0.0,0.222
+all months,24,all candidate site-days,rare large,independent,bootstrap-t,0.977,0.999,0.977,0.0,0.0,0.268
+all months,24,all candidate site-days,heterogeneous,comonotone,t,0.999,1.0,0.999,0.001,0.001,0.198
+all months,24,all candidate site-days,heterogeneous,comonotone,percentile,0.998,1.0,0.998,0.001,0.001,0.283
+all months,24,all candidate site-days,heterogeneous,comonotone,bootstrap-t,0.997,1.0,0.997,0.001,0.001,0.281
+all months,24,all candidate site-days,heterogeneous,independent,t,0.992,1.0,0.992,0.001,0.001,0.137
+all months,24,all candidate site-days,heterogeneous,independent,percentile,0.985,1.0,0.985,0.001,0.001,0.201
+all months,24,all candidate site-days,heterogeneous,independent,bootstrap-t,0.987,1.0,0.987,0.001,0.001,0.199
+all months,24,max 20 per family,none,comonotone,t,1.0,0.0,,0.0,0.0,0.0
+all months,24,max 20 per family,none,comonotone,percentile,1.0,0.0,,0.0,0.0,0.0
+all months,24,max 20 per family,none,comonotone,bootstrap-t,1.0,0.0,,0.0,0.0,0.0
+all months,24,max 20 per family,none,independent,t,0.955,0.991,0.9546,0.0,0.0,0.045
+all months,24,max 20 per family,none,independent,percentile,0.899,0.991,0.8981,0.0,0.0,0.101
+all months,24,max 20 per family,none,independent,bootstrap-t,0.888,0.991,0.89,0.0,0.0,0.109
+all months,24,max 20 per family,+5 points,comonotone,t,0.929,0.975,0.9405,0.0,0.0,0.934
+all months,24,max 20 per family,+5 points,comonotone,percentile,0.921,0.975,0.9323,0.0,0.0,0.975
+all months,24,max 20 per family,+5 points,comonotone,bootstrap-t,0.966,0.975,0.9723,0.0,0.0,0.975
+all months,24,max 20 per family,+5 points,independent,t,0.955,1.0,0.955,0.0,0.0,0.241
+all months,24,max 20 per family,+5 points,independent,percentile,0.922,1.0,0.922,0.0,0.0,0.329
+all months,24,max 20 per family,+5 points,independent,bootstrap-t,0.913,1.0,0.913,0.0,0.0,0.331
+all months,24,max 20 per family,+10 points,comonotone,t,0.948,1.0,0.948,0.009,0.009,0.999
+all months,24,max 20 per family,+10 points,comonotone,percentile,0.939,1.0,0.939,0.009,0.009,1.0
+all months,24,max 20 per family,+10 points,comonotone,bootstrap-t,0.978,1.0,0.978,0.003,0.003,1.0
+all months,24,max 20 per family,+10 points,independent,t,0.963,1.0,0.963,0.005,0.005,0.622
+all months,24,max 20 per family,+10 points,independent,percentile,0.932,1.0,0.932,0.008,0.008,0.689
+all months,24,max 20 per family,+10 points,independent,bootstrap-t,0.929,1.0,0.929,0.006,0.006,0.664
+all months,24,max 20 per family,rare large,comonotone,t,0.996,0.021,1.0,0.0,0.0,0.021
+all months,24,max 20 per family,rare large,comonotone,percentile,0.996,0.021,1.0,0.0,0.0,0.021
+all months,24,max 20 per family,rare large,comonotone,bootstrap-t,0.864,0.021,1.0,0.0,0.001,0.021
+all months,24,max 20 per family,rare large,independent,t,0.987,0.996,0.9869,0.0,0.0,0.112
+all months,24,max 20 per family,rare large,independent,percentile,0.971,0.996,0.9709,0.0,0.0,0.218
+all months,24,max 20 per family,rare large,independent,bootstrap-t,0.966,0.996,0.9669,0.0,0.0,0.244
+all months,24,max 20 per family,heterogeneous,comonotone,t,0.997,0.999,0.997,0.0,0.0,0.178
+all months,24,max 20 per family,heterogeneous,comonotone,percentile,0.996,0.999,0.996,0.0,0.0,0.259
+all months,24,max 20 per family,heterogeneous,comonotone,bootstrap-t,0.996,0.999,0.996,0.0,0.0,0.269
+all months,24,max 20 per family,heterogeneous,independent,t,0.992,1.0,0.992,0.002,0.002,0.119
+all months,24,max 20 per family,heterogeneous,independent,percentile,0.983,1.0,0.983,0.002,0.002,0.171
+all months,24,max 20 per family,heterogeneous,independent,bootstrap-t,0.983,1.0,0.983,0.001,0.001,0.176

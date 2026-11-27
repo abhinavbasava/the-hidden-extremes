@@ -1,0 +1,131 @@
+{
+  "thresholds": {
+    "usg": 35.5,
+    "unhealthy": 55.5
+  },
+  "primary_population": {
+    "regions": [
+      "West"
+    ],
+    "months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "eligibility_column": null,
+    "confirmatory_eligibility_column": "adjudicated_wildfire",
+    "season_sensitivities": {
+      "May-October": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "July-October": [
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "status": "PROPOSED: confirm or change by Dec 15"
+  },
+  "inference": {
+    "analysis_unit": "cluster",
+    "confirmatory_unit": "family_id",
+    "estimand": "mean over units of the within-unit paired miss-rate difference (arm_b minus IDW)",
+    "primary_method": "unit_t",
+    "sensitivity_methods": [
+      "percentile_bootstrap",
+      "bootstrap-t (15_inference_simulation.py)"
+    ],
+    "sensitivity_estimands": [
+      "episode_id, equal weight",
+      "site-day pooled"
+    ],
+    "guard": {
+      "min_units": 20,
+      "min_discordant_units": 5,
+      "max_share_empty_bootstrap_draws": 0.05
+    },
+    "influence": "leave-one-unit-out; FRAGILE flag if dropping one unit changes Q1",
+    "basis": "15_inference_simulation.py coverage study; Cameron and Miller (2015); MacKinnon, Nielsen and Webb (2023)",
+    "simulation_sha256": "d5f7bb5684794caa035043632d8da168044d53875e503c93c4d4b545face2e78"
+  },
+  "ceiling_diagnostic": "exploratory, input-known: misses and false alarms split by whether every neighbor reads below 35.5 (IDW cannot flag those days) or at least one reads at or above it",
+  "threshold_rounding": "raw daily means compared with 35.5; EPA's one-decimal truncation cannot change this call, because trunc(x) >= 35.5 exactly when x >= 35.5",
+  "primary": {
+    "contrast": "arm_b - idw",
+    "metric": "miss_usg_smoke",
+    "hypothesis": "directional: AI misses more",
+    "difference_test": "two-sided 95% bootstrap interval excludes 0",
+    "equivalence_test": "90% bootstrap interval inside +/-bound, reported for each of [5, 9] points",
+    "also_reported": "ratio of miss rates (condition / IDW)"
+  },
+  "key_secondary": [
+    {
+      "contrast": "arm_n_masked - idw",
+      "why": "identical information (fair test)"
+    },
+    {
+      "contrast": "arm_b - ctx_reg",
+      "why": "AI vs conventional model with similar information"
+    }
+  ],
+  "exploratory": [
+    "arm_a - idw",
+    "environment effect",
+    "identifier effect",
+    "INTERACTION",
+    "ctx_reg - idw",
+    "failure analysis",
+    "compression slope",
+    "all secondary metrics",
+    "everything in the all-regions-and-months view"
+  ],
+  "equivalence_margins": [
+    0.05,
+    0.09
+  ],
+  "equivalence_margin_basis": {
+    "5": "stricter bound: about a 30% relative increase on IDW's historical site-day miss rate (16.7%)",
+    "9": "pre-declared sensitivity tolerance, fixed before any AI output. v7-v8 derived it from an 8.9% instrument rate that wrongly counted raw and corrected T640X streams as two monitors; between separate FRM/FEM monitors the West July-October rate is 0.1256. The bound was not widened to match, so 9 is stricter than measured instrument disagreement. No safety or measurement-noise claim"
+  },
+  "weighting": "cluster (pilot: region x date; confirmatory: adjudicated smoke episode), equal weight per cluster",
+  "bootstrap": {
+    "draws": 2000,
+    "seed": 2026,
+    "resample": "clusters with replacement, each draw relabeled"
+  },
+  "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",
+  "missing_values": "unavailable on a USG+ day = miss; on a below-line day reported separately",
+  "negative_readings": "EPA values kept as measured (may be slightly negative); AI values must be >= 0 to parse",
+  "validation_language": "the 2018-2020 comparator results are model-selection validation, not an independent test",
+  "comparator": {
+    "selected_variant": "ctx_unweighted_smearing",
+    "selection_rule": "lowest pooled leave-one-year-out balanced error on smoke-supported days (0.5 miss rate + 0.5 false-alarm rate, Medium/Heavy HMS); ties -> lower population MAE",
+    "lowest_mae_variant": "ctx_ipw_median",
+    "final_train_years": [
+      "2018",
+      "2019"
+    ],
+    "validation_years": [
+      "2018",
+      "2019",
+      "2020"
+    ],
+    "disclosure": "unweighted fit on a sample enriched for USG+ and smoky days: deliberate; it shifts estimates upward, trading calibration for detection",
+    "sensitivity_sha256": "5031e9316f6b87d67a34b057f3f1f4fb0d2b7c3084f3fe7f3b4e4e381c768bfa"
+  }
+}

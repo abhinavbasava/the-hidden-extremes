@@ -1,0 +1,5 @@
+rule,families,families_10plus_high_site_days,largest_family_share_of_high_site_days
+"250 km, 1 d",58,30,0.33
+"500 km, 2 d",46,25,0.41
+"800 km, 3 d",29,20,0.42
+"1200 km, 5 d",22,14,0.56

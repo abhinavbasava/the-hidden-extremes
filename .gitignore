@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# The Hidden Extremes (project-specific)
+cache/
+train_cache/
+gen_mock.csv*
+scores_mock*
+generations.csv*
+*.key

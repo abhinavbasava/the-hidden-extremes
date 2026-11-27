@@ -1,0 +1,12 @@
+{
+  "scoring_key_sha256": "889987fb139b067f2b2ead8a30b0eff5bb1dc6060713f655b612081220d73c41",
+  "inputs_sha256": "2d88d18403d5f0298fdd97ea8bd1682dd352c883170a16e9532fef11654abd20",
+  "n_targets": 50,
+  "frozen_utc": "2026-11-26T01:08:53+00:00",
+  "note": "Written before any AI generation. The scorer refuses a scoring key that differs.",
+  "analysis_plan_sha256": "53fd908522496f087652ef89e9477298f8f32f79d330f18dd689f0e716a6c000",
+  "comparator_predictions_sha256": "88ab09fb290399056f42ca7583cb0a8e74ad7cab9d2d49fff057cc8ec9af4a7a",
+  "plan_frozen_utc": "2026-11-26T22:40:26+00:00",
+  "raw_sources_manifest_sha256": "dd8ea875f097918a2089f5bb5b67d967ffde74c5b8c6c59a24576ce673b0c560",
+  "prompts_sha256": "000ba57a3369a57e728403f3a0772d168bda7ec64127fcb6bbc063fbb90e80bc"
+}
