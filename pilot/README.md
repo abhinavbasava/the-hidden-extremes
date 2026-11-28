@@ -1,4 +1,4 @@
-# Pilot, v9 (Nov 26, 2026)
+# Pilot, v10 (Nov 28, 2026)
 
 Engineering pilot on 50 site-days from **2020**, kept out of the 2021-2025
 confirmatory data. Pilot numbers never enter the final analysis, and nobody
@@ -12,8 +12,8 @@ different AQI category (225.5 and up); never use it for this threshold.
 ## Run it
 
 ```
-python 01_site_days.py daily_88101_2020.csv site_days_2020.csv.gz      # 102,534 site-days, 356 sites
-python 06_pilot_sample.py site_days_2020.csv.gz pilot_targets.csv       # 50 targets, 28 clusters
+python 01_site_days.py daily_88101_2020.csv site_days_2020.csv.gz      # 102,531 site-days (+ _qc.csv)
+python 06_pilot_sample.py site_days_2020.csv.gz pilot_targets.csv       # 50 targets, 31 clusters
 python 07_context.py pilot_targets.csv site_days_2020.csv.gz isd-history.csv cache/ . \
        daily_88101_2020.zip daily_88101_2020.csv      # inputs, scoring key, FROZEN evaluation manifest
 python 08_prompts.py pilot_inputs.csv prompts.jsonl                     # 250 prompts, 5 conditions
@@ -22,11 +22,11 @@ python 01_site_days.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_202
 python 12_contextual_comparator.py site_days_2018_2020.csv.gz isd-history.csv cache/ \
        pilot_inputs.csv . --years 2018 2019 2020 --final-train-years 2018 2019
 python 14_comparator_sensitivity.py comparator_training.csv pilot_inputs.csv  # rebuild + sensitivity
-python 15_inference_simulation.py ../episodes/candidate_smoke_episodes_v2.csv comparator_training.csv  # picks the interval method
+python 15_inference_simulation.py ../episodes/candidate_smoke_episodes_v2.csv comparator_training.csv  # picks the Q1/Q2 rules
 python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv \
-       --comparator comparator_predictions.csv          # bounds + analysis plan + raw hashes, FROZEN
+       --comparator comparator_predictions.csv --hms-cache <HMS zips>  # plan + raw hashes, FROZEN
 python validate_v5.py .                                                 # preflight
-python 11_selftest.py                                                   # 24/24 must pass
+python 11_selftest.py                                                   # 26/26 must pass
 python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv \
        --provider anthropic --model <exact model id> --repeats 3        # 750 AI records, random order
 python validate_v5.py . --run generations.csv                           # postflight
@@ -38,7 +38,7 @@ Order matters: 12, 14 and 13 run BEFORE 09. The scorer refuses to run if the
 scoring key, the analysis plan or the comparator predictions changed after
 they were frozen; `raw_sources_manifest.csv` hashes the original EPA archives. `00_download_sources.py sources_manifest.csv downloads/`
 re-downloads every source file and checks its SHA-256
-(`comparator_sources_manifest.csv` lists the 1,826 comparator training files).
+(`comparator_sources_manifest.csv` lists the 1,822 comparator training files).
 Keep API keys in environment variables (`ANTHROPIC_API_KEY` or
 `OPENAI_API_KEY`), never in a file, the ZIP or a chat. Cost: 750 short
 requests, roughly $1-2 on a current mid-tier model.
@@ -65,21 +65,48 @@ sensitivities; the scorer enforces whatever `analysis_plan.json` says).
 Directional hypothesis (AI misses more), two-sided intervals. The estimand is
 the mean over units (smoke-event families in the confirmatory study) of the
 within-unit difference in miss rate. Two separate questions, both reported:
-- Q1 difference: does the 95% interval exclude 0?
-- Q2 equivalence: is the 90% interval inside +/-5 points? Inside +/-9?
+- Q1 difference: does the 95% unit t interval exclude 0, AND does the exact
+  sign-flip test give p < 0.05? (v10)
+- Q2 equivalence: does the 98% studentized bootstrap interval sit inside
+  +/-5 points? Inside +/-9? (v10; see "Interval rules" below)
 
 The ratio of miss rates (AI / IDW) sits beside every difference, so 25% vs 17%
 reads as "47% more misses", whatever Q2 says. "No difference detected" is
 never reported as "AI matches IDW". Everything is also scored for all regions
 and months, labelled exploratory.
 
-**Interval method (v9):** the unit t interval, chosen by
-`15_inference_simulation.py` before any AI output. With the real family sizes
-and real IDW miss rates, across five assumed effect patterns, nominal 95%
-t intervals covered 90-100% of the time (mean 97%); percentile bootstraps
-89-100% and studentized bootstraps 84-100%. Both bootstraps are still
-reported as sensitivity checks. False "equivalence" stayed at or below 1.2%:
-with about 23 families the realistic risk is wide intervals, not false calls.
+**Interval rules (v10), chosen by `15_inference_simulation.py` before any AI
+output.** The simulation uses the real family sizes (22 May-October, 23 all
+months) and the real per-region-day IDW miss rates, with three ways AI and
+IDW errors can line up (same days, independent, opposite days) and days
+either independent or in blocks of 5 that share one draw.
+
+**v10 correction (my error in v9):** v9 reported false "equivalence" at or
+below 1.2%. Its "+5 points" scenario was really a 3.6-point gap, because miss
+rates cap at 100% and about a quarter of real West region-days already have
+IDW missing 95% or more. So the check never put the true gap at the bound.
+With the scenarios calibrated so the gap sits exactly at the bound:
+
+| Q2 rule | False equivalence, gap at 5 pts | Gap at 9 pts | Shows equivalence when no gap: 5 pts | 9 pts |
+|---|---|---|---|---|
+| 90% t (the v9 rule) | 17.6% | 18.6% | 11.1% | 40.4% |
+| 98% t | 8.8% | 10.0% | 3.5% | 24.4% |
+| 95% bootstrap-t | 5.4% | 6.4% | 4.6% | 23.4% |
+| **98% bootstrap-t (v10 rule)** | **2.4%** | **3.2%** | **2.8%** | **17.3%** |
+
+The failures come from the cells where AI misses on IDW's missed days plus a
+few more, which the ceiling diagnostic suggests is the realistic case. Only
+the 98% bootstrap-t kept both bounds at or below 5%, so it is frozen as the
+Q2 rule. The cost is stated in advance: with 23 families, Q2 will usually
+read "not shown" even if AI and IDW perform alike. That outcome is not
+evidence of a gap, and the poster leads with the estimate and Q1.
+
+Q1's worst false-positive rate with no true difference: 4.0%. The published
+95% interval is the unit t interval, labeled "nominal 95%": its simulated
+coverage of the realized difference runs from 0.79 (same-day errors, blocked
+days) to 1.00, and coverage of a wider population of smoke families falls to
+0.74 when effects are rare and large. The confirmatory claim is about these
+events.
 
 **Inference guard:** Q1 and Q2 are stated only if at least 20 units
 contribute smoke-supported USG+ days, at least 5 show any AI-IDW difference,
@@ -89,10 +116,19 @@ IDW make the same call on every day, the scorer says so as a descriptive
 finding. The pilot has 13 units, so its verdict reads "DESCRIPTIVE ONLY" by
 design. Verdicts use full-precision values (v8 rounded first).
 
+**Recovery matrix (v10, after the ChatGPT v9 audit):** a net difference can
+hide swaps. The scorer now writes `<out>_recovery.csv`: on smoke-supported
+USG+ days, both detect / AI recovers a day IDW missed / AI loses a day IDW
+caught / both miss; on below-line days, both quiet / AI-only false alarm /
+IDW-only false alarm / both false alarm. When the guard blocks a verdict it
+also says whether AI and IDW made the same call everywhere or whether
+recoveries and losses cancelled.
+
 **Ceiling diagnostic (v9, exploratory, input-known):** IDW is a weighted
-average, so it can never exceed its largest neighbor. On 2018-2020 data, 122
-of 2,346 smoke-supported USG+ days had every neighbor below 35.5, and IDW
-missed all 122 (31% of its misses; ChatGPT found this, and it reproduces).
+average, so it can never exceed its largest neighbor. On 2018-2020 data
+(v10 rebuild), 120 of 2,339 smoke-supported USG+ days had every neighbor
+below 35.5, and IDW missed all 120 (30% of its misses; ChatGPT found this in
+v8, and it reproduces). The selected regression missed all 120 too.
 The scorer reports misses and false alarms separately for these days, so the
 poster can ask whether the AI recovers extremes IDW cannot see, and at what
 false-alarm cost.
@@ -121,34 +157,45 @@ read below 35.5?
 
 | Subset | Ordered pairs | Second monitor below 35.5 |
 |---|---|---|
-| All collocated pairs | 1,999 | 17.6% |
-| **West, July-October** | **1,091** | **12.6%** |
-| Same window, each region x date weighted equally | 1,091 (88 clusters) | 21.5% |
+| All collocated pairs | 1,914 | 16.6% |
+| West, July-October | 1,034 | 11.6% |
+| Same window, each region x date weighted equally | 1,034 (88 clusters) | 21.5% |
 | Same window, same method code | 267 | 8.6% |
-| Same window, different method codes | 824 | 13.8% |
-| West, May-October | 1,104 | 12.9% |
-| West, all months | 1,964 | 17.2% |
-| Southeast | 35 | 37.1% |
-| Pair median 35.5-55.4 (near the line) | 1,198 | 11.0% |
-| Excluded: raw vs corrected streams of one T640X | 701 | 3.6% |
+| Same window, different method codes | 767 | 12.6% |
+| Same window, smoke-supported (Medium/Heavy plume over the site) | 851 | 8.3% |
+| West, May-October | 1,047 | 11.9% |
+| West, all months | 1,892 | 16.5% |
+| **West, all months, smoke-supported (closest to the primary population)** | **942** | **8.1%** |
+| Southeast | 22 | 27.3% |
+| Pair median 35.5-55.4 (near the line) | 1,174 | 10.1% |
 
-**v9 correction (my error):** AQS reports the Teledyne T640/T640X twice, raw
-(method 236/238) and corrected (736/738), under separate POCs. v7 and v8
-counted those streams as two monitors; they made up a third of the West
-July-October "pairs" and agree almost always, which pulled the rate down to
-8.9%. Between separate monitors the rate is 12.6%.
+**v10 correction (found by the ChatGPT v9 audit):** v9 stopped pairing the
+raw (method 236/238) and corrected (736/738) streams of one Teledyne T640X
+with each other, but both streams still entered the site-day values and
+could still pair with other monitors. EPA's guidance says both versions stay
+in AQS and users should pick by method code; v10 drops 236/238 in
+`01_site_days.py` and here. The West July-October rate moves from 12.6% to
+11.6%.
 
-The bounds stay fixed at **5 and 9 points**, set before any AI output and not
-widened after this correction; 9 is now stricter than measured instrument
-disagreement. Neither is a safety threshold, and the 12.6% is a conditional
-disagreement rate between instruments, a different quantity from an
+v10 also withdraws a v9 sentence: "9 is now stricter than measured
+instrument disagreement." On smoke-supported days, the subset closest to the
+primary population, the rate is 8.1%, so 9 is looser there. The measured
+rate runs from 8% to 22% depending on subset and weighting, which is why it
+cannot justify any one bound. The bounds stay fixed at **5 and 9 points**,
+set before any AI output; they are tolerances, neither is a safety
+threshold, and instrument disagreement is a different quantity from an
 acceptable gap between methods. These pairs are any two FRM/FEM POCs at one
 site, not the designated QA collocated pairs EPA uses for precision (40 CFR
 Part 58, Appendix A).
 
 Poster fact: two separate federal-grade monitors at the same Western site
-disagree about whether the air is unhealthy on one smoky day in eight, and
-on one in five when each smoke day counts once.
+disagree about whether the air is unhealthy on about one smoke-covered day
+in twelve (West, all months), and on one July-October day in five when each
+region-day counts once.
+Example from the pilot's own neighbors: on Oct 9, 2020 at Mammoth Lakes, CA,
+the filter sampler read 43.0 and the corrected T640X 66.4 ug/m3 (the raw
+T640X stream, now excluded, 68.3). v9 took the median of three rows (66.4);
+v10 gives each instrument one vote (54.7).
 
 ## The comparator, and two findings worth a poster panel
 
@@ -161,24 +208,24 @@ false-alarm rate).
 
 These 2018-2020 numbers CHOSE the comparator, so they are **model-selection
 validation**, not an unbiased test of it (Cawley and Talbot, 2010). Pooled
-leave-one-year-out results (2,346 smoke-supported USG+ days; 8,004
-smoke-supported below-line days):
+leave-one-year-out results on the v10 rebuild (2,339 smoke-supported USG+
+days; 8,008 smoke-supported below-line days):
 
 | Method | Misses (smoke USG+) | False alarms (smoke, below line) | Balanced error | Population MAE |
 |---|---|---|---|---|
-| **ctx_reg (selected: unweighted, smearing)** | **13.3%** | 6.5% | **0.099** | 2.86 |
-| IDW | 16.7% | 4.9% | 0.108 | 2.47 |
-| Lowest-MAE variant (weighted, median) | 27.3% | 2.7% | 0.150 | 2.47 |
+| **ctx_reg (selected: unweighted, smearing)** | **13.3%** | 6.5% | **0.099** | 2.79 |
+| IDW | 17.0% | 4.8% | 0.109 | 2.43 |
+| Lowest-MAE variant (weighted, median) | 24.9% | 3.0% | 0.139 | 2.41 |
 
-**Finding 1:** the variant with the best average accuracy misses more than a
+**Finding 1:** the variant with the best average accuracy misses about a
 quarter of smoke-supported unhealthy days. Average accuracy hides extremes,
 in a conventional model, before any AI is involved.
 
 **Finding 2 (v8):** IDW's misses depend on how widespread the smoke is. On
-2018-2020 smoke-supported USG+ days, IDW missed 90% at sites that were the
-only USG+ site in their region that day (31 site-days), 71% with 2-3 such
-sites (34), 36% with 4-10 (228) and 13% with more than 10 (2,053). Counting
-each region-day once, its miss rate is 43%, not 17%. Caveat (ChatGPT, v8
+2018-2020 smoke-supported USG+ days (v10), IDW missed 89% at sites that were
+the only USG+ site in their region that day (18 site-days), 83% with 2-3 such
+sites (24), 41% with 4-10 (208) and 13% with more than 10 (2,089). Counting
+each region-day once, its miss rate is 44%, not 17%. Caveat (ChatGPT, v8
 audit): "sites" here means sites in the comparator's sample, not every
 monitor, so a count of one does not prove the smoke was geographically
 isolated.
@@ -186,9 +233,9 @@ isolated.
 **Finding 3 (ChatGPT, v8 audit; reproduced):** the cleaner version of the same
 idea is the IDW ceiling. A weighted average cannot exceed its largest input,
 so when every neighbor reads below 35.5, IDW cannot flag the day. That held
-for 122 of 2,346 smoke-supported USG+ days, all 122 missed (31% of IDW's
-392 misses); in the West, May-October, 116 of 2,106, all missed, against 250
-misses in 1,990 when some neighbor reached USG+. The ceiling is known from
+for 120 of 2,339 smoke-supported USG+ days, all 120 missed (30% of IDW's
+397 misses); in the West, May-October, 114 of 2,099, all missed, against 257
+misses in 1,985 when some neighbor reached USG+ (v10 rebuild). The ceiling is known from
 the inputs alone, so it can split the AI comparison without any outcome
 peeking. Nearby science supports it: during 2020 Front Range smoke, monitor
 correlation for regional smoke fell off beyond about 8 km (McGuire et al.,
@@ -200,16 +247,16 @@ The same variant wins every time:
 
 | Scenario | Selected balanced error | IDW balanced error |
 |---|---|---|
-| As frozen (site-day weighting) | 0.099 | 0.108 |
-| Every pilot date removed (2,545 rows, 824 smoke USG+) | 0.109 | 0.119 |
-| 2018-2019 only | 0.119 | 0.127 |
-| Each region-day weighted equally | 0.221 | 0.234 |
-| Pilot dates removed and equal weighting | 0.247 | 0.257 |
+| As frozen (site-day weighting) | 0.099 | 0.109 |
+| Every pilot date removed (3,269 rows, 997 smoke USG+) | 0.108 | 0.117 |
+| 2018-2019 only | 0.114 | 0.127 |
+| Each region-day weighted equally | 0.224 | 0.238 |
+| Pilot dates removed and equal weighting | 0.254 | 0.263 |
 
 Disclosure: the selected variant is the unweighted fit on a sample that
 over-represents USG+ and smoky days. It sits above the population average on
 purpose, trading calibration for detection. The 2020 pilot is therefore an
-engineering exercise for the comparator too: 2,545 rows from its 28 dates
+engineering exercise for the comparator too: 3,269 rows from its 31 dates
 helped choose the variant (only the 50 target site-days were excluded).
 
 ## Safeguards
@@ -235,10 +282,15 @@ helped choose the variant (only the 50 target site-days were excluded).
 - v9: the scorer refuses blank analysis-unit IDs, a missing eligibility flag,
   or inputs and prompts that differ from the frozen evaluation manifest; the
   unit and interval method come only from the frozen plan.
+- v10: the scorer checks its own hash and `bootstrap_lib.py` against the
+  frozen manifest (an edited scorer refuses to score), checks the run's
+  repeats against the plan, and refuses a confirmatory plan unless
+  `PROTOCOL_APPROVAL.md` status is "approved". A hash proves a file did not
+  change; only the dated approval record shows who agreed to it.
 
 ## Go / no-go (written before running)
 
-1. Self-test 24/24, preflight and postflight pass.
+1. Self-test 26/26, preflight and postflight pass.
 2. Under 5% of records fail to parse in every condition.
 3. One returned model for the whole run.
 4. The run completes without manual fixes.
@@ -250,21 +302,23 @@ helped choose the variant (only the 50 target site-days were excluded).
    both recommended May-October in v8. The data argue for no calendar window
    at all: on 2018-2020 West smoke-supported USG+ days, November (238, the
    2018 Camp Fire) outnumbers July (78), and the one confirmatory candidate
-   outside May-October, E029 (California, Jan 7-10, 2025), matches the dates
+   outside May-October, E028 (California, Jan 7-10, 2025; E029 before v10), matches the dates
    of the Los Angeles fires. A season filter is a crude stand-in for "is this
    wildfire smoke?", and adjudication answers that directly. Proposed:
 
    | Choice | Episodes | Families | Role |
    |---|---|---|---|
-   | West, adjudicated wildfire smoke, any month | 53 | 24 | primary |
-   | West, May-October | 52 | 23 | sensitivity |
+   | West, adjudicated wildfire smoke, any month | 52 | 23 | primary |
+   | West, May-October | 51 | 22 | sensitivity |
    | West, July-October | 46 | 17 | sensitivity (descriptive: under 20) |
 
    Unit: adjudicated smoke-event families, equal weight, unit t interval;
    episode-weighted and site-day estimates as sensitivity. These are
-   automated candidate counts: all 59 review decisions are still blank, only
-   15 May-October families have 10 or more candidate high site-days, and
-   adjudication may merge or drop some (do not split events to reach 20).
+   automated candidate counts after the v10 EPA rebuild: all 56 review
+   decisions are still blank, only 15 families (14 May-October) have 10 or
+   more candidate high site-days, and adjudication may merge or drop some (do
+   not split events to reach 20). The v10 rebuild renumbered episodes; the Los
+   Angeles January 2025 candidate is now E028.
    Science Advances (Kalashnikov et al., 2026) does not define a May-October
    season in its abstract, so it cannot justify one. To adopt, edit `PRIMARY`
    in `13_freeze_plan.py`, rerun it, and log why, before generation.
@@ -275,26 +329,57 @@ helped choose the variant (only the 50 target site-days were excluded).
    Proposed: West = primary analysis; Southeast = pre-specified robustness
    analysis and a featured North Carolina case study, corroborated with NC
    DEQ's exceptional-events demonstration (2023 Canadian smoke, Mecklenburg
-   and Davidson monitors). The Southeast instrument disagreement (37%, on
-   only 35 separate-monitor pairs) is another reason not to make it primary.
+   and Davidson monitors). The Southeast instrument disagreement (27%, on
+   only 22 separate-monitor pairs) is another reason not to make it primary.
 4. Which conditions go into the confirmatory run. ChatGPT and I agree: keep
    the five; add none.
 5. Retrain ctx_reg on 2018-2020 for the confirmatory study
    (`--final-train-years 2018 2019 2020`), rerun 14, freeze before generation.
-6. Missing data: 3 targets lack weather and 15 more lack precipitation (18 of
-   50 without precipitation); 1 precipitation value uses an approximate
-   6-hour window. Keep them with "missing" in the prompt and run a
-   complete-weather sensitivity check.
+6. Missing data (v10 pilot): 2 targets lack weather and 17 more lack
+   precipitation (19 of 50 without precipitation); every reported
+   precipitation value comes from 1-hour reports. Keep them with "missing" in
+   the prompt and run a complete-weather sensitivity check.
+7. **Sign `PROTOCOL_APPROVAL.md`** (v10): both partners, separately, dated,
+   item by item, before any confirmatory generation.
 
 ## Known pilot facts
 
-- Every 2020 Southeast USG+ day fell on July 5 or June 27: potential
-  non-wildfire controls (fireworks; Saharan dust). Plume absence alone does not
-  prove the source.
-- IDW on the real pilot data: 21 of 25 USG+ days flagged, 18 of 20
-  smoke-supported (13 clusters), 0 false alarms, MAE 9.04 ug/m3.
+- The five 2020 Southeast USG+ pilot targets fall on June 27 (four) and
+  July 4 (one), all with no HMS plume: potential non-wildfire controls
+  (Saharan dust; fireworks). Plume absence alone does not prove the source.
+- IDW on the rebuilt v10 pilot (50 targets, 39 new after resampling): 21 of
+  25 USG+ days flagged, 18 of 20 smoke-supported (15 clusters), 0 false
+  alarms in 25 below-line days, MAE 6.35 ug/m3.
 - 2019 had only 6 smoke-supported USG+ days in the comparator pool; it is
   flagged and contributes almost nothing to detection estimates.
+
+## Changes from v9 (after the ChatGPT v9 audit)
+
+- **EPA source data rebuilt.** `01_site_days.py` drops the original T640/T640X
+  streams (method 236/238), requires a method code on every row, gives each
+  instrument one vote, and writes a QC count file. 2018-2020: 38,560
+  site-days changed value (median 0.45 ug/m3), 17 fell from USG+ to below.
+  2021-2025: 64,444 changed, 1,576 removed, 32 fell from USG+. Everything
+  downstream was rerun: pilot sample (39 of 50 targets new), inputs, scoring
+  key, prompts, comparator (1,691 training truths changed, 15 class
+  switches), episodes (59 to 56 eligible, 29 to 27 families) and the plan.
+- Instrument table rebuilt without raw T640X streams, with smoke-supported
+  subsets; the "9 is stricter than instrument disagreement" claim withdrawn.
+- **Q1 rule:** interval excludes 0 AND exact sign-flip p < 0.05 (ChatGPT's
+  5-family counterexample passes a t test with p = 0.022 but has sign-flip
+  p = 2/32 = 0.0625).
+- **Q2 rule:** 98% studentized bootstrap, replacing the 90% t interval, after
+  the corrected simulation found false equivalence up to 18% (my v9 error,
+  above).
+- Simulation: calibrated bound scenarios, opposite-day pairing, blocks of
+  correlated days, realized vs population estimands, a minimum of 50
+  verdicts before reporting conditional coverage, and a Q2 rule search.
+- Scorer: recovery matrix; zero-net message separates "same call everywhere"
+  from cancelling recoveries and losses; Q1 and Q2 fragility flags; the
+  published primary interval is the plan's method, with the bootstrap in
+  separate columns; self-hash check; plan-repeats check; approval gate.
+  Monte Carlo sign-flip p-values now count the observed pattern.
+- `PROTOCOL_APPROVAL.md` added; self-test 26/26.
 
 ## Changes from v8 (after the ChatGPT v8 audit)
 

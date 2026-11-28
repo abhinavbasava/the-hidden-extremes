@@ -8,14 +8,20 @@ PRIMARY OUTCOME (practical): arm_b minus IDW in miss rate on smoke-supported
 USG+ days (truth >= 35.5 under a Medium/Heavy HMS plume). Directional
 hypothesis (AI misses MORE), two-sided intervals. Two SEPARATE questions,
 answered independently (both can be true at once):
-  Q1 difference   does the 95% interval exclude 0?  -> "detectably more" / "detectably fewer" / "not detected"
-  Q2 equivalence  is the 90% interval inside +/-bound? reported at EACH bound in
-                  analysis_plan.json (v8: 5 and 9 points); never a safety claim
+  Q1 difference   does the 95% unit t interval exclude 0 AND is the exact
+                  sign-flip p < 0.05? (v10)  -> "detectably more" / "detectably
+                  fewer" / "not established" / "no difference detected"
+  Q2 equivalence  is the unit t interval at the plan's q2_interval_level inside
+                  +/-bound? Reported at EACH bound in analysis_plan.json (5 and 9
+                  points); never a safety claim. v10: the level comes from the
+                  plan, chosen by 15_inference_simulation.py so that the worst
+                  false-equivalence rate AT the bound stays <= 5%; a 90%
+                  interval reached 17% when AI and IDW miss on the same days.
 The ratio of miss rates (condition / IDW) is printed beside the difference.
 "Not detected" is never reported as "AI matches IDW".
 
-PRIMARY POPULATION (v8): the regions and months in analysis_plan.json
-(proposed: West, July-October). Primary and key secondary contrasts are
+PRIMARY POPULATION: the regions, months and eligibility column in
+analysis_plan.json (proposed in v9: West, adjudicated wildfire smoke, all months). Primary and key secondary contrasts are
 computed on that population; a second, labelled "all regions and months" view
 covers everything and is exploratory.
 INFERENCE (v9, after the ChatGPT v8 audit): the estimand is the mean over
@@ -85,8 +91,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # our own folder (works under python -I)
-from bootstrap_lib import (cluster_rate, inference_guard, leave_one_out, resample_clusters,  # noqa: E402
-                           t_interval, unit_differences)
+from bootstrap_lib import (bootstrap_t_interval, cluster_rate, inference_guard, leave_one_out, resample_clusters,  # noqa: E402
+                           sign_flip_p, t_interval, unit_differences)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("key")
@@ -129,12 +135,24 @@ if em.get("inputs_sha256") != sha(a.inputs):
     problems.append("model inputs changed since the evaluation manifest froze them")
 if "prompts_sha256" not in em or em["prompts_sha256"] != sha(a.prompts):
     problems.append("prompts missing from the evaluation manifest or changed since freeze (rerun 13 after 08)")
+for f, k in ((os.path.abspath(__file__), "scorer_sha256"),
+             (os.path.join(os.path.dirname(os.path.abspath(__file__)), "bootstrap_lib.py"), "bootstrap_lib_sha256")):
+    if k in em and em[k] != sha(f):
+        problems.append(f"{os.path.basename(f)} changed since the plan was frozen (the frozen scorer must score)")
 plan = json.load(open(a.plan)) if os.path.exists(a.plan) else {}
+if plan.get("mode") == "confirmatory" and plan.get("approval", {}).get("status") != "approved":
+    problems.append("confirmatory plan lacks a dated approval by both partners (PROTOCOL_APPROVAL.md)")
 MARGINS = plan.get("equivalence_margins", [])
 POP = plan.get("primary_population", {"regions": [], "months": []})
 INF = plan.get("inference", {})
 UNIT = INF.get("analysis_unit", "cluster")
 METHOD = INF.get("primary_method", "percentile_bootstrap")
+Q2L = float(INF.get("q2_interval_level", 0.90))  # two-sided level of the Q2 equivalence interval
+Q2M = INF.get("q2_method", "unit_t")  # v10 plan: bootstrap_t at 0.98 (simulation-calibrated)
+
+
+def q2_interval(x):
+    return bootstrap_t_interval(x, Q2L) if Q2M == "bootstrap_t" else t_interval(x, Q2L)
 GUARD = INF.get("guard", {"min_units": 20, "min_discordant_units": 5, "max_share_empty_bootstrap_draws": 0.05})
 ELIG = POP.get("eligibility_column")
 key = pd.read_csv(a.key)
@@ -158,6 +176,8 @@ if set(got) != expected:
     problems.append(f"key set mismatch: {len(expected - set(got))} missing, {len(set(got) - expected)} unexpected")
 if set(key.target_id) != set(prm.target_id):
     problems.append("scoring key targets differ from prompt targets")
+if plan.get("repeats") and man.get("repeats") != plan["repeats"]:
+    problems.append(f"run used {man.get('repeats')} repeats; the frozen plan requires {plan['repeats']}")
 for mk, frozen in [("prompts_sha256", em.get("prompts_sha256")), ("inputs_sha256", em.get("inputs_sha256"))]:
     if man.get(mk) != frozen:
         problems.append(f"run manifest {mk} does not match the frozen evaluation manifest")
@@ -229,6 +249,8 @@ def metrics(d, c, w="unit"):
             "miss_usg_smoke": 1 - wrate(d, usg & d.smoke, flag, w),
             "miss_usg_available": 1 - wrate(d, usg & avail, flag, w),
             "false_alarm": wrate(d, low & avail, flag, w),
+            "false_alarm_all_targets": wrate(d, low, flag, w),
+            "false_alarm_smoke": wrate(d, low & d.smoke & avail, flag, w),
             "unavailable_on_low_days": int((low & ~avail).sum()),
             "miss_unhealthy": 1 - wrate(d, unh, (v >= UNH).astype(float), w),
             "median_ratio_usg": float((v / t)[usg & avail].median()) if (usg & avail).any() else np.nan,
@@ -304,50 +326,85 @@ eligible = df.region.isin(POP["regions"]) & df.month.isin(POP["months"])
 if ELIG:
     eligible &= df[ELIG].astype(bool)
 dprim = df[eligible]
+if dprim.empty:
+    sys.exit("STOP: the primary population is empty (check regions, months and the eligibility column)")
 rows_p, boot_p, n_cl_p = score_view(dprim, "primary")
 rows_s, _, _ = score_view(dprim, "primary, site-day weighted (sensitivity)", "pooled")
 rows_a, _, n_cl_a = score_view(df, "all regions and months (exploratory)")
 full = pd.DataFrame(rows_p + rows_s + rows_a)  # full precision: every verdict below reads this
-full.round(3).to_csv(a.out, index=False)
-out = full.round(3)
+full["interval_method"] = "percentile_bootstrap"
 
 # ---------- verdict (primary population, full precision) ----------
 pm = (dprim.truth_pm25 >= USG) & dprim.smoke
-miss_b = 1 - (dprim.arm_b >= USG).astype(float) if "arm_b" in dprim else None
-miss_i = 1 - (dprim.idw >= USG).astype(float)
-d_u = unit_differences(dprim, pm, miss_b, miss_i) if miss_b is not None else pd.Series(dtype=float)
+det_b = (dprim.arm_b >= USG).astype(float) if "arm_b" in dprim else None
+det_i = (dprim.idw >= USG).astype(float)
+d_u = unit_differences(dprim, pm, 1 - det_b, 1 - det_i) if det_b is not None else pd.Series(dtype=float)
 boot_prim = boot_p[(PRIM, "miss_usg_smoke")].values
-pr = full[(full.population == "primary") & (full.comparison == PRIM) & (full.metric == "miss_usg_smoke")].iloc[0]
-t95, t90 = t_interval(d_u.values, 0.95), t_interval(d_u.values, 0.90)
-ints = {"unit_t": (t95, t90), "percentile_bootstrap": ((pr.ci95_low, pr.ci95_high), (pr.ci90_low, pr.ci90_high))}
-(lo, hi), (lo90, hi90) = ints[METHOD]
+sel = (full.population == "primary") & (full.comparison == PRIM) & (full.metric == "miss_usg_smoke")
+pr = full[sel].iloc[0]
+t95, t90, tq2 = t_interval(d_u.values, 0.95), t_interval(d_u.values, 0.90), q2_interval(d_u.values)
+ints = {"unit_t": (t95, t90, tq2),
+        "percentile_bootstrap": ((pr.ci95_low, pr.ci95_high), (pr.ci90_low, pr.ci90_high), (pr.ci90_low, pr.ci90_high))}
+(lo, hi), (lo90, hi90), (lo_q2, hi_q2) = ints[METHOD]
+p_flip = sign_flip_p(d_u.values)
+recov = int(((det_b == 1) & (det_i == 0) & pm).sum()) if det_b is not None else 0
+loss = int(((det_b == 0) & (det_i == 1) & pm).sum()) if det_b is not None else 0
+any_dis = int(((det_b != det_i) & pm).groupby(dprim.cluster).any().sum()) if det_b is not None else 0
 ok, why = inference_guard(d_u.values, boot_prim, GUARD["min_units"], GUARD["min_discordant_units"],
                           GUARD["max_share_empty_bootstrap_draws"])
+# the published primary interval is the plan's method (v10: scores.csv used to show the bootstrap)
+full.loc[sel, ["boot_ci95_low", "boot_ci95_high", "boot_ci90_low", "boot_ci90_high"]] = \
+    [pr.ci95_low, pr.ci95_high, pr.ci90_low, pr.ci90_high]
+full.loc[sel, ["ci95_low", "ci95_high", "ci90_low", "ci90_high", "interval_method"]] = [lo, hi, lo90, hi90, METHOD]
+full.loc[sel, ["q2_ci_low", "q2_ci_high", "q2_level", "q2_method"]] = \
+    [lo_q2, hi_q2, Q2L if METHOD == "unit_t" else 0.90, Q2M if METHOD == "unit_t" else "percentile_bootstrap"]
+full.loc[sel, "sign_flip_p"] = p_flip
+full.round(4).to_csv(a.out, index=False)
+out = full.round(3)
 
 
-def q1_of(l, h):
-    return ("detectably MORE misses than IDW" if l > 0 else "detectably FEWER misses than IDW" if h < 0
-            else "no difference detected (not proof of equality)")
+def q1_of(l, h, p):
+    if l > 0 and p < 0.05:
+        return "detectably MORE misses than IDW"
+    if h < 0 and p < 0.05:
+        return "detectably FEWER misses than IDW"
+    if (l > 0 or h < 0) and p >= 0.05:
+        return f"not established (interval excludes 0 but exact sign-flip p = {p:.3f})"
+    return "no difference detected (not proof of equality)"
+
+
+def q2_of(l90, h90):
+    return {m: (-m < l90 and h90 < m) for m in MARGINS}
 
 
 if not ok:
     verdict = "DESCRIPTIVE ONLY: " + "; ".join(why) + ". Q1/Q2 not stated."
-    if len(d_u) and (d_u == 0).all():
-        n_days = int(pm.sum())
-        verdict += (f" Observation: AI and IDW made the same call on all {n_days} smoke-supported USG+ days"
-                    f" ({len(d_u)} units); report that as a descriptive finding.")
+    if recov == 0 and loss == 0:
+        verdict += (f" Observation: AI and IDW made the same call on every one of the {int(pm.sum())} "
+                    f"smoke-supported USG+ days ({len(d_u)} units).")
+    elif len(d_u) and (np.abs(d_u.values) < 1e-12).all():
+        verdict += (f" Observation: net differences are zero, but AI recovered {recov} days IDW missed and "
+                    f"lost {loss} days IDW caught; they cancel within units.")
 else:
-    q2 = "; ".join(f"within +/-{m * 100:.0f} points: {'yes' if -m < lo90 and hi90 < m else 'not shown'}"
-                   for m in MARGINS)
-    verdict = f"Q1 difference: {q1_of(lo, hi)} | Q2 equivalence (90% interval) {q2} | method: {METHOD}"
+    q2 = q2_of(lo_q2, hi_q2)
+    verdict = (f"Q1 difference: {q1_of(lo, hi, p_flip)} | Q2 equivalence ({Q2L:.0%} {Q2M} interval) "
+               + "; ".join(f"within +/-{m * 100:.0f} points: {'yes' if v else 'not shown'}" for m, v in q2.items())
+               + f" | method: {METHOD}, sign-flip p = {p_flip:.3f}")
     vals = d_u.values
-    flips = [q1_of(*t_interval(np.delete(vals, i), 0.95)) != q1_of(*t95) for i in range(len(vals))]
-    if any(flips):
-        verdict += f" | FRAGILE: dropping one of {sum(flips)} unit(s) changes Q1 (t interval)"
+    f1 = f2 = 0
+    for i in range(len(vals)):
+        rest = np.delete(vals, i)
+        l_, h_ = t_interval(rest, 0.95)
+        f1 += q1_of(l_, h_, sign_flip_p(rest)) != q1_of(*t95, p_flip)
+        f2 += q2_of(*q2_interval(rest)) != q2_of(*tq2)
+    if f1 or f2:
+        verdict += f" | FRAGILE: dropping one unit changes Q1 ({f1} units) or Q2 ({f2} units)"
 infl = leave_one_out(d_u.values)
 inference_rows = [{"population": "primary", "comparison": PRIM, "metric": "miss_usg_smoke",
                    "estimate": float(d_u.mean()) if len(d_u) else np.nan, "units": len(d_u),
-                   "discordant_units": int((d_u != 0).sum()), "t_ci95": t95, "t_ci90": t90,
+                   "units_nonzero_net": int((np.abs(d_u) > 1e-12).sum()), "units_any_disagreement": any_dis,
+                   "ai_recovers_days": recov, "ai_loses_days": loss, "sign_flip_p": p_flip,
+                   "t_ci95": t95, "t_ci90": t90, "q2_ci": tq2, "q2_level": Q2L, "q2_method": Q2M,
                    "bootstrap_ci95": (pr.ci95_low, pr.ci95_high), "bootstrap_ci90": (pr.ci90_low, pr.ci90_high),
                    "loo_min": float(infl.min()) if len(infl) else np.nan,
                    "loo_max": float(infl.max()) if len(infl) else np.nan, "primary_method": METHOD,
@@ -358,9 +415,20 @@ for wname, months in POP.get("season_sensitivities", {}).items():  # point estim
     du = unit_differences(sub, psub, 1 - (sub.arm_b >= USG).astype(float), 1 - (sub.idw >= USG).astype(float))
     inference_rows.append({"population": f"primary, {wname} only (season sensitivity)", "comparison": PRIM,
                            "metric": "miss_usg_smoke", "estimate": float(du.mean()) if len(du) else np.nan,
-                           "units": len(du), "discordant_units": int((du != 0).sum()),
+                           "units": len(du), "units_nonzero_net": int((du != 0).sum()),
+                           "sign_flip_p": sign_flip_p(du.values),
                            "t_ci95": t_interval(du.values, 0.95), "t_ci90": t_interval(du.values, 0.90),
                            "primary_method": "unit_t (sensitivity)"})
+for ucol in INF.get("sensitivity_units", []):  # e.g. episode_id in the confirmatory key
+    if ucol not in key:
+        inference_rows.append({"population": f"primary, unit = {ucol} (sensitivity)", "comparison": PRIM,
+                               "guard_reasons": f"column {ucol} not in this scoring key"})
+        continue
+    du = unit_differences(dprim.assign(cluster=dprim[ucol].astype(str)), pm, 1 - det_b, 1 - det_i)
+    inference_rows.append({"population": f"primary, unit = {ucol} (sensitivity)", "comparison": PRIM,
+                           "metric": "miss_usg_smoke", "estimate": float(du.mean()), "units": len(du),
+                           "sign_flip_p": sign_flip_p(du.values), "t_ci95": t_interval(du.values, 0.95),
+                           "t_ci90": t_interval(du.values, 0.90), "primary_method": "unit_t (sensitivity)"})
 flat = []
 for r in inference_rows:
     f = {}
@@ -372,17 +440,38 @@ for r in inference_rows:
     flat.append(f)
 pd.DataFrame(flat).to_csv(a.out.replace(".csv", "_inference.csv"), index=False)
 
+# ---------- recovery matrix (v10): which days does each method catch that IDW does not? ----------
+rec_rows = []
+low_p = dprim.truth_pm25 < USG
+for c in conds:
+    if c == "idw":
+        continue
+    f_c, f_i, av = dprim[c] >= USG, dprim.idw >= USG, dprim[c].notna()
+    rec_rows.append({"method": c, "smoke_usg_days": int(pm.sum()),
+                     "both_detect": int((f_c & f_i & pm).sum()), "method_recovers": int((f_c & ~f_i & pm).sum()),
+                     "method_loses": int((~f_c & f_i & pm).sum()), "both_miss": int((~f_c & ~f_i & pm).sum()),
+                     "unavailable_on_smoke_usg": int((~av & pm).sum()),
+                     "below_line_days": int(low_p.sum()), "both_quiet": int((~f_c & ~f_i & low_p).sum()),
+                     "method_only_false_alarm": int((f_c & ~f_i & low_p).sum()),
+                     "idw_only_false_alarm": int((~f_c & f_i & low_p).sum()),
+                     "both_false_alarm": int((f_c & f_i & low_p).sum()), "unavailable_on_low": int((~av & low_p).sum())})
+rec = pd.DataFrame(rec_rows)
+rec.to_csv(a.out.replace(".csv", "_recovery.csv"), index=False)
+
 # ---------- ceiling diagnostic (exploratory, input-known strata) ----------
 ceil_rows = []
 dprim_low = dprim.truth_pm25 < USG
 for stratum, smask in (("all neighbors below 35.5", dprim.max_neighbor < USG),
                        ("a neighbor at or above 35.5", dprim.max_neighbor >= USG)):
     for c in conds:
-        flag = dprim[c] >= USG
+        flag, av = dprim[c] >= USG, dprim[c].notna()
         hi_m, lo_m = pm & smask, dprim_low & smask
+        ls_m = lo_m & dprim.smoke
         ceil_rows.append({"stratum": stratum, "method": c, "smoke_usg_days": int(hi_m.sum()),
-                          "flagged_usg": int((flag & hi_m).sum()), "below_line_days": int(lo_m.sum()),
-                          "false_alarms": int((flag & lo_m).sum())})
+                          "flagged_usg": int((flag & hi_m).sum()), "unavailable_on_usg": int((~av & hi_m).sum()),
+                          "below_line_days": int(lo_m.sum()), "false_alarms": int((flag & lo_m).sum()),
+                          "smoke_below_line_days": int(ls_m.sum()), "smoke_false_alarms": int((flag & ls_m).sum()),
+                          "unavailable_on_low": int((~av & lo_m).sum())})
 ceil = pd.DataFrame(ceil_rows)
 ceil.to_csv(a.out.replace(".csv", "_ceiling.csv"), index=False)
 
@@ -424,9 +513,13 @@ for pop in out.population.unique():
         ["comparison", "metric", "estimate", "ci95"]].to_string(index=False))
 ir = inference_rows[0]
 print(f"\nPrimary estimand, full precision: {ir['estimate']:.4f} over {ir['units']} units "
-      f"({ir['discordant_units']} with any AI-IDW difference); t 95% [{t95[0]:.4f}, {t95[1]:.4f}], "
+      f"({ir['units_nonzero_net']} with a nonzero net difference, {ir['units_any_disagreement']} with any "
+      f"disagreement; AI recovered {recov} and lost {loss} days vs IDW; exact sign-flip p {p_flip:.3f}); "
+      f"t 95% [{t95[0]:.4f}, {t95[1]:.4f}], "
       f"bootstrap 95% [{pr.ci95_low:.4f}, {pr.ci95_high:.4f}]; leave-one-unit-out range "
       f"[{ir['loo_min']:.4f}, {ir['loo_max']:.4f}]")
+print("\nRecovery matrix vs IDW (primary population, counts):")
+print(rec.to_string(index=False))
 print("\nCeiling diagnostic (counts; IDW cannot flag a day whose neighbors all read below 35.5):")
 print(ceil.to_string(index=False))
 print(f"\nPRIMARY VERDICT: {verdict}")

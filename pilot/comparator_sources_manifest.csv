@@ -1103,7 +1103,6 @@ isdlite_720272-94282-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_720329-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720329-99999-2018.gz,d986b95f15d484e70a2e24c1d66fcbbac8fd68b915b6446ce0590fdfc815ddea
 isdlite_720329-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720329-99999-2019.gz,10d34e3031f6b7ccef90a97c9e65c0d3298439356e1c396800a09060fb6cbdbe
 isdlite_720329-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/720329-99999-2020.gz,45498b7aba52588e952baede8c39034390d4c509ce4016cfd5486864dfbeb542
-isdlite_720348-63886-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720348-63886-2018.gz,46c7f46ef3d3b78cc403afe8db0cb9ee6575739662cbd81929bf0bcfb3f6d283
 isdlite_720348-63886-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720348-63886-2019.gz,bcbaf08beeacab4843b3617c1498934763a41006d3713bc65a52f02125ed153d
 isdlite_720348-63886-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/720348-63886-2020.gz,724719da40fe828aebbc343a652b46783701bed301c1d93ba2bc976fbd40e9d4
 isdlite_720406-00135-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720406-00135-2018.gz,fa8553c24fce4909ea6b375a18771cc6ca5acc247f563d281df18c36dd5593d4
@@ -1123,6 +1122,7 @@ isdlite_720538-00164-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_720549-00171-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720549-00171-2018.gz,3b006d185b6eba97f7b068c3ae7e1ee6b97963e5704a703e5ac3a430a30c2149
 isdlite_720549-00171-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720549-00171-2019.gz,e05731be7c0a94a5e7094fdcf7b34fca78eb052ab845bd7d75eab3e01a8b23ae
 isdlite_720549-00171-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/720549-00171-2020.gz,8c33b4c7fad3eab37261eae0b08dc76137c0b880bd4e29eed89c917bb5947b88
+isdlite_720549-00171-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/720549-00171-2021.gz,306a4526ab46da04b3fe72e3dc17cccc3b3618e4a16db544fbdfa78d9666f086
 isdlite_720551-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720551-99999-2018.gz,87f76f43542e94a2945763b20c9c995d7f9cced99ede43b6eb581c7498f109f0
 isdlite_720551-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720551-99999-2019.gz,d68ab2ee7e43e755dac70a953c491501dcf3f997beb1fe5b98f69297dff95bee
 isdlite_720551-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/720551-99999-2020.gz,c94098b718ab5c28493a351692166de0f2d8eeb8244efad45701a875f09697fc
@@ -1134,14 +1134,12 @@ isdlite_720572-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_720601-00193-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720601-00193-2018.gz,7015225e5130f10680880ae25853357ed9d5285d8a0a0758fef0dbc482aac755
 isdlite_720601-00193-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720601-00193-2019.gz,6f01911f80577cb2d7e9144fa0fbba9eb8b9af0e6aef2d05901c7d2054f42844
 isdlite_720601-00193-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/720601-00193-2020.gz,3072c07ab2e9e0aab9c1ff18acd6be6018786b84220c9a92319f367827fb4151
-isdlite_720605-00197-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/720605-00197-2020.gz,7d4b4dadc8700e377e6da85eb93cafdf82e7b022b7a36b70afeb0eb47909e744
 isdlite_720606-00198-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720606-00198-2018.gz,287cd7bf11e340da89b31fe46361ec0aa9ad9973390ff42f81066794c49912e4
-isdlite_720606-00198-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720606-00198-2019.gz,d1b33661ced7cf8b3c6cabd905c65c8860721b460e280d90df25cea532a0d00c
+isdlite_720614-00205-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720614-00205-2019.gz,c23ef4ce4f7d1bda78cd509497b058020a0804003c3b5b7309d739e5db18b093
 isdlite_720615-00206-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720615-00206-2018.gz,7b132829d6e968838c9d686580b51333df9d6bd6dcd948208083637d653f9717
 isdlite_720615-00206-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720615-00206-2019.gz,e62d38e6424af01ee0d292d6985c37f0c2b0717f2606e53d02168b424bbd0ce9
 isdlite_720615-00206-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/720615-00206-2020.gz,370f1b835ef2116d3f10f857be210895b40c92a3f1785a7c8b733d351795463e
 isdlite_720633-00219-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720633-00219-2018.gz,e92160acb139d0f360ce57bf12b7223b49a6e372b317a60bb3363a57aa4bc8fc
-isdlite_720633-00219-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720633-00219-2019.gz,d9ba33d35d2f0e5ec01468e2d5ee5df8026beba33c14aead4c6b446298b33ca0
 isdlite_720633-00219-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/720633-00219-2020.gz,738bbcb924d6630801d67cabb5bfe7267a18d249a66e477a6b3567c155549fe8
 isdlite_720642-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/720642-99999-2018.gz,74c86baeb3e81eb94634bf5cc8dff2138cf81a4a9089a4f691a1a8204004ad83
 isdlite_720642-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/720642-99999-2019.gz,4a3fd6beca7fc345ba2c4004a5bdb96306fb20cf6bb9add885deb1b97acacf34
@@ -1176,7 +1174,9 @@ isdlite_722096-53127-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_722131-03713-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722131-03713-2018.gz,3194fa79d3c656ae6ee5f9fecfb2294e985fe339ee52a66adc3259c424340e2d
 isdlite_722131-03713-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722131-03713-2019.gz,8c4ff5c09d506bd1fa366110cca12e8a442b5444de3d366d4ef67b26cde96195
 isdlite_722131-03713-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722131-03713-2020.gz,420c572f2867e97fbd5a430fcb2fa27a1648f9d3e179c1b98a0d9d56b4ab1cd5
+isdlite_722132-63801-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722132-63801-2020.gz,1fcbb0a703407acbc28f2f7ff36518f8b1331b8dd2427ed8f41986724953d9ed
 isdlite_722137-13878-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722137-13878-2018.gz,d1e24f4ba53d9699cc975f9c5a5b1a3e49f3a9f9ee7da8e168475741e01ea7af
+isdlite_722137-13878-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722137-13878-2019.gz,aacd1c9e6c6e228624a7765f71975d48b6d294db0d7153c7d0fbbfa36bd3e82a
 isdlite_722148-63824-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722148-63824-2018.gz,49c3cce702888413e42d760acc311742d504df58bc109fb948313daa34cbb9d3
 isdlite_722148-63824-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722148-63824-2019.gz,512f36ad0726838cc9d6d1008f42c33ba8bacb56333f0718540e4fcf75829444
 isdlite_722148-63824-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722148-63824-2020.gz,1cdf3e2abb802e972c470bdde97b8ae286d6eb3139d44295986c1bed84fa508c
@@ -1191,7 +1191,7 @@ isdlite_722175-13860-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_722175-13860-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722175-13860-2020.gz,718e6118aae55336bd35b296e8a3219ec80ac1a159547c0c82af97951ac2ede2
 isdlite_722177-63811-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722177-63811-2018.gz,3290009b8c7af2f63a6163eadda0b4dfa4b00a521fb717146573e7a36e9fe94e
 isdlite_722177-63811-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722177-63811-2019.gz,6cb33166df53204c73329a6a66f125c0e0cdd4da423fadef04944ebbf9d09d0d
-isdlite_722181-13837-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722181-13837-2018.gz,b65ffe57366dd69386d7fc95648b15319f7403dec8bb677288be6aaedcd6efc1
+isdlite_722177-63811-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722177-63811-2020.gz,5e285350c3f179521577db8fb51a03c18db6e247e57978294fc1eb3c95b02d45
 isdlite_722181-13837-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722181-13837-2019.gz,ca626b9925163a9b0c0c92c9b85983fbddc0e7a5161ce040e10d7a49edd84520
 isdlite_722181-13837-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722181-13837-2020.gz,cab2334465b7c93b5dd608df8455233dee5221f90a42132e3ba7ab4a1d7865e4
 isdlite_722185-53838-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722185-53838-2018.gz,55efcc43e2b6aa3b6281483378fc4d415b2484948e96e80c57b7fb330772b872
@@ -1203,7 +1203,6 @@ isdlite_722190-13874-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_722195-03888-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722195-03888-2018.gz,528d6058b5cbe03b971e27726c6b18f3aae4a6b893db682211eb639486cfde1c
 isdlite_722195-03888-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722195-03888-2019.gz,15e80e1f22f16b635b74696b896d971407423ce3cb9380116be0bc6962dcc23b
 isdlite_722195-03888-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722195-03888-2020.gz,505c8dd5ac36d03cbf8706c15456f058c207ae657777df8c0e40087c1d089b7e
-isdlite_722196-53863-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722196-53863-2018.gz,1f7f80a0ae1da3696345e493fae85a58eaa0776b6e9f1f3d2ff6cc71f19a585c
 isdlite_722196-53863-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722196-53863-2020.gz,59ea2aafdb1a948785bc5a43528b943c24da64c0a86f4e9bafd76900db75023e
 isdlite_722198-63819-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722198-63819-2018.gz,854a40f510b5bf10c389fbd2cbbe0873c0076516dec2051784d96ba327befe08
 isdlite_722198-63819-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722198-63819-2020.gz,20d6d69e6cf22af4e21272f55b8254b9f6e9c55c2333bf8605c2ee42d49a4806
@@ -1213,12 +1212,14 @@ isdlite_722255-93842-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_722255-93842-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722255-93842-2020.gz,a1b10368f1ed76e721d11f2b40ae3e57d05b0f1cc1730252754812f10d275855
 isdlite_722270-13864-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722270-13864-2018.gz,d86195ec801f26ac39e4377b83e57e1e21d0e5aaf63cc6090d1f7284f8d76129
 isdlite_722270-13864-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722270-13864-2019.gz,1a9fa397fa8f21ac4e9c8d6f0dcc0e186db451406c751c2e278c70dbe1a25494
+isdlite_722270-13864-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722270-13864-2020.gz,30a7f9e0d73c2d236eafd25ccdc56dc910cf215445fde2156decd27f72a43691
 isdlite_722695-93041-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722695-93041-2018.gz,285e5aee0208c799bb9092d8df75b0e3f119283ab49294e66db93e0d3ac63c33
 isdlite_722695-93041-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722695-93041-2019.gz,e1233c54396204b6f82ec1466b10bc311c5f58bd80cf1451583f34c70514f1a0
 isdlite_722695-93041-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722695-93041-2020.gz,ec5a101ca207e8a16e713910910707612d96fd5ffb80de01edcec9dc5c7d46af
 isdlite_722704-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722704-99999-2020.gz,16e86299d4d9c8637a3f64dbdebad68bff1a04ce8bc2fb44e65606b5d33187ce
 isdlite_722728-03196-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722728-03196-2018.gz,e7243a164c3a4e63f12a3fae9eedba5c223fe723b3fa5440c8b57e1c2692b9e2
 isdlite_722728-03196-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722728-03196-2019.gz,7cb0c157fc3043f8b93f0ea662591ef9d543d52685686ca808ee4f7480f797fb
+isdlite_722740-23160-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722740-23160-2019.gz,6bc015f0606077957691f0d6cdf724925415c273c899a330bd2b6207dc99de05
 isdlite_722745-23109-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722745-23109-2018.gz,d2593264d443cc112e67dcc6ec560bf0bb2574bd000b94314ac846a39265d23f
 isdlite_722745-23109-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722745-23109-2019.gz,f59c7ad7634478ebef5b128c47f6ba625cd6753940403c4ca6074958a93d9583
 isdlite_722745-23109-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722745-23109-2020.gz,41106453d7835506e97b306c3526aeae4e25ffef2df398afd4f087123cb213db
@@ -1226,7 +1227,6 @@ isdlite_722748-03914-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_722748-03914-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722748-03914-2019.gz,4d8dc54366681776c20b239244053d13ab1a96c87cd626bc976013a6d2efa4c1
 isdlite_722748-03914-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722748-03914-2020.gz,9e5e23fb6e6996a7383ad10897d41a1112dae4554763ad7b6cbe57a7674a76bb
 isdlite_722749-53128-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722749-53128-2018.gz,fe562c1c2042721e307b4aaad8fe7b1233ee770cc8ad063f31d4e855bc1ff547
-isdlite_722749-53128-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722749-53128-2019.gz,94f4fce0b0e0327fc2915dcd1e798df887eb1adfda2c0a61d5175cbcfde6ccc5
 isdlite_722780-23183-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722780-23183-2018.gz,1aa3cfa486fa7658da99a4e2649d4abd3d7634b18ea98d7b89db873835cc4dcb
 isdlite_722780-23183-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722780-23183-2019.gz,3810d6e56b9811e7801e1470ffb10710f604075ff55597e42295c456eae8253c
 isdlite_722780-23183-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722780-23183-2020.gz,e2019ed8677f9eaf4867dc962a5746e2f857175cec05a11cd56676786fac4bd6
@@ -1247,7 +1247,6 @@ isdlite_722787-53126-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_722787-53126-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722787-53126-2019.gz,00a7a5735d776c4b96aa5b3f44f78dac85b80da30f5214bc990937db01568f10
 isdlite_722787-53126-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722787-53126-2020.gz,dd1dd030b0dce128c21a064918f0fc4f13a9e6a92509e2c865f0821262b6dfa6
 isdlite_722789-03192-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722789-03192-2018.gz,87b0c293cc300d8a046fc7bec884f0bc5588177c8b85a72f694b4d9df2a372bb
-isdlite_722810-23199-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722810-23199-2019.gz,150acc028507964d3e0a7e223522d708ebfa124cade9f207608b7bdb6dc4cd03
 isdlite_722866-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722866-99999-2018.gz,d28d5184f220b23166cb50be08a137a7d0cc9c75441e64cb5bab0c809417c639
 isdlite_722866-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722866-99999-2019.gz,aba546efcea7b67b051d830f294aa93ec6ee33f3a4472d435bfd101e26d0304e
 isdlite_722866-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722866-99999-2020.gz,0c247b263e8e1843e69724833302d8bc1eb5db9102a0e2c477c916c573ecb433
@@ -1261,7 +1260,6 @@ isdlite_722874-93134-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_722874-93134-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722874-93134-2019.gz,da2d8ba2b0107ace0f47bc1024b3485e0f0731d5264d158196b8a76ffe0c62ae
 isdlite_722874-93134-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722874-93134-2020.gz,9f2f5aec25b7d1fa1e2d12cd4b45d4aa496965559cf22de605fde19ba2304eb4
 isdlite_722880-23152-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722880-23152-2018.gz,322a7dc45b4cb528cdcdb7e3d6120ba9b254f2fcba204532df63be9e02fa16a2
-isdlite_722880-23152-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722880-23152-2019.gz,60696a429b584f2186a184f6dc07b2eb001fb3ed489a68734855859b69816c89
 isdlite_722886-23130-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722886-23130-2018.gz,1d9afe91916e45004966b1b4f6a61ccac4cdec00de9c7587282b0986af6f1455
 isdlite_722886-23130-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722886-23130-2019.gz,a225776d3be14e9730672c8d4577792bf8d51591c233bbd8cc31f61a7f1a856f
 isdlite_722886-23130-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722886-23130-2020.gz,65c160bb77273a13ac751a6b8947ff5baf8cd5a69cf1e60f6bc014a268f7f630
@@ -1278,12 +1276,14 @@ isdlite_722900-23188-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_722903-03131-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722903-03131-2018.gz,8ad10078849109fe1dd01401cf30c091e501427f088ed6276aca29fd9845344c
 isdlite_722903-03131-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722903-03131-2019.gz,d4bcd6e7ce5306eca63e6b1c8af3ff047e3ae5362f6870c9ffe17988621e5f2b
 isdlite_722903-03131-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722903-03131-2020.gz,83ba0b32d9b398f965b8f5e7e4236033c1ff31695f85c4cb2eb202f342d813fc
+isdlite_722903-03131-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/722903-03131-2021.gz,3dd42e85612ca01e6ad04650f45db00c820b275d8aa73ecf295c12e0ad05e18f
 isdlite_722904-03178-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722904-03178-2018.gz,8a233357683e03dc6713f591d743a99ee4057d4209be762a2c2505035a7f9c9f
 isdlite_722904-03178-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722904-03178-2019.gz,e7461517000272d57a9b4857a1ccef7830e033da8b4a04146c07f20c8a76824a
 isdlite_722904-03178-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722904-03178-2020.gz,6198d1c7c518a2e9e53ba5333cb68f0b1224097b97d95c5312356e6228fa2b61
 isdlite_722907-53143-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722907-53143-2018.gz,acc7fc53bb7a9b89c5b964b171e270bf5065fb8ac551750322e6951e5f862491
 isdlite_722907-53143-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722907-53143-2019.gz,c048cce280fa4526a1bf86fde439e758612b610461db2abb3998008e16d9e1b8
 isdlite_722907-53143-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/722907-53143-2020.gz,a5aaa12ad7f44914867aa13195453f466bfe3087a1a740e6df0c0a9decddd86b
+isdlite_722907-53143-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/722907-53143-2021.gz,14fb34f9c5c3a04eeac2bfcc2fa6b8e03db2668017a356059687fd00da6c5dec
 isdlite_722909-93115-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722909-93115-2018.gz,f825de30dfc3dcfbea1ed4bdcf76411eb09988f2cf6381f036fbaefa0d9258cb
 isdlite_722931-93107-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/722931-93107-2018.gz,488159767a08a928e7d9254dd56c8d5f5c4a4b957ec9f25fe27e98a81141632c
 isdlite_722931-93107-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/722931-93107-2019.gz,87b399974da27bece2d90f2e7afe268170916ada5023c4c53880c79efce6f464
@@ -1306,7 +1306,6 @@ isdlite_722977-93184-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_723010-03810-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723010-03810-2018.gz,2d3e70e789b7248b0e72346261fd10c515e7351e14bef027fac1b3393b9857d0
 isdlite_723010-03810-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723010-03810-2019.gz,0db3a93533d646fcc8de51f1fda2cbb6f2d9fcb0043c1665f5d5f09a4dfe0b0e
 isdlite_723010-03810-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723010-03810-2020.gz,3b86d4ad8147846e2e08571a60a0f0459f7361073fae4f461604dbd5a88ffbad
-isdlite_723020-13748-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723020-13748-2018.gz,e7d99248248841abc3d1926da0476e14a92411149c8c8aa6e88a670732a3df63
 isdlite_723020-13748-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723020-13748-2019.gz,d0de9ee0cc5f8b337479f14a1f035379c3cc693c798937f4613ddf15dfab068b
 isdlite_723020-13748-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723020-13748-2020.gz,459e2adfbed77253cf7c1689063fafc359b3986d1632dfbcbb81fe49a5b4ff07
 isdlite_723035-93740-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723035-93740-2018.gz,b55df60d8b78b4a4298a5a23c89be610230ac8cfdeacbf21cbe873c1eff6fbee
@@ -1323,7 +1322,10 @@ isdlite_723080-13737-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_723084-93775-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723084-93775-2018.gz,c8dba5000c3fbb093374485683b15272d44c84c1116b4292fd142954caa022fb
 isdlite_723084-93775-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723084-93775-2019.gz,2d434e5fd7c4fe8fa6905eeee7107bfe7486ed495c7b2304a2b6c30e373ad6fb
 isdlite_723084-93775-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723084-93775-2020.gz,78300b6f64bdae5aa51289a426022aeecfcd49d1fbe2f856ca9ecd1ca93fee89
+isdlite_723086-93741-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723086-93741-2019.gz,a466220dfcbbdeafe754ad6c65abc98ff143420757b069c5a8b7e0c3172547f7
+isdlite_723100-13883-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723100-13883-2018.gz,690596b94569ab34d9e982a08b0fa26c3a10d650a58f6f269e9b7f263da122ef
 isdlite_723104-53867-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723104-53867-2018.gz,f5e54ca7be6d006e74428db70f3f74e74d4e5cffdc4a36864b8908577dbab281
+isdlite_723104-53867-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723104-53867-2019.gz,9bae214fd89ef2b83726bb10522e0f0fe6366b30f2c893a3507048f5089e9e8b
 isdlite_723104-53867-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723104-53867-2020.gz,a7f8855b6538df08050785db8484ed7b9fd68bb414430faaf23012a36502981f
 isdlite_723106-13744-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723106-13744-2018.gz,39c3ea712678046da854338e733ea0082ef5acf1d428ebe23c980d08be43a4ae
 isdlite_723106-13744-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723106-13744-2019.gz,088bfdd5c2d9039e5c6160fa7830f35e3be4972bcbb03170259b2164e025c19b
@@ -1338,8 +1340,8 @@ isdlite_723119-13886-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_723119-13886-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723119-13886-2019.gz,bf575cd531e50a1d8c66347f6cd7923a53fdd6138f0e89f6fa38a4784882de2b
 isdlite_723119-13886-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723119-13886-2020.gz,2ce65ac08b3f64b517301754696c46d884159d8b61ae34045441cff9303672f4
 isdlite_723122-63889-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723122-63889-2018.gz,ae7b4164bd8947d7111a4d496f52cee0988221739f64b651ac58c3c724387c9b
-isdlite_723122-63889-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723122-63889-2019.gz,694efbfc807a99130176f667eb7891002ffc51ea48f40555637fbe9505a8b28f
 isdlite_723122-63889-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723122-63889-2020.gz,d4675088987e075be9314758d116e735b776bb69f3267286efd655098694f4e7
+isdlite_723126-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723126-99999-2018.gz,6ba1f541861f8ec9bf4acdd5eeca0d4e9b40cc748db01081d6463170653e057c
 isdlite_723140-13881-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723140-13881-2018.gz,5aae48f35e3a9d5d1713f1e6d2987d70fe519330a912d48c373b5a02d7303166
 isdlite_723140-13881-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723140-13881-2019.gz,23a4d9bb58d9603afc3c6be704193fbe64608733fbf26d7ff1f15738c76a90b9
 isdlite_723140-13881-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723140-13881-2020.gz,204c8215ef3be908b0f7acefbc26ad404e866a133cee586fb631d98d2566fb4a
@@ -1348,12 +1350,14 @@ isdlite_723148-63859-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_723148-63859-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723148-63859-2020.gz,dbddb52c226be059fa446828d536f532867e5b8c0cf6d330511f874030cef152
 isdlite_723156-63812-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723156-63812-2019.gz,7483b45c78d622bbe2e64865f934363101c898fc595ecf5c9f185f6a6607fc8d
 isdlite_723156-63812-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723156-63812-2020.gz,accb36d9b9ea12e1c37f53bd70d01b568536d72fd7dd54cf755faab46fc82ce2
+isdlite_723160-13870-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723160-13870-2018.gz,cb1d7429d8593e8f7c0c834c8beba37d0a9a92da8054482f658c7630b3a1d746
 isdlite_723170-13723-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723170-13723-2018.gz,6658aa83a5e8e88af1f8f955f593f6cb71b4bc240257d49ff665f91ce50c32b4
 isdlite_723170-13723-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723170-13723-2019.gz,bc981652d96f970b968dc0713ca6f4e63ac0a16e65723ce8b51ad5ded74492fa
 isdlite_723170-13723-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723170-13723-2020.gz,2d6bd0acd727cdbdfde85a83b417c8f5de228b4f8f424e4e27c666b0e9667530
 isdlite_723193-93807-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723193-93807-2018.gz,8dcd559472ca2a94ce8ffe3d8a2f624a70a0f01db215aee5ed8e361fead178bc
 isdlite_723193-93807-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723193-93807-2019.gz,b05ce0ebed42e1b5ab65dc7748fb1a630866313c6fe6cfd5ccd5089cc3cc5ee8
 isdlite_723193-93807-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723193-93807-2020.gz,a964ca30a0d20da3e7c4e2fd0ce64e673988af4f0aefb3778a14b25290a56157
+isdlite_723235-13896-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723235-13896-2018.gz,0f159b77fa7f38e863f7dbd7bc36488b6133d40c2cef95edc080741006a50eef
 isdlite_723240-13882-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723240-13882-2018.gz,7fc269079f8d2da5701fc93ce8c37103844f4903c4d17e50ab3ac90a17b11163
 isdlite_723240-13882-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723240-13882-2019.gz,3f78c589219dc2121ef15eb3af5cfc3e0f47272657c6b40c321459b96bb3d080
 isdlite_723240-13882-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723240-13882-2020.gz,90c6533b765fe9a64110e50dd81eb8c2c6a8db529d5a1faf78c5ff6574a3c692
@@ -1410,10 +1414,10 @@ isdlite_723840-23155-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_723860-23169-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723860-23169-2018.gz,e4f56a8226cac2f7c57634307f049637b3dc6271717a24de9e794542726f8898
 isdlite_723860-23169-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723860-23169-2019.gz,d902b41b206ce57893fe36cf2ab233ee10f8dfa8ecf09ecaef2a0b41bda6f1e3
 isdlite_723860-23169-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723860-23169-2020.gz,2e24a092cbb34787a5b389e352423b5348c8a93ff36a6e6089f986b030f8c31f
-isdlite_723860-23169-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/723860-23169-2021.gz,085aceee83ef9b533a0eb503e25033d6f2827aedd1bc6177168fcb2e79ffb7c6
 isdlite_723890-93193-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723890-93193-2018.gz,aeccfe981a7ae48232a431004381b5298ea1210a61b9d4ce0dfeb85b507d22c0
 isdlite_723890-93193-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723890-93193-2019.gz,c4b25bdf8fb9a528e989a0bd7c0f04c03edd7b4569ceb7eb656ab2667ccb54a2
 isdlite_723890-93193-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723890-93193-2020.gz,880f500f6a6b504db44edfe50add972839dc305af88dfb50fa074eb59b033b65
+isdlite_723890-93193-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/723890-93193-2021.gz,f73af33089625e5e1d2ef36bfe959d624adf3dd4f08f6cdf8106003668da4b91
 isdlite_723894-03181-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723894-03181-2018.gz,6d41e7b50f2ec99a320607dbae7cc6afd0ec0c9f5647afb5fa824b48bce99022
 isdlite_723894-03181-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723894-03181-2019.gz,ced5684173ea2a483db9a8dc85c26ae72780e0bd8328d0ae3804b3d6bb8ee4dd
 isdlite_723894-03181-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723894-03181-2020.gz,5e3c069cbdfb01dbec3082d6c173e0fad1438351958f32d7d3027d51973c1e0f
@@ -1425,7 +1429,6 @@ isdlite_723897-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_723898-53119-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723898-53119-2018.gz,eea47572fb06c98f31925af3ca6a1c89108ad4c55716af7f6bb1b8a053b86f1b
 isdlite_723898-53119-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723898-53119-2019.gz,3fb2e70952b8fc32085c6b4e345db14101095233e3ab3d14940a4a67a0486504
 isdlite_723898-53119-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723898-53119-2020.gz,c0c3c17b152787afd1e2094aa53b541e7f7e1fd87448a79ee82f264bf8b2d7fd
-isdlite_723898-53119-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/723898-53119-2021.gz,50e8465e9d24d55a0e74fe50969c22feceb10878258fe2efc13404c93f13f049
 isdlite_723925-23190-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723925-23190-2018.gz,41b6d8727c5b3cc6a3aab60d4f4c92d397840322cb9f5fa45f6b8cca22184958
 isdlite_723925-23190-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723925-23190-2019.gz,cceba7bf0d693c61ff3d3f939de9b59ebb7fd8665144bf4f83cd584ec2f8e714
 isdlite_723925-23190-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723925-23190-2020.gz,d6d89e5c1a296e4eb0b1c2d3d5b67216835f97a26cc8d233dd02bcac9b6fd004
@@ -1436,7 +1439,7 @@ isdlite_723927-93110-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_723927-93110-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723927-93110-2019.gz,af3cb1a4af3f9c698aa516af130ca12e97f15366af04dc8f13d6ddb265967335
 isdlite_723927-93110-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723927-93110-2020.gz,58e1f8d3ec1b72241dba32061b7f33dfacf22ebcec1ae09cdd98a22f27ad6c7c
 isdlite_723930-93214-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723930-93214-2018.gz,23b0b1aa745ee28e8efd1e317749a74ae3fc0139ab14a76651910a2867c8c634
-isdlite_723930-93214-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723930-93214-2020.gz,f4bf3e071fc6ac6c8678ee5462a8d40ac7dbcbe5f7c2eb85ddfc4dbf9c1f5216
+isdlite_723930-93214-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723930-93214-2019.gz,68765f00b43de9ab4aa6a94044becd23cc2faf6a7840f7ee191670893b9e1b9c
 isdlite_723940-23273-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/723940-23273-2018.gz,184d2e739493cbf312685635673512c00c10e8ff7ec3a3cf016824a0ccc71db9
 isdlite_723940-23273-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/723940-23273-2019.gz,5084765c59d15371e476b021e12e740f6fb2f62ffc21769a2244ba8b0c07689a
 isdlite_723940-23273-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/723940-23273-2020.gz,48c11df1e3b0cbc9ce9b891a96d433a69b6fef44951151af55865ee897ac6ded
@@ -1463,6 +1466,7 @@ isdlite_724055-03714-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_724055-03714-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724055-03714-2019.gz,003cc7de7e9a6ef91fca10e1597d561565bc8901f36707cfa55cefd470a2e252
 isdlite_724055-03714-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/724055-03714-2020.gz,cc970598907735090ecd91bc8454d5365f5a4e7a71059e91d6a8e6e48af5cd7a
 isdlite_724058-53818-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/724058-53818-2018.gz,0f3ce65a18742088991844e1c417b6af8b8dab59becc9f1e08f13b3325b73fee
+isdlite_724058-53818-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724058-53818-2019.gz,89b0e408d5edd6a74a1ba6a00ab0216f0d14714b868bc22652d8e18be558d644
 isdlite_724058-53818-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/724058-53818-2020.gz,1b5405f09b3348d76650f28cd590d56254d21420c28ef1964be11c76201005cd
 isdlite_724100-13733-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/724100-13733-2018.gz,f599f5485f23fd7cb271f8f36868738c26de2882fd9e1699c8be1d23305b703d
 isdlite_724100-13733-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724100-13733-2019.gz,f74d6c4b80c56e0a3322f7eae400ffa1b4446ec07f5ed796e4ee3fc8a41533cf
@@ -1477,7 +1481,6 @@ isdlite_724270-53868-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_724270-53868-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724270-53868-2019.gz,d53149a75381ebf5fbd8bec3d6ed2e79d702d0791e2dc9c80ac43a71cacbc3bd
 isdlite_724270-53868-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/724270-53868-2020.gz,2053fffa09ff8829d4643889b14f02c8e03895ee18a96a736875cecbb8ca1c99
 isdlite_724660-93037-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/724660-93037-2018.gz,b0cdeaca10e43c2c2e30ac71b51aafd07b99e58b155a4555c129e485b6a1bfcb
-isdlite_724660-93037-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724660-93037-2019.gz,16646bdd9ef2dc97d926e7c21c164cff2d081c49adfdf0a5f6d6188448f994f3
 isdlite_724660-93037-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/724660-93037-2020.gz,980f49814aafbc1b9a5f057adf5ae3b7c76e5fe707a7137fb32e5467e756b08a
 isdlite_724666-93067-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/724666-93067-2018.gz,fa3bb10a97dd9246f87896cd03966c5112806b5f9b40feed97d4ab5b346c82de
 isdlite_724666-93067-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724666-93067-2019.gz,c0c83fadfcff92a37b4611e023b67615ba9d18faaa2b7e53aef0c023768b5687
@@ -1516,6 +1519,7 @@ isdlite_724833-23206-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_724836-23208-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/724836-23208-2018.gz,314010e8bce80a3717b0f2daa9f21ec9644aaf4ba3838e43a419c7c6adb1859e
 isdlite_724836-23208-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724836-23208-2019.gz,8635d77d642282091d28e154cdfcac3569c439feca53115f78ba1429cd72afff
 isdlite_724836-23208-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/724836-23208-2020.gz,e3840a79af3a4f573dd86563fa14e89c069d0afaaf4d8ce290e92dda57aaca32
+isdlite_724836-23208-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/724836-23208-2021.gz,fe0813f9d17e2da434444dcc50360dd10b3cdd07d2e62c695980a004655ccaca
 isdlite_724837-93216-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724837-93216-2019.gz,2b985bed3198093998bd22e6437b42a4d86ec91ca565930eeafdeb84aef34007
 isdlite_724838-93205-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/724838-93205-2018.gz,6cfaf0e22bd4215a076f9694f1dd84b52e22228a6f25ee219400cea9a5ec30aa
 isdlite_724838-93205-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724838-93205-2019.gz,df996837ac66e53ac9fb128809c329392c43bc719b5915348532a9a731623c51
@@ -1529,6 +1533,7 @@ isdlite_724846-53123-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_724880-23185-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/724880-23185-2018.gz,5c3a758bc0e4f2272dc3cc2ff77ecb18bab1a7401ec80369bd25da394fb9ed05
 isdlite_724880-23185-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724880-23185-2019.gz,22c7140c5763f28ae4819a6235b1e545681a8c79496ddbc46b9505ae7e4ae359
 isdlite_724880-23185-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/724880-23185-2020.gz,b61f599d8b543bee66b88e54c458f0e27ba1841afd158d06437f54afbb3fdcb2
+isdlite_724880-23185-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/724880-23185-2021.gz,0ec611f49c200e294da304f6b0530a4bed314df3e9633db57a85ddc8f664a445
 isdlite_724915-23259-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/724915-23259-2018.gz,dfa5bf649996a29825925cc339fee2a91168686f8d204e6ba0a83a07084122b2
 isdlite_724915-23259-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/724915-23259-2019.gz,c4a6da0ceb16b00f366e852e25ce4669bfae1acf8c4fb3a9f601c36b92135529
 isdlite_724915-23259-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/724915-23259-2020.gz,3a2fae079b808c38819509cc6059275e6c1509416e2684c03df06458eec839e8
@@ -1625,6 +1630,7 @@ isdlite_726959-94281-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_726959-94281-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/726959-94281-2019.gz,8ce7694f16d9b1bb7255be5b315a8b75b28261c21052e2297a408319e96f7416
 isdlite_726959-94281-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/726959-94281-2020.gz,2e1ca66b3fec1b2f946bef8d8051d565ed9e08caa00f75d02c217905615f2542
 isdlite_726980-24229-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/726980-24229-2018.gz,450c4335f63577c70817feb87b4c18ab2d890b7ad008eefee974da7507bda1fa
+isdlite_726980-24229-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/726980-24229-2019.gz,b6f72cfbb3258e8bc65aff4c5f4ef0c0ee20704c0d15e0863e5471a134a7f843
 isdlite_726980-24229-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/726980-24229-2020.gz,bf45641723ff418d94cb4bfa8c8a03a50c2939812f90989258f38f80f686cbc7
 isdlite_726986-94261-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/726986-94261-2018.gz,88163980878066793ccc93692fa93da6f921077de03dd70de60767f9b2662e54
 isdlite_726986-94261-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/726986-94261-2019.gz,b9afe9b31cc400227f073ea00b2001715ca50a41396f4640934e1c89286368fb
@@ -1655,12 +1661,10 @@ isdlite_727937-24222-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_727945-04205-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/727945-04205-2018.gz,511fdc6e45837c433e2a48e055010a2e0bf3a1b728d2a90b6e4d01df7cee0917
 isdlite_727945-04205-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/727945-04205-2019.gz,30beda1bbabc2ce9cabf3d84b0fda097b90edf5d84ad64ca6ca3b923e5c9508f
 isdlite_727945-04205-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/727945-04205-2020.gz,ef2da1dbde49b9748e9b829f10474a943ecfc07b1c7fc35bd7bd422e274e1b09
-isdlite_727945-04205-2021.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2021/727945-04205-2021.gz,4a99dd52e1d6e33ff12c731afd5c884b99ad7b64736d19a9fe06f1539d046cf5
 isdlite_727976-24217-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/727976-24217-2018.gz,19338d81081506ea096ca9699f3365e7d77162b3c89a2bf96fc4485648fece06
 isdlite_727976-24217-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/727976-24217-2019.gz,0cd96d8adaa5b27335b807681669f2bbc229e4ec3b8516880594d5a36a04d245
 isdlite_727976-24217-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/727976-24217-2020.gz,3d61a1b73bbffa9fdca66b926b5d992d4d5d7e66760ef48604ec30e9d256813d
 isdlite_740035-03145-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/740035-03145-2018.gz,b04bb3817caa0eb18592bbb6735cce91bdce19f0ee8e3b782e5c692f4ed772bf
-isdlite_740035-03145-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/740035-03145-2019.gz,a3e355dad8155bd435a726e312949a461dd963281afb6ba1dc79fa52c0795b6c
 isdlite_740035-03145-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/740035-03145-2020.gz,ae49c30623f8f253dcc4902779e5c13cedaef23c3edea822561cb515d7848ff1
 isdlite_742060-24207-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/742060-24207-2018.gz,7ca84c3c6e0005dc5ed02c8da8abdc6359ce12d5f312da8cfcf3bf7afa565fcc
 isdlite_742060-24207-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/742060-24207-2019.gz,1b37fa926cbb3a8c94740e003b465f37267f908a9cd9bcaea37c9733d132666e
@@ -1682,8 +1686,8 @@ isdlite_746120-93104-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_746120-93104-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/746120-93104-2019.gz,463c2ecdd134c73aedf7d3cf27f087dc672d0f95ff26efa9ffc06d703b076518
 isdlite_746120-93104-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/746120-93104-2020.gz,9391bb00e76a4998ea59dd5f284e9d7bc4be06db9390ace096fa3b4f501bf14a
 isdlite_746925-03741-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/746925-03741-2020.gz,21a0c6f2beb77bf5ec7d93c066095bc6a9a21680cba0aaa6d64c9145322744d3
+isdlite_746935-03709-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/746935-03709-2020.gz,5921dbb7fb030929ac4accd8d19c399cca961283e4d6f3edf48c863defba7268
 isdlite_746936-03712-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/746936-03712-2018.gz,8fed945abf234e7233f9ee5ca63b68fa7cf705f9587056adab59307c3e75eec7
-isdlite_746936-03712-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/746936-03712-2019.gz,17ae8b670afa7f6abac4cc312ae03e02b9c4a397cc59f1a8b847090b1f6b6a84
 isdlite_746936-03712-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/746936-03712-2020.gz,083fbdc6a6e1a2b852c407b697bac4576ed977b3b81e077a01308754c085b176
 isdlite_747040-03102-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/747040-03102-2018.gz,209401098ac7f4f809f42ad43b3cb4359f921ffd00aac66c60e0629f3f9b3c2d
 isdlite_747040-03102-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/747040-03102-2019.gz,8cbe67d9ce0f388efd99305efa876f0038c9739ad4d13496f5b911719b4249c4
@@ -1705,7 +1709,6 @@ isdlite_747812-63813-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_747812-63813-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/747812-63813-2019.gz,6323e134027f0669f72a3a5ebc5d22f06f7aa4fab4298569fdba3bf9a9c3e7ed
 isdlite_747812-63813-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/747812-63813-2020.gz,0cb250cf246c77df16b09eaf5943463b656690cdca4b4ebf82a8b7a91bbbe7c3
 isdlite_749173-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/749173-99999-2018.gz,3319b0b55ae9dd571ff68ba8938dd59af62c06d172e50a80b1afd18a31d8e352
-isdlite_749173-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/749173-99999-2019.gz,cfb2444084888e8e107d775438325f63b96816819a82cada4e23f0095cb7f383
 isdlite_749179-00392-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/749179-00392-2018.gz,00048ee1cb022c38eca945368bc10f3cb48292325519fed9c35237e2af93c15a
 isdlite_749179-00392-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/749179-00392-2019.gz,e90e7e891ae398df650b30ff3a33a50c3dcaff3e0569ef2aeb0b83bda87d7fb3
 isdlite_749179-00392-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/749179-00392-2020.gz,0e6bde491fda4fa5839e0ecfcd53466aeb08dccf6afce8e37600873239248ed5
@@ -1717,11 +1720,9 @@ isdlite_749486-00397-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_749486-00397-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/749486-00397-2020.gz,7600b70c7bab7feb2e213645859f209ddb8c941238f3a83b35a864b4fcf43b1b
 isdlite_994014-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/994014-99999-2018.gz,7f73629e84b4091e6c70f9489f0f4d2f063bcba3245dabae2a8c5dbf3c04d28d
 isdlite_994016-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/994016-99999-2018.gz,c6f37d41eddfa0201b977f25ebcae53fa1141d76a529b68df520e9f875c48c04
-isdlite_994016-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/994016-99999-2019.gz,daec726a610e84a545e2ab4c2401504aab6d7d7af3f0935a81eac0f5b145904b
 isdlite_994016-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/994016-99999-2020.gz,be49101dcc2cbd8045f019d6ac7d6e3fd8bf2e1915588f5baa668763a55c9f5f
 isdlite_994027-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/994027-99999-2020.gz,1428c8401de4d09dc4238420aa459e754ac6ffc1ea2350e142e00d0f23e2df18
 isdlite_994033-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/994033-99999-2018.gz,d0dbab8cc06f0be83a6bdeb9380c109c67e9f197ce6b8d6701778e5877b8f041
-isdlite_994033-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/994033-99999-2019.gz,360fc8d74daaa32672d962ff79ddd7330fa9ebafc4944e73bac6da1f878a6b09
 isdlite_994033-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/994033-99999-2020.gz,b3829cb9febf53d1a252b1402764dfdfdf015447db48547175c92920c828c50b
 isdlite_994036-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/994036-99999-2018.gz,678ba887ca17d53de1c904ff5a6a6bb28f9c2ba03a16ac9a51f18cf755f32dd0
 isdlite_994036-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/994036-99999-2019.gz,18ea823c73e557e0d435c35c2de04adea3eeac6e55d4806fe3b324159ac05f87
@@ -1736,7 +1737,6 @@ isdlite_994350-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_997174-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/997174-99999-2018.gz,8ce6334818dbed4591bfea3f824be81e169576fe578e87dc4c2c0ae381dd91cc
 isdlite_997174-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/997174-99999-2019.gz,491e9bc8237442c960e8f20b5cb5bd4c85ee40edf3726053cff44084778d4e1f
 isdlite_997693-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/997693-99999-2018.gz,98b86503641849b82dcb1bf92e1bf3156ae9fcb28e2e23c581b94858958c0fe7
-isdlite_997693-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/997693-99999-2019.gz,bc3d1480b9691d786046083453d41aaf0603dde3f473ace0a33f40bfddb6b8ed
 isdlite_997693-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/997693-99999-2020.gz,e4142a3ba798c1a92e025cb2ba573474976dd436e60e8232d696008735e65d90
 isdlite_997734-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/997734-99999-2018.gz,1c4a1b9ccf07c7858b6cb070464facccd8fde164dbb8a8b4f67ced4f589f479d
 isdlite_997734-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/997734-99999-2019.gz,61b97cd0eb64082689a944697d60c1794779c619aba3ca10bda3207f66f67503
@@ -1745,7 +1745,6 @@ isdlite_997997-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_998007-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/998007-99999-2018.gz,084f3c2af0ea4f2fd8ad76b49e5ead81179b96a868fb18b916d11beeee9486a6
 isdlite_998007-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/998007-99999-2019.gz,4b4216cc19d4c31e5f7fc5e0d40d28fe47deebac6fb266cfd5aaecf1083357e5
 isdlite_998007-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/998007-99999-2020.gz,492643763a00fb9cb071159bda3ff18002a6895f5d71559c6d5ad3861d5aafcf
-isdlite_998011-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/998011-99999-2019.gz,e97cc67fa29c52305f6e3cbeb97c4abdb922ab090c2584182a942371bc8f1c82
 isdlite_998173-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/998173-99999-2020.gz,c828e47f20762aa035c7bad6b6c6c54fe7b05aa99d1d07c5490ac1fc6e4776cc
 isdlite_998175-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/998175-99999-2018.gz,42bdabcc899801ec28fd161f3ce77700707fc54a52a83abcb8183a7e8d1373fa
 isdlite_998175-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/998175-99999-2019.gz,c9d89d0aa53ed77c6a28941296eed033e25292b45a363a7671811f1c50016aa7
@@ -1754,7 +1753,6 @@ isdlite_998177-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_998177-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/998177-99999-2019.gz,0ffa38154d30b0c0b54f8b89edf920c411e59411db35256e444bf3fedff64262
 isdlite_998177-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/998177-99999-2020.gz,4a897071a22d9419d2e002185fad6d57f54b99bf8ed9dc6dc7a5a12046cfe105
 isdlite_998197-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/998197-99999-2018.gz,83ead6e8ef0c8bfee3a59549620a91f7d15d02c160a56552e67ddaa341add808
-isdlite_998197-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/998197-99999-2019.gz,bc417e6b970dd1b1c7e74c63b32e9a5a0901e1978ecc6404d7129daf44d21d9a
 isdlite_998197-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/998197-99999-2020.gz,67eb650d33d7d389ca95d491b93cd1e72bce78d4264cddcccb7be30e45f79af5
 isdlite_998256-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/998256-99999-2018.gz,dac1793e41834805da7a80734b2c16dda154170b450f93fb02fefedabbd6176e
 isdlite_998340-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/998340-99999-2018.gz,19af9b53f16ee4a555fea9fc9c23ac5df33cede852fcafb427e5f84663a05134
@@ -1764,7 +1762,6 @@ isdlite_998474-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_998474-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/998474-99999-2019.gz,8a54ad69bfc94bd4b2eeb8e0077855b572d479d50ddbc4501ffe244fc88aa0ef
 isdlite_998474-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/998474-99999-2020.gz,818cf8a27f7cdc73be5611dd2ef29a25e27daf41b20628d2a80de808a0836b04
 isdlite_998475-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/998475-99999-2018.gz,1708aeaa2e82926676ab6fc1af997aa595814c28b42a68e77debd2444f0b0e6b
-isdlite_998475-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/998475-99999-2019.gz,ba5cae05733ce73d6a92a6c8d9be58e3c4b56be1f8371104fb7de3c86eecbd79
 isdlite_998475-99999-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/998475-99999-2020.gz,b0bbaef1076d2653c089f21a632d118fd6ec29dee59e483be15372b4bde89a2c
 isdlite_998476-99999-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/998476-99999-2018.gz,f34789661032b8a82fcb22036df51d1526ae302b16dd0826de2f06f3256f359a
 isdlite_998476-99999-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/998476-99999-2019.gz,970caaf16b2a671d579e7560e8afa9fdb9e03a9eed944eba97883c25ea08bffb
@@ -1822,6 +1819,5 @@ isdlite_A00028-04116-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_A00028-04116-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/A00028-04116-2019.gz,062aa9abd943958001822b3b543fe8731b43285815a56165c3dad82c9f7440be
 isdlite_A00028-04116-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/A00028-04116-2020.gz,4c0a730586a0e603d88148d0b48f5f527727f09666adb059ae601b92d875397c
 isdlite_A06854-00115-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/A06854-00115-2018.gz,7fba56a200d878eb1a4584d5bb370813ab8f9219543462467b2d53976db393a7
-isdlite_A06854-00115-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2019/A06854-00115-2019.gz,9773ae33a7a526878f5da6fb0812ce8d6746cccde38fdbc6ecc13fa36cfd85c1
 isdlite_A06854-00115-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/A06854-00115-2020.gz,0c63ff4aecd94f3aa9753192e7488ff24d592b187da14be6919553f809b8904f
-site_days_2018_2020.csv.gz,built by 01_site_days.py from https://aqs.epa.gov/aqsweb/airdata/daily_88101_<year>.zip,aeaf76058311494c488861afd4287db5b6ad943e2183f7fa87e244ce8efc6463
+site_days_2018_2020_v10.csv.gz,built by 01_site_days.py from https://aqs.epa.gov/aqsweb/airdata/daily_88101_<year>.zip,18a69831c2859c37bb72cb2b337cfd563fc9de38ff09ff577472fff2e6e8a32b

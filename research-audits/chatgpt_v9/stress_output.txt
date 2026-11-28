@@ -1,0 +1,17 @@
+Candidate families: 24 high rows: 2052 empirical region-days: 137 sizes: [946, 202, 185, 154, 101, 88, 78, 76, 36, 32, 25, 22, 20, 20, 15, 12, 7, 7, 6, 6, 4, 4, 3, 3]
+             scenario     pairing  theta  coverage_fixed  coverage_realized  verdict_rate  coverage_fixed_given_verdict  excludes_zero_given_verdict
+                 null max overlap 0.0000          1.0000             1.0000        0.0000                           NaN                          NaN
+                 null independent 0.0000          0.9634             0.9634        0.8752                        0.9594                       0.0406
+                 null min overlap 0.0000          0.9560             0.9560        0.9292                        0.9531                       0.0469
+         uniform +5pp max overlap 0.0365          0.7959             0.8261        0.0980                        0.9908                       0.8434
+         uniform +5pp independent 0.0365          0.9564             0.9590        0.9441                        0.9610                       0.0896
+         uniform +5pp min overlap 0.0365          0.9512             0.9519        0.9696                        0.9530                       0.0785
+           rare +60pp max overlap 0.0415          0.7508             0.9390        0.0144                        0.9512                       0.9930
+           rare +60pp independent 0.0415          0.9458             0.9759        0.9337                        0.9516                       0.0861
+           rare +60pp min overlap 0.0415          0.9513             0.9729        0.9604                        0.9536                       0.0774
+heterogeneous +/-20pp max overlap 0.0001          0.9551             0.9870        0.9606                        0.9540                       0.0465
+heterogeneous +/-20pp independent 0.0001          0.9550             0.9794        0.9936                        0.9547                       0.0453
+heterogeneous +/-20pp min overlap 0.0001          0.9525             0.9732        0.9954                        0.9523                       0.0479
+Rare exact counterexample: 24 families, 10% have effect .6, theta .06; guard 5:
+coverage 0.9185494492798455 verdict rate 0.08507488587867075 conditional coverage 0.9802044090228523
+Sparse symmetric null, exactly 5 nonzero +/- .1 units: all same direction has probability 2/32 = .0625.

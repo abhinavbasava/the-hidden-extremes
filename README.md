@@ -1,7 +1,5 @@
 # The Hidden Extremes
 
-2027 TSA Data Science and Analytics research project investigating the reliability of AI-generated environmental data during wildfire-smoke events.
-
 TSA High School Data Science and Analytics, 2026-27. Abhinav Basava and
 Pratyush, Panther Creek High School (NC).
 
@@ -17,6 +15,7 @@ weighting and a contextual regression)?
 | `research-audits/` | Independent audits (ChatGPT) with their scripts and outputs |
 | `PROJECT_STATUS.md` | Current state, blockers and decisions. Read first |
 | `AGENTS.md` | Rules for any AI session in this repo |
+| `PROTOCOL_APPROVAL.md` | Dated, itemized sign-off by both partners; the scorer refuses a confirmatory plan until it reads "approved" |
 
 Quick check: `pip install -r requirements.txt`, then `python pilot/11_selftest.py`.
 No AI results exist yet; everything here is pilot engineering or historical

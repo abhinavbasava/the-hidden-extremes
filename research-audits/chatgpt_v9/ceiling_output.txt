@@ -1,0 +1,12 @@
+all a neighbor USG+ high 2224 low 1266
+idw misses 270 false alarms 390 rate 0.30806
+ctx_reg misses 189 false alarms 519 rate 0.40995
+all all neighbors below high 122 low 6738
+idw misses 122 false alarms 0 rate 0.0
+ctx_reg misses 122 false alarms 3 rate 0.00045
+West all months a neighbor USG+ high 2224 low 1266
+idw misses 270 false alarms 390 rate 0.30806
+ctx_reg misses 189 false alarms 519 rate 0.40995
+West all months all neighbors below high 121 low 6131
+idw misses 121 false alarms 0 rate 0.0
+ctx_reg misses 121 false alarms 3 rate 0.00049

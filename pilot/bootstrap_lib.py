@@ -43,29 +43,73 @@ def t_interval(x, level):
     return (m - q * se, m + q * se)
 
 
+def bootstrap_t_interval(x, level, draws=4999, seed=2026):
+    """Studentized (bootstrap-t) interval for the mean of unit-level values: resample
+    units, studentize each draw by its own standard error, invert the quantiles.
+    v10: the Q2 equivalence interval, chosen by 15_inference_simulation.py because
+    it was the only method tested that kept false equivalence at the bound <= 5%."""
+    x = np.asarray(x, dtype=float)
+    n = len(x)
+    if n < 2:
+        return (np.nan, np.nan)
+    m, se = x.mean(), x.std(ddof=1) / np.sqrt(n)
+    if not se > 0:
+        return (m, m)
+    bs = x[np.random.default_rng(seed).integers(0, n, (draws, n))]
+    bse = bs.std(1, ddof=1) / np.sqrt(n)
+    ok = bse > 0
+    tstar = (bs.mean(1)[ok] - m) / bse[ok]
+    if len(tstar) <= 10:
+        return (m, m)
+    q = (1 - level) / 2
+    hi_t, lo_t = np.quantile(tstar, [1 - q, q])
+    return (m - hi_t * se, m - lo_t * se)
+
+
 def leave_one_out(x):
     """Mean of the unit-level values with each unit left out in turn."""
     x = np.asarray(x, dtype=float)
     return (x.sum() - x) / (len(x) - 1) if len(x) > 1 else np.array([])
 
 
-def inference_guard(d_units, boot, min_units, min_discordant, max_empty):
-    """Return (ok, reasons). Blocks a verdict when too few units contribute, too few
-    units show any AI-IDW difference, too many bootstrap draws are empty, or the
-    unit values or the bootstrap have zero spread (a degenerate [x, x] interval)."""
+def sign_flip_p(x, max_exact=20, draws=200_000, seed=2026):
+    """Two-sided randomization p-value for mean(x) = 0 under sign symmetry: flip the
+    sign of each unit's difference. Zero differences cannot flip and are ignored.
+    Exact enumeration when 20 or fewer units are nonzero, else Monte Carlo."""
+    x = np.asarray(x, dtype=float)
+    nz = x[x != 0]
+    if len(nz) == 0:
+        return 1.0
+    obs = abs(nz.sum())
+    if len(nz) <= max_exact:
+        # every sign pattern, the observed one included: an exact p-value
+        signs = 1 - 2 * ((np.arange(2 ** len(nz))[:, None] >> np.arange(len(nz))) & 1)
+        return float(np.mean(np.abs(signs @ nz) >= obs - 1e-12))
+    # Monte Carlo: count the observed pattern once so p is never below 1/(draws + 1)
+    signs = np.random.default_rng(seed).choice([-1, 1], (draws, len(nz)))
+    return float((1 + np.sum(np.abs(signs @ nz) >= obs - 1e-12)) / (1 + draws))
+
+
+def inference_guard(d_units, boot, min_units, min_discordant, max_empty, tol=1e-12):
+    """Return (ok, reasons). Blocks a verdict when inputs are not finite, too few units
+    contribute, too few units have a nonzero net AI-IDW difference, too many bootstrap
+    draws are empty, or the unit values or the bootstrap have (near-)zero spread."""
     d = np.asarray(d_units, dtype=float)
     b = np.asarray(boot, dtype=float)
     reasons = []
+    if not np.isfinite(d).all():
+        reasons.append("non-finite unit differences")
+        d = d[np.isfinite(d)]
     if len(d) < min_units:
         reasons.append(f"{len(d)} units contribute (minimum {min_units})")
-    disc = int((d != 0).sum())
+    disc = int((np.abs(d) > tol).sum())
     if disc < min_discordant:
-        reasons.append(f"{disc} units where AI and IDW differ at all (minimum {min_discordant})")
+        reasons.append(f"{disc} units with a nonzero net AI-IDW difference (minimum {min_discordant})")
     empty = float(np.mean(~np.isfinite(b))) if len(b) else 1.0
     if empty >= max_empty:
         reasons.append(f"{empty:.1%} of bootstrap draws empty (maximum {max_empty:.0%})")
     sd_u = float(np.std(d, ddof=1)) if len(d) > 1 else 0.0
     sd_b = float(np.nanstd(b)) if np.isfinite(b).any() else 0.0
-    if sd_u == 0 or sd_b == 0:
+    if sd_u <= tol or sd_b <= tol:
         reasons.append("zero spread across units or draws (degenerate interval)")
     return (not reasons), reasons

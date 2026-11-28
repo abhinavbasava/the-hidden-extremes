@@ -1,4 +1,4 @@
-# Smoke episode screening, v2 (Nov 6, 2026)
+# Smoke episode screening, v2 rebuilt for v10 (Nov 28, 2026)
 
 Screening only. These are algorithmic candidates, not confirmed independent
 smoke events, and no AI data has been generated.
@@ -9,18 +9,41 @@ smoke events, and no AI data has been generated.
    2024, 2025 from https://aqs.epa.gov/aqsweb/airdata/download_files.html
    (`daily_88101_<year>.zip`) and unzip.
 2. `python 01_site_days.py daily_88101_2021.csv ... daily_88101_2025.csv site_days.csv.gz`
-   Expected: 593,849 site-days, 431 sites.
+   Expected: 592,273 site-days, 430 sites (v10; also writes `site_days_qc.csv`).
 3. `python 02_hms_overlay.py site_days.csv.gz hms_cache/ high_with_hms.csv.gz`
-   Downloads NOAA HMS smoke polygons for the 765 high dates. Expected: 4,146 high
-   site-days; plume density 0/1/2/3 = 1,487/361/582/1,716.
+   Downloads NOAA HMS smoke polygons for the 755 high dates. Expected: 4,107 high
+   site-days; plume density 0/1/2/3 = 1,478/351/572/1,706.
 4. `python 03_episodes.py high_with_hms.csv.gz episodes.csv site_days_episode.csv.gz`
-   Expected: 548 candidates, 59 eligible.
+   Expected: 545 candidates, 56 eligible.
 5. `python 04_families.py episodes.csv candidate_smoke_episodes_v2.csv family_sensitivity.csv`
-   Expected: 29 families under the primary 800 km / 3 day rule.
+   Expected: 27 families under the primary 800 km / 3 day rule.
 6. `python 05_review_sheet.py candidate_smoke_episodes_v2.csv review_sheet.csv`
 
 Shortcut: `high_with_hms.csv.gz` is included, so steps 4-6 run without any
 downloads.
+
+## Changes in the v10 rebuild (Nov 28, 2026)
+
+- `01_site_days.py` now drops the original Teledyne T640/T640X streams (method
+  codes 236 and 238). AQS keeps both those and their corrected versions
+  (736/738) or aligned-at-collection data (636/638) as separate monitor
+  records, so before v10 one instrument voted twice in the site-day median
+  (found in the ChatGPT v9 audit). It also gives each instrument one vote.
+- Rows dropped as original T640/T640X streams: 21,207 (2021), 25,865 (2022),
+  17,274 (2023), 2,402 (2024), 1,741 (2025); the fall after 2023 is
+  consistent with networks switching to aligned-at-collection codes (636/638). No POC-day had
+  two rows after the duration, event and completeness filters. Counts per
+  file: `site_days_2021_2025_qc.csv`.
+- Effect on 2021-2025: 64,444 site-days changed value (median 0.5 ug/m3),
+  1,576 disappeared (mostly 2025 days with only the original stream), and 32
+  fell from USG+ to below the line. Eligible candidates went from 59 to 56 and
+  families from 29 to 27. Lost: E046 (New Mexico, Jun 8-9, 2021), two July 2021
+  Southeast candidates; E043 (Colorado, Aug 2021) shrank to one day. The
+  January 2025 Los Angeles candidate is now E028.
+- **Episode IDs renumber whenever the data change** (they are assigned by rank).
+  The review sheet was regenerated; no review decisions existed yet, so none
+  were lost. Treat this version's IDs as frozen for adjudication; if the data
+  ever change again, match by region and dates, never by ID.
 
 ## Changes from v1
 

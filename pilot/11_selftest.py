@@ -17,6 +17,7 @@ rebuild exactly from comparator_training.csv.
 v9 adds: a blank analysis-unit ID and prompts that differ from the frozen
 manifest are refused; the guard unit tests pass; the ceiling diagnostic is
 written and IDW never flags a day whose neighbors all read below 35.5.
+v10 adds: the recovery matrix adds up; a scorer edited after the freeze refuses.
 Run it after any code change. No AI calls; mock output never leaves the temp folder.
 
 Usage: python 11_selftest.py   (run inside the pilot folder)
@@ -156,6 +157,18 @@ results.append(("inference-guard unit tests pass", run([os.path.join("tests", "t
 cl = pd.read_csv(os.path.join(tmp, "s_ceiling.csv")) if os.path.exists(os.path.join(tmp, "s_ceiling.csv")) else None
 results.append(("ceiling diagnostic written; IDW never flags an all-neighbors-below day",
                 cl is not None and int(cl[(cl.method == "idw") & cl.stratum.str.startswith("all neighbors")].flagged_usg.sum()) == 0))
+rc = pd.read_csv(os.path.join(tmp, "s_recovery.csv")) if os.path.exists(os.path.join(tmp, "s_recovery.csv")) else None
+results.append(("recovery matrix written; its four cells add up to every smoke-supported USG+ day",
+                rc is not None and len(rc) > 0 and bool((rc[["both_detect", "method_recovers", "method_loses",
+                                                           "both_miss"]].sum(axis=1) == rc.smoke_usg_days).all())))
+alt = os.path.join(tmp, "alt")
+os.makedirs(alt, exist_ok=True)
+shutil.copy(os.path.join(HERE, "bootstrap_lib.py"), alt)
+open(os.path.join(alt, "10_score.py"), "w").write(open(os.path.join(HERE, "10_score.py")).read() + "\n# edited\n")
+ms = run([os.path.join(alt, "10_score.py"), "scoring_key.csv", gen, "prompts.jsonl", os.path.join(tmp, "s2.csv"),
+          "--comparator", "comparator_predictions.csv", "--allow-mock"])
+results.append(("scorer edited after the freeze: it refuses to score", ms.returncode != 0
+                and "changed since the plan was frozen" in (ms.stdout + ms.stderr)))
 results.append(("frozen comparator predictions rebuild from comparator_training.csv",
                 run(["14_comparator_sensitivity.py", "comparator_training.csv", "pilot_inputs.csv",
                      "--out", os.path.join(tmp, "sens.csv")]).returncode == 0))

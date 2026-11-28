@@ -1,12 +1,14 @@
 {
-  "scoring_key_sha256": "889987fb139b067f2b2ead8a30b0eff5bb1dc6060713f655b612081220d73c41",
-  "inputs_sha256": "2d88d18403d5f0298fdd97ea8bd1682dd352c883170a16e9532fef11654abd20",
+  "scoring_key_sha256": "e880364caa268a3b1529623ca06e37b435a146707ae1db90df698eaca4c0a5e9",
+  "inputs_sha256": "68bca37e5d0ba8018bb3392b93d5901d160db8685f974ae9ddbf5dc0d64edd97",
   "n_targets": 50,
-  "frozen_utc": "2026-11-26T01:08:53+00:00",
+  "frozen_utc": "2026-11-28T16:50:28+00:00",
   "note": "Written before any AI generation. The scorer refuses a scoring key that differs.",
-  "analysis_plan_sha256": "53fd908522496f087652ef89e9477298f8f32f79d330f18dd689f0e716a6c000",
-  "comparator_predictions_sha256": "88ab09fb290399056f42ca7583cb0a8e74ad7cab9d2d49fff057cc8ec9af4a7a",
-  "plan_frozen_utc": "2026-11-26T22:40:26+00:00",
+  "analysis_plan_sha256": "79aeb28f1e56fbff24dc1ef81f93947320d2ae4069cdc92228368f651a0e3eb8",
+  "comparator_predictions_sha256": "8509fb5d0e313aab0104b760d7737d79d1c7971f65950ab4e954a7d34bdf13b7",
+  "scorer_sha256": "490b4498ccdcd6189c88eb2ed3a327249b3d59910d6fcc5014ee55ce0ab02170",
+  "bootstrap_lib_sha256": "28912e7265b6dc9a388aa20056a02688fa3913f4edbd3f2e6810c9a5a93a6622",
   "raw_sources_manifest_sha256": "dd8ea875f097918a2089f5bb5b67d967ffde74c5b8c6c59a24576ce673b0c560",
-  "prompts_sha256": "000ba57a3369a57e728403f3a0772d168bda7ec64127fcb6bbc063fbb90e80bc"
+  "prompts_sha256": "32437633301894d31b626b4d48d45ca28e858d08dae8f00fd60f37bbffd8ad76",
+  "plan_frozen_utc": "2026-11-28T22:08:01+00:00"
 }
