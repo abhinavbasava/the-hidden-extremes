@@ -8,14 +8,24 @@ confirmatory mode the freeze step, the generator and the scorer all refuse
 unless the status is "approved" and this file still has the frozen hash, so
 edit it only before the confirmatory freeze (v11).
 
+v12: the status line alone no longer passes. `pilot/protocol_lib.py`
+(`check_approval`) reads every row of the table below and refuses the
+confirmatory freeze unless each row has a frozen value and a dated entry
+(YYYY-MM-DD) from both partners, and unless the rows that name a file or a
+setting contain what is actually being frozen: the design-config SHA-256, the
+prompt-file SHA-256, the comparator-prediction SHA-256, the exact model
+snapshot, the registry SHA-256 and the sampling seed. Paste the values that
+`13_freeze_plan.py --mode confirmatory` prints when it refuses.
+
 **Status:** not approved (engineering pilot only)
 
 | Item | Frozen value (fill in) | Abhinav (date, initials) | Pratyush (date, initials) |
 |---|---|---|---|
+| Design configuration (file SHA-256 of pilot/design_config.json: neighbor radius, footprint, thresholds, years) | | | |
 | Primary population (region, months, adjudicated eligibility; "eligible, adjudicated regional wildfire-smoke events", not all isolated extremes) | | | |
 | Analysis unit and weighting (family, equal weight; design-weighted within family if strata are oversampled) | | | |
 | Primary contrast and metric (arm_b minus IDW, smoke-supported USG+ miss rate) | | | |
-| Q1 rule (unit t interval and exact sign-flip test), its stated assumption, and the tipping-point report | | | |
+| Q1 rule (unit t interval and sign-flip test: exact enumeration up to 20 nonzero units, 200,000 Monte Carlo draws above), its stated assumption, and the tipping-point report | | | |
 | Q2 (5 and 9 points): descriptive sensitivity only, no claim | | | |
 | Key secondary: ceiling recovery with false alarms, unit counts and missing answers (descriptive) | | | |
 | Guard (20 units, 5 nonzero-net units, no zero spread) | | | |
@@ -26,6 +36,8 @@ edit it only before the confirmatory freeze (v11).
 | Prompts (file SHA-256) | | | |
 | Comparator predictions (file SHA-256) | | | |
 | Missing-output policy (high day: miss; low day: bounds) | | | |
+| Secondary detection benchmark: adopt or drop (if adopted: detector predictions SHA-256 from 17_detection_benchmark.py) | | | |
+| Neighbor radius decision (150 or 200 km) and, if 200 km, the 150 km common-target sensitivity (18_radius_validation.py) | | | |
 
 ## Notes on disagreements and how they were settled
 

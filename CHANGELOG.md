@@ -3,6 +3,23 @@
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
+- **v12 (Nov 29, 2026), after the ChatGPT v11 audit.** The confirmatory
+  path runs end to end on synthetic data (`pilot/tests/e2e/`), with negative
+  cases for every gate. Fixed ChatGPT's four P0 defects: confirmatory mode
+  activates the family unit and adjudication filter; the sampler output
+  enters `07_context.py` through a bridge; one `design_config.json` drives
+  every stage; the approval gate needs dated, matching rows from both
+  partners. Strict review validation (Claude's v11 "include" bug), strict
+  JSON-number parsing, weighted and labeled false-alarm bounds, an
+  unavailable category, hash chain from registry to key, fail-closed
+  scoring, refusals before any file write. Stress test rebuilt on the real
+  sampled structure with a calibrated control and risk-dependent effects.
+  New: Hoeffding and finite-frame intervals, radius validation, footprint
+  sensitivity, a localized-extremes supplement path, a proposed
+  class-balanced logistic detection benchmark, figures redrawn. Corrected
+  Claude's v11 claims about the rubric label, Hoeffding and Bahadur-Savage.
+  Self-test 31/31 (it caught a v12 scorer crash, fixed); end-to-end 58/58
+  with 17 refusals; 25 unit tests. Logs in `pilot/test_logs/`.
 - **v11 (Nov 29, 2026), after the ChatGPT v10 audit.** Q1 states its
   assumption and prints a tipping point; Q2 becomes a descriptive sensitivity;
   `16_rare_effect_stress.py` tests rare-family mixtures with real family sizes

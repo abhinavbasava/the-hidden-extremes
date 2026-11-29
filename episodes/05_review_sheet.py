@@ -14,7 +14,12 @@ Columns to fill for every eligible candidate:
   ground_consistent   yes/no: do nearby monitors rise and fall together with the plume?
   decision            keep | merge_with:<episode_id> | split:<dates> | exclude
   decision_reason     one line
-  reviewer_A, reviewer_B, agreement (yes/no), resolved_note
+  reviewer_A, reviewer_B  each partner's OWN decision, made separately (same grammar)
+  agreement           yes if reviewer_A equals reviewer_B, else no
+  resolved_note       required when agreement is no; also when family_id is changed
+v12: 06_build_registry.py refuses the sheet unless every row passes these rules
+(the roster must match the eligible candidates exactly; split is done by
+editing the candidates and rerunning steps 3-5).
 
 Usage: python 05_review_sheet.py episodes_with_families.csv review_sheet.csv
 """

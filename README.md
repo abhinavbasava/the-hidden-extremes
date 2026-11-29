@@ -10,8 +10,8 @@ weighting and a contextual regression)?
 
 | Folder | What is in it |
 |---|---|
-| `episodes/` | Screening of candidate smoke episodes (2021-2025), the human review sheet, the proposed registry and stratified sampler |
-| `pilot/` | The 2020 engineering pilot: inputs, prompts, generator, scorer, comparator, frozen plan, self-test. Start with `pilot/README.md` |
+| `episodes/` | Screening of candidate smoke episodes (2021-2025), the human review sheet, the registry and stratified sampler, the proposed localized-extremes supplement |
+| `pilot/` | The 2020 engineering pilot and the confirmatory pipeline: one design config, inputs, prompts, generator, scorer, comparator, frozen plan, self-test and the end-to-end synthetic test. Start with `pilot/README.md` |
 | `research-audits/` | Independent audits (ChatGPT) with their scripts and outputs |
 | `research/` | Research register: every source, its use, and who verified it how |
 | `figures/` | Portfolio figures regenerated from repo files, with a ledger of every number drawn |
@@ -20,8 +20,9 @@ weighting and a contextual regression)?
 | `WEAKNESSES.md` | Red-team register: every known reason this entry could fall short |
 | `PROJECT_STATUS.md` | Current state, blockers and decisions. Read first |
 | `AGENTS.md` | Rules for any AI session in this repo |
-| `PROTOCOL_APPROVAL.md` | Dated, itemized sign-off by both partners; in confirmatory mode the freeze step, generator and scorer refuse until it reads "approved" |
+| `PROTOCOL_APPROVAL.md` | Dated, itemized sign-off by both partners; in confirmatory mode the freeze refuses unless every row is dated by both and matches what is frozen |
 
-Quick check: `pip install -r requirements.txt`, then `python pilot/11_selftest.py`.
+Quick check: `pip install -r requirements.txt`, then `python pilot/11_selftest.py` and
+`python pilot/tests/e2e/e2e_confirmatory.py` (the confirmatory pipeline on synthetic data).
 No AI results exist yet; everything here is pilot engineering or historical
 model-selection evidence.

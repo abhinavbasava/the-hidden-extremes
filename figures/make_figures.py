@@ -1,4 +1,4 @@
-"""Regenerate the portfolio figures from files in this repository. v11.
+"""Regenerate the portfolio figures from files in this repository. v12.
 
 Every number drawn on a figure is also written to figure_ledger.csv with the
 file it came from, so a judge (or a partner) can check any figure against code.
@@ -42,24 +42,40 @@ def note(fig, item, value, source):
 
 
 # ---------- Figure 2: the hidden-extreme limitation (2018-2020) ----------
+# v12 (ChatGPT v11 audit): headline names the method, the two miss rates lead, labels sit outside the
+# dense region, USG+ is explained in plain words, and the development-data label is prominent.
 src = "pilot/comparator_training.csv"
 tr = pd.read_csv(os.path.join(ROOT, src))
 s = tr[tr.smoke_usg].copy()
 s["max_nb"] = np.expm1(s.log_max_nb)
 s["idw_flag"] = s.idw >= USG
 hidden = s.max_nb < USG
-fig, ax = plt.subplots(figsize=(7.2, 5.4), dpi=200)
+n_h, n_hm = int(hidden.sum()), int((hidden & ~s.idw_flag).sum())
+n_o, n_om = int((~hidden).sum()), int((~hidden & ~s.idw_flag).sum())
+fig = plt.figure(figsize=(7.6, 7.0), dpi=200)
+gs = fig.add_gridspec(2, 2, height_ratios=[1.0, 4.2], hspace=0.08, wspace=0.08,
+                      left=0.11, right=0.97, top=0.83, bottom=0.09)
+for j, (big, line1, line2, col) in enumerate((
+        (f"{n_hm / n_h:.0%}", "IDW miss rate when every neighbor", f"reads below USG+  ({n_hm} of {n_h} days)", ORANGE),
+        (f"{n_om / n_o:.1%}", "IDW miss rate when at least one", f"neighbor reads USG+  ({n_om:,} of {n_o:,} days)", BLUE))):
+    tx = fig.add_subplot(gs[0, j])
+    tx.axis("off")
+    tx.add_patch(plt.Rectangle((0, 0.08), 0.012, 0.84, color=col, transform=tx.transAxes, clip_on=False))
+    tx.text(0.05, 0.55, big, fontsize=26, weight="bold", color=TXT, va="center", transform=tx.transAxes)
+    tx.text(0.05, 0.12, f"{line1}\n{line2}", fontsize=8.6, color=TXT2, va="bottom", transform=tx.transAxes)
+ax = fig.add_subplot(gs[1, :])
 ax.axvspan(1, USG, color="#fdf1ea", zorder=0)
-for flag, col, mk, lab in ((True, BLUE, "o", "IDW flagged the day"), (False, ORANGE, "X", "IDW missed the day")):
+for flag, col, mk, lab in ((True, BLUE, "o", "IDW flagged the day (estimate at or above USG+)"),
+                           (False, ORANGE, "X", "IDW missed the day (estimate below USG+)")):
     m = s.idw_flag == flag
-    ax.scatter(s.max_nb[m], s.truth[m], s=16 if flag else 22, c=col, marker=mk, linewidths=0.4,
-               edgecolors="white", alpha=0.75 if flag else 0.9, zorder=2 if flag else 3, label=lab)
+    ax.scatter(s.max_nb[m], s.truth[m], s=9 if flag else 20, c=col, marker=mk, linewidths=0.3,
+               edgecolors="white", alpha=0.55 if flag else 0.9, zorder=2 if flag else 3, label=lab)
 ax.axvline(USG, color=TXT2, lw=1, ls=(0, (4, 3)), zorder=1)
 ax.axhline(USG, color=TXT2, lw=1, ls=(0, (4, 3)), zorder=1)
 ax.set_xscale("log")
 ax.set_yscale("log")
 ax.set_xlim(1, float(s.max_nb.max()) * 1.15)
-ax.set_ylim(30, float(s.truth.max()) * 1.15)
+ax.set_ylim(30, float(s.truth.max()) * 1.6)
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter  # noqa: E402
 for axis, ticks in ((ax.xaxis, [1, 3, 10, 35.5, 100, 300, 1000]), (ax.yaxis, [35.5, 50, 100, 200, 500, 1000])):
     axis.set_major_locator(FixedLocator(ticks))
@@ -70,43 +86,46 @@ ax.set_ylabel("Measured PM2.5 at the withheld site (µg/m³, log scale)")
 ax.grid(True, which="major", color=GRID, lw=0.6)
 for sp in ("top", "right"):
     ax.spines[sp].set_visible(False)
-n_h, n_hm = int(hidden.sum()), int((hidden & ~s.idw_flag).sum())
-n_o, n_om = int((~hidden).sum()), int((~hidden & ~s.idw_flag).sum())
-ax.text(0.02, 0.97, f"Hidden extremes: every neighbor below 35.5\nIDW missed {n_hm} of {n_h}",
-        transform=ax.transAxes, color=TXT, fontsize=9.5, va="top", weight="bold")
-ax.text(0.98, 0.97, f"A neighbor at or above 35.5\nIDW missed {n_om:,} of {n_o:,}", transform=ax.transAxes,
-        color=TXT, fontsize=9.5, va="top", ha="right", zorder=5,
-        bbox={"boxstyle": "round,pad=0.35", "fc": "white", "ec": GRID, "alpha": 0.92})
-ax.text(1.1, 37, "35.5 µg/m³: Unhealthy for Sensitive Groups", color=TXT2, fontsize=8)
-ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), frameon=False, fontsize=9)
-fig.suptitle("A weighted average cannot exceed its highest input", x=0.06, ha="left", fontsize=13,
+ax.text(1.12, float(s.truth.max()) * 1.35, "Shaded: every neighbor below USG+.\nIDW cannot reach the line here.",
+        color=TXT, fontsize=8.5, va="top")
+ax.legend(loc="upper right", frameon=True, framealpha=0.95, edgecolor=GRID, fontsize=8.2)
+fig.suptitle("IDW cannot exceed the highest neighboring reading", x=0.03, y=0.945, ha="left", fontsize=14,
              color=TXT, weight="bold")
-ax.set_title(f"Smoke-supported USG+ site-days, 2018-2020 (n = {len(s):,}). Development data, not AI results.",
-             loc="left", fontsize=9, color=TXT2)
-fig.tight_layout()
+fig.text(0.03, 0.895, f"Smoke-supported USG+ site-days, 2018-2020 (n = {len(s):,}). USG+ = at or above 35.5 µg/m³, "
+         "the EPA level\n\"Unhealthy for Sensitive Groups.\" Neighbors: 10-150 km rule (regenerate after the "
+         "radius decision).", fontsize=8.6, color=TXT2, va="top")
+fig.text(0.03, 0.985, "DEVELOPMENT DATA 2018-2020 · NOT AI RESULTS", ha="left", va="top", fontsize=8.5, weight="bold",
+         color="white", bbox={"boxstyle": "round,pad=0.35", "fc": TXT, "ec": TXT})
 fig.savefig(os.path.join(OUT, "fig2_hidden_extremes.png"))
 plt.close(fig)
 for item, v in (("smoke-supported USG+ site-days", len(s)), ("hidden extremes (all neighbors below 35.5)", n_h),
-                ("hidden extremes IDW missed", n_hm), ("days with a neighbor at or above 35.5", n_o),
-                ("of those, IDW missed", n_om)):
+                ("hidden extremes IDW missed", n_hm), ("IDW miss rate, hidden extremes", round(n_hm / n_h, 4)),
+                ("days with a neighbor at or above 35.5", n_o), ("of those, IDW missed", n_om),
+                ("IDW miss rate, a neighbor at USG+", round(n_om / n_o, 4))):
     note("fig2", item, v, src)
 
 # ---------- Figure 1b: the screen removes the very cases the project studies ----------
+# v12 (ChatGPT v11 audit): the headline states a share, not "most hidden extremes"; the partial-plume
+# exclusion is its own bar; the configuration and the pre-review status are on the figure.
 reg_dir = sys.argv[1] if len(sys.argv) > 1 else None
 if reg_dir and os.path.exists(os.path.join(reg_dir, "exclusion_ledger.csv")):
     led = pd.read_csv(os.path.join(reg_dir, "exclusion_ledger.csv"))
-    kept = led[led.kept_by_screen]
-    small = led[led.why_excluded == "group has 1-2 high sites"]
-    groups = [("Kept by the screen\n(3+ high sites, strong plume)", kept), ("Dropped: groups with\n1-2 high sites", small)]
-    fig, ax = plt.subplots(figsize=(8.2, 3.4), dpi=200)
-    for i, (lab, g) in enumerate(groups):
+    man_p = os.path.join(reg_dir, "registry_manifest.json")
+    radius = pd.read_json(man_p, typ="series")["neighbor_km"][1] if os.path.exists(man_p) else "?"
+    groups = [("Regional events retained\n(3+ high sites, strong plume)", led[led.kept_by_screen], BLUE),
+              ("Small groups excluded\n(1-2 high sites)", led[led.why_excluded == "group has 1-2 high sites"], ORANGE),
+              ("Partial plume evidence excluded\n(plume over < 50% of highs)",
+               led[led.why_excluded.astype(str).str.startswith("plume share")], "#9a9a9a")]
+    fig, ax = plt.subplots(figsize=(8.4, 3.9), dpi=200)
+    for i, (lab, g, col) in enumerate(groups):
         k, n = int(g.ceiling_days_with_enough_neighbors.sum()), int(g.with_enough_neighbors.sum())
-        share = k / n
-        ax.barh(i, share, height=0.5, color=ORANGE if i else BLUE, zorder=2)
-        ax.text(share + 0.015, i, f"{share:.0%}  ({k:,} of {n:,})", va="center", color=TXT, fontsize=10)
+        share = k / n if n else np.nan
+        ax.barh(i, share, height=0.52, color=col, zorder=2)
+        ax.text(share + 0.015, i, f"{share:.1%}   {k:,} of {n:,}" + ("   (small n)" if n < 30 else ""),
+                va="center", color=TXT, fontsize=10, weight="bold" if i < 2 else "normal")
         note("fig1b", f"{lab.replace(chr(10), ' ')}: hidden extremes / target-eligible high days", f"{k}/{n}",
              os.path.relpath(os.path.join(reg_dir, "exclusion_ledger.csv"), ROOT))
-    ax.set_yticks([0, 1], [g[0] for g in groups])
+    ax.set_yticks(range(len(groups)), [g[0] for g in groups])
     ax.invert_yaxis()
     ax.set_xlim(0, 1.0)
     ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ["0%", "25%", "50%", "75%", "100%"])
@@ -114,12 +133,13 @@ if reg_dir and os.path.exists(os.path.join(reg_dir, "exclusion_ledger.csv")):
     for sp in ("top", "right", "left"):
         ax.spines[sp].set_visible(False)
     ax.tick_params(axis="y", length=0)
-    fig.suptitle("The three-site screen drops mostly hidden extremes", x=0.03, y=0.97, ha="left", fontsize=13,
-                 color=TXT, weight="bold")
-    ax.set_xlabel("Share of target-eligible smoky high days that are hidden extremes", color=TXT2)
+    fig.suptitle("Hidden extremes are disproportionately excluded by regional screening", x=0.03, y=0.97,
+                 ha="left", fontsize=13, color=TXT, weight="bold")
+    ax.set_xlabel("Share of target-eligible smoky USG+ days that are hidden extremes (every neighbor below USG+)",
+                  color=TXT2, fontsize=9)
     fig.tight_layout(rect=(0, 0, 1, 0.86))
-    fig.text(0.03, 0.865, "West, Medium/Heavy plume, 2021-2025. Automated screen, BEFORE human review.",
-             fontsize=9, color=TXT2)
+    fig.text(0.03, 0.865, f"West, Medium/Heavy plume, 2021-2025. {radius:g} km screening configuration. "
+             "Automated candidates, BEFORE human review.", fontsize=9, color=TXT2)
     fig.savefig(os.path.join(OUT, "fig1b_screen_removes.png"))
     plt.close(fig)
 pd.DataFrame(ledger).to_csv(os.path.join(OUT, "figure_ledger.csv"), index=False)

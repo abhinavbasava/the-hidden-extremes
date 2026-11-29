@@ -6,6 +6,7 @@ built by identical code. Any rule change here applies to both.
 
 Rules:
   neighbors  5 nearest OTHER EPA sites 10-150 km away reporting that day
+             (v12: the numbers come from design_config.json)
              (leave-one-site-out); stored rounded (km 0.1, PM2.5 0.01)
   idw        inverse-distance-weighted (power 2) mean of those rounded values
   plume      densest NOAA HMS polygon over the point (0 none .. 3 Heavy)
@@ -28,7 +29,11 @@ import pandas as pd
 from shapely.geometry import Point
 from timezonefinder import TimezoneFinder
 
-MIN_KM, MAX_KM, K, WX_KM, MIN_HOURS = 10, 150, 5, 50, 18
+from protocol_lib import load_config  # v12: one frozen design configuration for every stage
+
+_CFG = load_config()
+MIN_KM, MAX_KM, K = _CFG["neighbor_min_km"], _CFG["neighbor_max_km"], _CFG["neighbors_k"]
+WX_KM, MIN_HOURS, MIN_NEIGHBORS = _CFG["weather_max_km"], _CFG["weather_min_hours"], _CFG["min_neighbors"]
 HMS_URL = "https://satepsanone.nesdis.noaa.gov/pub/FIRE/web/HMS/Smoke_Polygons/Shapefile/{y}/{m}/hms_smoke{ymd}.zip"
 ISD_URL = "https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/{y}/{usaf}-{wban}-{y}.gz"
 RANK = {"Light": 1, "Medium": 2, "Heavy": 3}

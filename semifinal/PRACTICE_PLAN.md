@@ -1,4 +1,4 @@
-# Semifinal practice plan (v11 draft)
+# Semifinal practice plan (v12 draft)
 
 The on-site semifinal is worth 80 of 230 points: an unfamiliar dataset, two
 hours. Criteria to self-score each drill: Conceptualization 20, Creativity 20,
@@ -6,6 +6,14 @@ Aesthetics and artisanship 10, Graphical representations 20, Originality 10
 (confirm against the current official guide before relying on these).
 
 ## Rules for every drill
+
+- v12 (ChatGPT v11 audit, from the 2027 & 2028 guide; confirm the exact
+  wording on the official PDF): the submission is a PDF with a synopsis of at
+  most 250 words that includes snapshots of the work; nothing may be built in
+  advance. Every drill ends with a valid PDF at least ten minutes before time,
+  and a word count of the synopsis.
+- Internal target: at least 75 of 80 on a demanding mock rating, every
+  drill, by March (a training goal, not a prediction).
 
 - Two hours on a timer, one laptop, starting from a blank file. Prebuilt
   templates or code may be against the rules; ask the coordinator first.

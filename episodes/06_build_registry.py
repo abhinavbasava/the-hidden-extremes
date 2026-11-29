@@ -20,7 +20,7 @@ Strata written for each row: high (truth >= 35.5) and ceiling (every eligible
 neighbor below 35.5, so IDW cannot flag the day).
 
 Episodes come from the human review when every decision is filled in
-(decision = include / exclude). Before review, --automated uses the screen's
+(decision = keep / merge_with:<id> / exclude; v12 validates every row). Before review, --automated uses the screen's
 eligible flag, and every output says AUTOMATED_PRE_ADJUDICATION: those counts
 size the work; they are not the confirmatory sample.
 
@@ -37,6 +37,7 @@ Usage: python 06_build_registry.py site_days.csv.gz candidate_smoke_episodes_v2.
 import argparse
 import hashlib
 import os
+import re
 import sys
 import zipfile
 
@@ -47,18 +48,27 @@ import pandas as pd
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
 import context_lib  # noqa: E402
 from context_lib import km, neighbors  # noqa: E402
+from protocol_lib import config_sha, load_config  # noqa: E402
 
+CFG = load_config()
 ap = argparse.ArgumentParser()
 for name in ("site_days", "episodes", "episode_map", "review", "hms_cache", "out_dir"):
     ap.add_argument(name)
 ap.add_argument("--automated", action="store_true", help="use the screen's eligible flag before human review")
-ap.add_argument("--foot-km", type=float, default=150.0)
-ap.add_argument("--min-neighbors", type=int, default=3, help="pilot rule: 3 (a team decision; see README)")
-ap.add_argument("--max-km", type=float, default=context_lib.MAX_KM, help="pilot rule: 150")
+ap.add_argument("--population", choices=["primary", "supplement"], default="primary",
+                help="v12: supplement = the separately reviewed localized-extremes roster (08_supplement_candidates.py)")
+# v12: the rules come from pilot/design_config.json; these overrides exist only for labeled sizing runs
+ap.add_argument("--foot-km", type=float, default=CFG["footprint_km"])
+ap.add_argument("--min-neighbors", type=int, default=CFG["min_neighbors"])
+ap.add_argument("--max-km", type=float, default=CFG["neighbor_max_km"])
 a = ap.parse_args()
+OVERRIDE = (a.foot_km, a.min_neighbors, a.max_km) != (CFG["footprint_km"], CFG["min_neighbors"], CFG["neighbor_max_km"])
+if OVERRIDE and not a.automated:
+    sys.exit("REFUSED: radius, footprint or neighbor minimum differ from pilot/design_config.json. Change the config "
+             "(and rebuild every stage), or use --automated for a labeled sizing run.")
 context_lib.MAX_KM = a.max_km  # neighbors() reads the module's radius at call time
 MIN_KM, MAX_KM = context_lib.MIN_KM, a.max_km
-USG, RANK = 35.5, {"Light": 1, "Medium": 2, "Heavy": 3}
+USG, RANK = CFG["usg_threshold"], {"Light": 1, "Medium": 2, "Heavy": 3}
 os.makedirs(a.out_dir, exist_ok=True)
 
 
@@ -69,10 +79,77 @@ def sha(p):
 sd = pd.read_csv(a.site_days)
 ep = pd.read_csv(a.episodes)
 emap = pd.read_csv(a.episode_map)
+emap0 = emap.copy()  # original candidate IDs, for the exclusion ledger
 rv = pd.read_csv(a.review)
+# ---------- v12: strict review validation (ChatGPT v11 audit; and the v11 bug below) ----------
+# v11 kept only rows marked "include", a word the review sheet never uses (its grammar is
+# keep | merge_with:<id> | split:<dates> | exclude), so a correct review would have dropped every
+# episode, and any typo became an exclusion. Now every row must pass, or nothing is built.
+VALID = re.compile(r"^(keep|exclude|merge_with:e\d{3}|split:.+)$")
+
+
+def norm(x):
+    return "" if pd.isna(x) else str(x).strip().lower()
+
+
+def validate_review(rv, ep_all):
+    probs = []
+    roster = set(ep_all.episode_id[ep_all.eligible])
+    ids = rv.episode_id.astype(str)
+    if ids.duplicated().any():
+        probs.append(f"duplicate episode IDs in the review: {sorted(ids[ids.duplicated()])}")
+    if set(ids) != roster:
+        probs.append(f"review roster differs from the eligible candidates: missing {sorted(roster - set(ids))}, "
+                     f"unexpected {sorted(set(ids) - roster)}")
+    final = {r.episode_id: norm(r.decision) for r in rv.itertuples()}
+    fam0 = ep_all.set_index("episode_id").family_id
+    for r in rv.itertuples():
+        e, d, A, B, agree = r.episode_id, norm(r.decision), norm(r.reviewer_A), norm(r.reviewer_B), norm(r.agreement)
+        if not VALID.match(d):
+            probs.append(f"{e}: decision {r.decision!r} is not keep, exclude, merge_with:<id> or split:<dates>")
+        if d.startswith("split:"):
+            probs.append(f"{e}: split is not automated; edit the candidate episodes, rerun steps 3-5, review again")
+        if not (VALID.match(A) and VALID.match(B)):
+            probs.append(f"{e}: reviewer_A and reviewer_B must each hold that partner's own independent decision")
+        if agree not in ("yes", "no"):
+            probs.append(f"{e}: agreement must be yes or no")
+        elif (A == B) != (agree == "yes"):
+            probs.append(f"{e}: agreement says {agree!r} but the two reviewer decisions {'match' if A == B else 'differ'}")
+        if agree == "no" and not norm(r.resolved_note):
+            probs.append(f"{e}: reviewers disagreed and resolved_note is blank")
+        if agree == "yes" and d != A:
+            probs.append(f"{e}: final decision differs from the decision both reviewers made")
+        if not norm(r.decision_reason):
+            probs.append(f"{e}: decision_reason is blank")
+        if norm(r.ground_consistent) not in ("yes", "no"):
+            probs.append(f"{e}: ground_consistent must be yes or no")
+        if (d == "keep" or d.startswith("merge_with:")) and not norm(r.source_urls):
+            probs.append(f"{e}: kept or merged without source evidence (source_urls)")
+        if d.startswith("merge_with:"):
+            tgt = d.split(":", 1)[1].upper()
+            if final.get(tgt) != "keep":
+                probs.append(f"{e}: merge target {tgt} is not a kept episode")
+        if e in fam0.index and str(r.family_id) != str(fam0[e]) and "family" not in (norm(r.resolved_note) + norm(r.decision_reason)):
+            probs.append(f"{e}: family changed from {fam0[e]} to {r.family_id} without a written reason")
+    return probs
+
+
 dec = rv.decision.fillna("").astype(str).str.strip().str.lower()
-if (dec != "").all():
-    keep_ids = set(rv.episode_id[dec == "include"])
+episode_of = {}  # candidate episode -> final episode (merges)
+if (dec != "").any():
+    if OVERRIDE:
+        sys.exit("REFUSED: a reviewed registry must use pilot/design_config.json exactly.")
+    bad = validate_review(rv, ep)
+    if bad:
+        sys.exit("REFUSED: the review sheet is not complete and consistent:\n  " + "\n  ".join(bad))
+    for r in rv.itertuples():
+        d = norm(r.decision)
+        if d == "keep":
+            episode_of[r.episode_id] = r.episode_id
+        elif d.startswith("merge_with:"):
+            episode_of[r.episode_id] = d.split(":", 1)[1].upper()
+    keep_ids = set(episode_of)
+    ep = ep.drop(columns="family_id").merge(rv[["episode_id", "family_id"]], on="episode_id")  # reviewed families
     source = "human"
 elif a.automated:
     keep_ids = set(ep.episode_id[ep.eligible & (ep.region == "West")])
@@ -81,6 +158,10 @@ else:
     sys.exit(f"REFUSED: {int((dec == '').sum())} of {len(rv)} review decisions are blank. Finish the review, "
              "or pass --automated for a sizing run that is clearly labeled pre-adjudication.")
 ep = ep[ep.episode_id.isin(keep_ids)].copy()
+if episode_of:  # merged episodes take the target's ID and family
+    emap = emap.assign(episode_id=emap.episode_id.map(episode_of).fillna(emap.episode_id))
+    ep = ep[ep.episode_id.isin(set(episode_of.values()))]
+    keep_ids = set(ep.episode_id)
 print(f"{len(ep)} episodes in {ep.family_id.nunique()} families ({source})")
 
 # ---------- HMS plume density at a point, from the cached daily shapefiles ----------
@@ -156,8 +237,9 @@ reg["high"] = reg.truth_pm25 >= USG
 reg["ceiling"] = reg.max_neighbor < USG
 reg["adjudicated_wildfire"] = source == "human"
 reg["adjudication_source"] = source
-reg["year_ok"] = reg.date.str[:4].astype(int).between(2021, 2025)
-reg["eligible_row"] = (reg.hms_medium_heavy & reg.n_neighbors.between(a.min_neighbors, 5) & np.isfinite(reg.truth_pm25)
+reg["population"] = a.population  # v12: never pooled across populations
+reg["year_ok"] = reg.date.str[:4].astype(int).isin(CFG["confirmatory_years"])
+reg["eligible_row"] = (reg.hms_medium_heavy & reg.n_neighbors.between(a.min_neighbors, CFG["neighbors_k"]) & np.isfinite(reg.truth_pm25)
                        & reg.year_ok)
 assert not reg.duplicated(["site", "date"]).any()
 assert reg.groupby("episode_id").family_id.nunique().max() == 1
@@ -182,7 +264,7 @@ tot.to_csv(os.path.join(a.out_dir, "registry_strata.csv"), index=False)
 excl.to_csv(os.path.join(a.out_dir, "registry_exclusions.csv"), index=False)
 
 # ---------- exclusion ledger: which West smoky extremes does the screen leave out? ----------
-allh = emap.merge(pd.read_csv(a.episodes)[["episode_id", "eligible", "n_sites", "smoke_evidence"]], on="episode_id")
+allh = emap0.merge(pd.read_csv(a.episodes)[["episode_id", "eligible", "n_sites", "smoke_evidence"]], on="episode_id")
 allh = allh[(allh.region == "West") & (allh.hms_density >= 2)].copy()
 mx = []
 for r in allh.itertuples():
@@ -194,18 +276,22 @@ allh["kept_by_screen"] = allh.episode_id.isin(set(pd.read_csv(a.episodes).query(
 allh["why_excluded"] = np.where(allh.kept_by_screen, "",
                                 np.where(allh.n_sites < 3, "group has 1-2 high sites",
                                          "plume share below 50% (smoke evidence partial)"))
-allh["target_eligible"] = allh.n_neighbors.between(a.min_neighbors, 5)
+allh["target_eligible"] = allh.n_neighbors.between(a.min_neighbors, CFG["neighbors_k"])
 allh["eligible_ceiling"] = allh.target_eligible & allh.ceiling
 led = (allh.groupby(["kept_by_screen", "why_excluded"])
        .agg(high_site_days=("site", "size"), with_enough_neighbors=("target_eligible", "sum"),
             ceiling_days_with_enough_neighbors=("eligible_ceiling", "sum"),
             screening_groups=("episode_id", "nunique")).reset_index())
 led["ceiling_share_of_eligible"] = (led.ceiling_days_with_enough_neighbors / led.with_enough_neighbors).round(3)
+if a.population == "supplement":  # the roster file marks supplement candidates eligible: say so plainly
+    led = led.rename(columns={"kept_by_screen": "on_supplement_roster"})
 led.to_csv(os.path.join(a.out_dir, "exclusion_ledger.csv"), index=False)
 
 fam_hi = el[el.high].family_id.nunique()
 print(f"FAMILIES WITH AT LEAST ONE ELIGIBLE HIGH SITE-DAY: {fam_hi} (the guard needs 20)")
-meta = {"source": source, "foot_km": a.foot_km, "neighbor_km": [MIN_KM, MAX_KM], "min_neighbors": a.min_neighbors,
+meta = {"source": source, "population": a.population, "foot_km": a.foot_km, "neighbor_km": [MIN_KM, MAX_KM], "min_neighbors": a.min_neighbors,
+        "design_config_sha256": config_sha() if not OVERRIDE else "OVERRIDDEN (sizing run)",
+        "merges": {k: v for k, v in episode_of.items() if k != v},
         "families_with_eligible_high": int(fam_hi),
         "inputs_sha256": {os.path.basename(p): sha(p) for p in (a.site_days, a.episodes, a.episode_map, a.review)}}
 pd.Series(meta).to_json(os.path.join(a.out_dir, "registry_manifest.json"), indent=2)

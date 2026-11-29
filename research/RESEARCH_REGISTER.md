@@ -1,4 +1,4 @@
-# Research register (v11, Nov 29, 2026)
+# Research register (v12, Nov 29, 2026)
 
 Started from ChatGPT's Nov 28 register. The **Checked** column says who verified
 what and how. "Exists" means the record and title were confirmed, not that the
@@ -47,7 +47,10 @@ portfolio, and cite only what the check supports.
 
 | Source | Use | Checked |
 |---|---|---|
-| Bahadur and Savage 1956, *Ann. Math. Statist.* 27(4):1115-1122, [Project Euclid](https://www.projecteuclid.org/euclid.aoms/1177729795) | No test of a mean holds its error rate for every distribution: why Q1 states an assumption (v11) | Claude: title and venue confirmed |
+| Bahadur and Savage 1956, *Ann. Math. Statist.* 27(4):1115-1122, [Project Euclid](https://www.projecteuclid.org/euclid.aoms/1177729795) | No test of a mean holds its level for every distribution with UNBOUNDED support. v12 correction: our family differences are bounded in [-1, 1], so the theorem does not forbid assumption-free intervals here; it explains why the t rule needs an assumption only in the unbounded case | Claude: title and venue confirmed; scope corrected v12 via Romano and Wolf 2000 |
+| Romano and Wolf 2000, *Ann. Statist.* 28(3):756-778, "Finite sample nonparametric inference and large sample efficiency", [PDF](https://www.econ.uzh.ch/dam/jcr:ffffffff-935a-b0d6-0000-00003463ae9d/annalsRomano.pdf) | With support on a known compact set, finite-sample valid, bounded intervals for a mean exist (the restriction Bahadur and Savage require) | Claude (v12): read the abstract and introduction |
+| Hoeffding 1963, *J. Amer. Statist. Assoc.* 58(301):13-30 | The conservative assumption-free interval the scorer prints (half-width 2 sqrt(log(40)/2n): ±0.579 for 22 families) | Standard result; formula checked by a unit test |
+| Waudby-Smith and Ramdas 2024, *J. R. Statist. Soc. B* 86(1), "Estimating means of bounded random variables by betting", [NSF PAR](https://par.nsf.gov/biblio/10379214) | Narrower assumption-free intervals exist (so Hoeffding is sufficient, not necessary) | Claude (v12): record and title confirmed; method not implemented |
 | Romano 2004, *Scand. J. Statist.* 31(4):567-584 | Non-uniform behavior of the t-test | Claude: title confirmed |
 | Lakens 2017, [10.1177/1948550617697177](https://doi.org/10.1177/1948550617697177) | Equivalence bounds; absence of evidence | ChatGPT; not rechecked |
 | MacKinnon, Nielsen and Webb 2023, [10.1016/j.jeconom.2022.04.001](https://doi.org/10.1016/j.jeconom.2022.04.001) | Cluster-robust inference, few clusters | Claude (v9) |
@@ -59,6 +62,7 @@ portfolio, and cite only what the check supports.
 | Source | Use | Checked |
 |---|---|---|
 | [TSA themes](https://tsaweb.org/competitions/themes-and-problems), [updates](https://tsaweb.org/Competitions/Competition-Updates) | 2026-27 theme | ChatGPT; re-read the official guide PDF before submission |
+| [Official guide, 2027 & 2028 national conferences, Data Science and Analytics](https://www.pca-tsa.org/HS/HS%20-%20Data%20Science%20and%20Analytics.pdf) | Current rubric: printed pp. 151-153, 80/70/80 = 230 points | ChatGPT (v11 audit, page-cited). Claude's v11 doubt about the "2027-28" label was wrong (v12). The 2025 & 2026 guide had 70/90/80 = 240 (pp. 139-141). Abhinav: open the PDF and confirm the pages before quoting |
 | [2025 national results](https://tsamembership.registermychapter.com/finalplacement/ntc2025) | TJHSST 1st, Palos Verdes Peninsula 2nd, Eastlake 3rd | ChatGPT; Claude cannot open this page |
 | [LWSD, June 3, 2025](https://eas.lwsd.org/students-and-families/school-news/news-details/~board/students-and-schools/post/lwsd-students-excel-at-state-technology-conference-2025) | Eastlake state 1st (Sharma, Singitham) | Claude (v10) |
 | [GCPS, Sep 25, 2024](https://www.gcpsk12.org/news-details/~board/news-releases/post/two-paul-duke-stem-high-students-win-national-tsa-competition) | 2024 national 1st: Paul Duke STEM (Meagan Harris, Rohan Kumar), microplastics in yeast, on-site analysis | Claude (v11) |

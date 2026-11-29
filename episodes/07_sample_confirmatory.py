@@ -31,6 +31,11 @@ import sys
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
+from protocol_lib import config_sha, load_config  # noqa: E402  (v12: one design configuration)
+
+YEARS = load_config()["confirmatory_years"]
+
 REQ = {"site", "date", "family_id", "episode_id", "region", "truth_pm25", "high", "ceiling",
        "eligible_row", "adjudication_source", "n_neighbors"}
 
@@ -51,8 +56,8 @@ def sample(reg, cap, seed, ceiling_high_cap=None):
             raise ValueError(f"blank {c}")
     if (f.groupby("episode_id").family_id.nunique() > 1).any():
         raise ValueError("an episode is assigned to more than one family")
-    if not f.date.astype(str).str[:4].astype(int).between(2021, 2025).all():
-        raise ValueError("rows outside the confirmatory years 2021-2025")
+    if not f.date.astype(str).str[:4].astype(int).isin(YEARS).all():
+        raise ValueError(f"rows outside the confirmatory years {YEARS}")
     f = f.sort_values(["family_id", "high", "ceiling", "site", "date"]).reset_index(drop=True)
     rng = np.random.default_rng(seed)
     out, cells = [], []
@@ -90,12 +95,21 @@ def main():
     s, cells = sample(reg, a.cap, a.seed, a.ceiling_high_cap)
     os.makedirs(a.out_dir, exist_ok=True)
     tag = "SIZING_" if a.sizing_only else "PRIVATE_"
-    s.to_csv(os.path.join(a.out_dir, f"{tag}sample.csv"), index=False)
-    cells.to_csv(os.path.join(a.out_dir, f"{tag}cells.csv"), index=False)
+    sp = os.path.join(a.out_dir, f"{tag}sample.csv")
+    s.to_csv(sp, index=False)
+    cp = os.path.join(a.out_dir, f"{tag}cells.csv")
+    cells.to_csv(cp, index=False)
     n_req = len(s) * a.arms * a.repeats
     by = s.groupby(["high", "ceiling"]).agg(rows=("site", "size"), families=("family_id", "nunique"))
+    pops = sorted(reg.population.unique()) if "population" in reg else ["primary"]
+    if len(pops) != 1:
+        sys.exit(f"REFUSED: the registry mixes populations {pops}; sample each separately")
     man = {"label": "SIZING ONLY, pre-adjudication" if a.sizing_only else "confirmatory sample",
+           "population": pops[0],
            "registry_sha256": hashlib.sha256(open(rp, "rb").read()).hexdigest(), "seed": a.seed, "cap": a.cap,
+           "design_config_sha256": config_sha(),
+           "sample_sha256": hashlib.sha256(open(sp, "rb").read()).hexdigest(),  # v12: binds sample to inputs
+           "cells_sha256": hashlib.sha256(open(cp, "rb").read()).hexdigest(),
            "ceiling_high_cap": a.ceiling_high_cap, "rows": len(s), "families": int(s.family_id.nunique()),
            "families_with_high": int(s[s.high].family_id.nunique()),
            "planned_requests": n_req, "arms": a.arms, "repeats": a.repeats}

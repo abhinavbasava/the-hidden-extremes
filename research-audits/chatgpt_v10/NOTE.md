@@ -27,3 +27,14 @@ This is a team decision.
 Not accepted as written: the audit calls the current guide "2027-28" and
 gives 70/90/80 for 2025-26, while its previous audit gave 70/90/80 for
 2023-24. Check the official guide before quoting either.
+
+**v12 corrections (Nov 29, 2026), kept beside the original text above:**
+the "Not accepted as written" paragraph was Claude's error. The current
+official guide covers the 2027 and 2028 national conferences, so "2027-28" was
+a fair label; its Data Science and Analytics rubric (printed pp. 151-153)
+totals 230 (80/70/80), and the 70/90/80 = 240 split belongs to the 2025 & 2026
+guide. Guide: https://www.pca-tsa.org/HS/HS%20-%20Data%20Science%20and%20Analytics.pdf.
+The Bahadur and Savage line above also overreaches: their theorem concerns
+variables with unbounded support. Family differences in miss rates are bounded,
+so assumption-free intervals exist (Hoeffding 1963; Romano and Wolf 2000); they
+are wide with about 22 families. See `research-audits/chatgpt_v11/NOTE.md`.

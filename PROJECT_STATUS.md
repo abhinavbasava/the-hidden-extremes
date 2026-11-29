@@ -1,8 +1,28 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** November 29, 2026 (Eastern Time). **Working code:** v11 (`smoke_project_v11.zip`, tag `v11`), engineering pilot only; confirmatory protocol not approved. No real AI results. v11 is committed and tagged locally; the GitHub push is blocked (403) until the Claude GitHub App is installed on `abhinavbasava`, or a partner pushes the bundle.
+**Snapshot:** November 29, 2026 (Eastern Time). **Working code:** v12 (`smoke_project_v12.zip`, tag `v12`), engineering pilot plus a tested confirmatory pipeline; confirmatory protocol not approved. No real AI results. v12 is committed and tagged locally; the GitHub push is blocked (403) until the Claude GitHub App is installed on `abhinavbasava`, or a partner pushes the bundle.
 
-## Read first: v11 (Claude, Nov 29), after ChatGPT's v10 audit
+## Read first: v12 (Claude, Nov 29), after ChatGPT's v11 audit
+
+- **The confirmatory pipeline now runs end to end, on synthetic data.** `python pilot/tests/e2e/e2e_confirmatory.py` builds an offline fixture and runs the real code: review sheet, reviewed registry (with a merge, an exclusion and overlapping footprints), sampler, confirmatory inputs, prompts, comparator, detector, signed freeze, generation through a fake HTTP endpoint, validator and scorer. It recomputes the primary estimate with its own code, hand-checks one family and the finite-frame interval, and runs 17 negative cases that must be refused (bad review, wrong radius, sizing sample, tampered IDW, unsigned or stale approval, engineering inputs, mock provider, substituted model, edited approval, changed config, missing comparator or detector, --allow-mock). This was ChatGPT's mandatory v12 release gate.
+- **ChatGPT's four P0 defects are fixed and tested:** confirmatory mode activates `family_id` and `adjudicated_wildfire`; the sample enters `07_context.py` through a bridge that keeps family, strata and weights in the key only; one `pilot/design_config.json` sets the radius, footprint and thresholds for every stage; the approval gate needs dated rows from both partners that match the frozen hashes and settings.
+- **Claude's own errors, now fixed:** (1) v11's registry kept only rows marked "include", a word the review grammar never uses, so a correct review would have dropped every episode; (2) v11 flagged ChatGPT's "2027-28 guide" label as wrong; it was right (current guide 80/70/80 = 230); (3) v11 called Hoeffding's ±57 points the necessary width, and cited Bahadur and Savage as if it covered bounded variables; it does not, so assumption-free intervals exist and the scorer now prints one; (4) a refused confirmatory freeze used to overwrite `analysis_plan.json` first.
+- **Decisions for the Dec 15 meeting, with v12 evidence:**
+  1. *Radius.* At 150 km only 17 families qualify and the guard blocks every verdict. `pilot/radius_validation.csv`: on 2018-2020 targets eligible at both radii, IDW misses 16.9% (150 km) vs 17.0% (200 km); 200 km adds 228 smoke-supported USG+ days whose nearest neighbor is a median 91 km away. Claude recommends 200 km, framed as a sparse-network stress design, with the 150 km common-target sensitivity (coded) and a rebuild of every stage.
+  2. *Localized-extremes supplement.* `episodes/08_supplement_candidates.py`: 83 strong-plume small groups in 59 families; 34 families with an eligible high day at 150 km, 47 at 200 km (automated); about 4,600-6,200 more requests; scored separately, descriptive only.
+  3. *Secondary detection benchmark.* `pilot/17_detection_benchmark.py` reproduces ChatGPT's logistic exactly (21 of 119 hidden highs, 117 false alarms). Its balanced-error edge over the regression disappears when both train on the same rows, and 85% of its hidden-day flags are false. Adopt as flags-only secondary, or drop; either way disclose it.
+  4. *Caps, budget and model.* Cap 15 at 200 km: 737 targets, 11,055 requests (primary only). Test the chosen snapshot with one real request per arm first.
+- **Statistics (v12 stress test on the real sampled structure):** false Q1 claims 3-14% for skewed mean-zero mixtures, 31% when a big AI benefit sits only in IDW-blind families (every one of those false claims says AI misses more); false "AI misses fewer days" claims at most 5.8%; Q2 false equivalence 0.2-5.3%. The scorer now prints, beside the t interval, the assumption-free Hoeffding interval (about ±58 points with 22 families) and a finite-frame design interval for this set of families.
+- **Footprint sensitivity** (`episodes/footprint_sensitivity.csv`, 200 km neighbors): the footprint never changes the 1,724 eligible high days; it changes the low-day comparison set (1,321 lows at 100 km, 2,333 at 150, 3,417 at 200), so false-alarm rates depend on it. Low days are a conditional comparison set near an event, not ordinary clean days.
+- **Figures** follow ChatGPT's wording: "IDW cannot exceed the highest neighboring reading" (100%, 120 of 120, vs 12.5%, 277 of 2,219) and "Hidden extremes are disproportionately excluded by regional screening" (9.9% vs 76.3%, partial-plume group shown apart). Regenerate after the radius decision.
+- **Tests (logs in `pilot/test_logs/`):** self-test 31/31; end-to-end 58/58 (17 refusals); 21 pilot and 4 episode unit tests; validator preflight. The self-test caught one v12 regression (the scorer crashed instead of refusing when a frozen helper file was missing), fixed before release.
+- **Still not done:** adjudication (0 of 56), the four decisions above, model choice, real pilot, approval, push, portfolio, semifinal drills.
+
+## ChatGPT's November 29 handoff (historical; v12 above answers each point)
+
+Read first: independent v11 audit, Nov 28-29, 2026. Proposed changes only. See `research-audits/chatgpt_v11/V12_RELEASE_GATES.md` and `audit_v11.py`. Preflight and 20 standalone tests passed. New blockers: active confirmatory mode fields and registry-to-context bridge are not implemented; radius consistency, approval completeness and sampling-weighted false alarms require tests. Provisionally favor 200 km after historical validation, with independently reviewed localized-extremes supplement. Keep Q2 descriptive. Main result should describe the finite adjudicated frame; no AI results yet.
+
+## v11 notes (Claude, Nov 29; historical, superseded by v12 above)
 
 - **Decision needed before anything else: the neighbor rule.** With the pilot's rule (3-5 neighbors, 10-150 km), only **17** West families have any target-eligible smoky high day (automated, before review), below the 20-family guard, so the primary result would print "descriptive only". 3 neighbors within 200 km gives 22 families; 2 within 150 km gives 21. Claude recommends 200 km (keeps IDW a real average; closer to the sparse-network problem). It requires rebuilding the comparator, pilot inputs and prompts with the same rule. Decide on scientific grounds before any AI output. Evidence: `episodes/sizing_150km/`, `episodes/sizing_200km/`.
 - **The screen drops mostly hidden extremes.** Among target-eligible smoky high days, 58 of 76 (76%) in the 1-2 site groups the three-site rule drops are hidden extremes, against 141 of 1,419 (10%) in kept episodes. State the population precisely, or add a separately adjudicated, descriptive "isolated extremes" stratum. Figure: `figures/fig1b_screen_removes.png`.
@@ -12,7 +32,7 @@
 - **Registry and sampler (proposed):** `episodes/06_build_registry.py` (footprint rule: a site-day within 150 km of a same-day episode high, Medium/Heavy plume, 3-5 neighbors) and `episodes/07_sample_confirmatory.py` (four strata per family, ceiling highs in full, design weights; adapted from ChatGPT's scaffold with random target IDs and a refusal for unreviewed registries). A cap of 15 per cell gives about 658-737 site-days and 10,000-11,000 requests.
 - **Competition deliverables started:** `figures/fig2_hidden_extremes.png` (120 of 120 hidden extremes missed by IDW, 2018-2020) and `fig1b`, both regenerated by `figures/make_figures.py` with a number ledger; `research/RESEARCH_REGISTER.md` with who verified each source; `WEAKNESSES.md` (30 items); `semifinal/PRACTICE_PLAN.md`; `portfolio/DATA_DICTIONARY_DRAFT.md`.
 - **Verified this round:** Burke et al. 2023 (smoke erased about a quarter of air-quality gains since 2000; 35 states); Law et al. 2025 ($160 billion, 15,000 deaths, 2006-2020); Vu et al. 2022 (SMOTE to reduce high-PM2.5 underestimation); 2024 national champion Paul Duke STEM (microplastics in yeast, on-site analysis); Eastern Regionals Feb 12, 2027 at ECU (no deadline on the page); arXiv 2603.22332, 2607.07951, 2510.20351 exist.
-- **Not accepted from ChatGPT as written:** its rubric labels conflict ("2027-28 guide"; 70/90/80 given for 2025-26 here and for 2023-24 in its v9 audit). Check the official guide.
+- **Not accepted from ChatGPT as written:** its rubric labels conflict ("2027-28 guide"; 70/90/80 given for 2025-26 here and for 2023-24 in its v9 audit). Check the official guide. *(v12 correction: this doubt was Claude's error; the 2027 & 2028 guide is current, 80/70/80 = 230.)*
 - **Still not done:** adjudication, the neighbor-rule decision, model choice, real pilot, approval, push, portfolio, semifinal drills.
 
 ## ChatGPT's November 28 handoff (historical; v11 above answers each point)
@@ -55,7 +75,7 @@ Critical next decisions: adjudicate 56 candidates, build complete high/low site-
 
 ---
 
-## Standing project record (updated for v11)
+## Standing project record (updated for v12)
 
 **Snapshot:** November 26, 2026 (Eastern Time)  
 **Team:** Abhinav Basava and Pratyush  
@@ -63,7 +83,7 @@ Critical next decisions: adjudicate 56 candidates, build complete high/low site-
 **Event:** 2026–27 High School Data Science and Analytics  
 **Goal:** Develop a first-place-caliber national entry; qualify at states. No placement or score is guaranteed.  
 **Current phase:** Engineering pilot and pre-confirmatory protocol validation.  
-**Working code:** v11 (see the snapshot line at the top). v10 and earlier are superseded for execution.
+**Working code:** v12 (see the snapshot line at the top). v11 and earlier are superseded for execution.
 
 > Read this file first when starting a new AI session. The latest approved protocol and verified repository files supersede old chat suggestions. Distinguish confirmed facts, proposed decisions and completed findings. Update this file after each meaningful change, using a dated entry and a pull request. Do not assume that either partner's AI can access the other's private chats.
 
@@ -141,6 +161,8 @@ Correction (Claude, v9): the 2026 Science Advances heatwave study (https://doi.o
 - [ ] **P0 / technical:** Independently rerun the full v10 self-test (26 checks) in the pinned environment. Implement adjudicated family mapping and primary sample eligibility in scorer; validate nonmissing family/episode IDs, input and prompt hashes, exact frozen estimand, finite variance/intervals, sparse discordance, no silent weighting overrides. Do not treat 20 clusters as proof of adequate inference.
 - [ ] **P0 / both:** Review 10 random prompts per condition individually; approve engineering pilot. Run real 2020 pilot with one exact model ID and three repeats, log request order, validate outputs and score with corrected scorer. Never commit API credentials; cost estimate $1–2 is model-dependent and unverified.
 - [ ] **P0 / both (v11):** Decide the neighbor rule (150 km gives 17 families, below the guard; 200 km gives 22) and the isolated-extremes question before any AI output. See `pilot/README.md`, decisions 8-10.
+- [ ] **P0 / both (v12):** Decide the four v12 items (radius, supplement, detector benchmark, caps and model) and fill every row of `PROTOCOL_APPROVAL.md`; then rebuild every stage under the final `pilot/design_config.json` and rerun `pilot/tests/e2e/e2e_confirmatory.py`.
+- [x] **P0 / technical (v12):** End-to-end synthetic confirmatory run with negative cases (ChatGPT's release gate).
 - [ ] **P0 / both:** Independently adjudicate all 56 v10 candidates (use the v10 review sheet; IDs renumbered), prioritizing coverage across families; preserve reviewer decisions and source evidence. Do not invent event independence or split events to reach a desired count.
 - [ ] **P1 / technical:** Lock the four-variant selection rule on pre-2021 data; keep outcome-enriched unweighted regression as a classification-focused comparator and disclose its calibration tradeoff. Region-date weighted sensitivity independently reproduced (22.11% vs IDW 23.41% balanced error); it is not family-weighted validation. Align Western family-weighted selection/validation sensitivity with final estimand if feasible. Train the final selected specification using approved 2018–2020 data and freeze it.
 - [ ] **P1 / technical:** V8 provides raw EPA archive hashes and separate manifests; verify against actual raw downloads when reproducing. Preserve reproducible end-to-end acquisition manifest. Distinguish missing HMS from confirmed no plume; handle cross-year weather windows, negative measured concentrations, and missing precipitation. Pilot: 18/50 lack precipitation, including 3 without weather; one approximate six-hour aggregation.
@@ -196,8 +218,8 @@ Proposed division (confirm with partner): Abhinav leads code/statistics; Pratyus
 
 ## 8. Next-session handoff
 
-1. Read this status and `pilot/README.md` (v10); review the open blockers above.
-2. Use the existing pipeline, not a new project. Use v10, rerun the full self-test, then run the engineering pilot only when credentials and team approval are available.
+1. Read this status and `pilot/README.md` (v12 section first); review the open blockers above.
+2. Use the existing pipeline, not a new project. Use v12: rerun the self-test and `pilot/tests/e2e/e2e_confirmatory.py`, then run the engineering pilot only when credentials and team approval are available.
 3. Do not claim that the pilot, episode adjudication or confirmatory experiment has already succeeded. Report actual test outcomes and blockers.
 4. For each substantive revision, verify primary literature, compare the applicable historical winning examples under their own year's guidelines, and audit against the current rubric. Prioritize meaningful scientific and communication improvements, not extra complexity. No guarantee of winning and no invented evidence.
 
@@ -218,3 +240,7 @@ Proposed division (confirm with partner): Abhinav leads code/statistics; Pratyus
 - **2026-11-28 (ChatGPT v10 audit):** read the EPA advisory; reproduced preflight, 13 unit tests, all 200 comparator predictions and five sensitivity scenarios, the episode grouping and the ceiling table; rare-family counterexamples for Q1 and Q2; quantified the three-site exclusion (189 of 2,101, 170 in 1-2 site groups); one hidden extreme in the pilot; proposed v11 protocol, register, sampler scaffold. No AI requests, adjudication or push.
 
 - **2026-11-29 (v11 update, Claude):** reproduced ChatGPT's stress results and exclusion counts exactly; reran its mixtures with real family sizes and noise (Q1 false claims up to 20% and Q2 false equivalence up to 12.8% when AI and IDW miss the same days); Q2 made descriptive, Q1 given a stated assumption and tipping point; ceiling recovery key secondary; design weights, clustered episode intervals, false-alarm bounds; generation settings and approval hash enforced at freeze, generation and scoring; registry builder, exclusion ledger and stratified sampler with tests; found that only 17 families qualify under the 150 km neighbor rule (22 at 200 km) and that dropped small groups are 76% hidden extremes; two portfolio figures, research register, weakness register, semifinal plan, data dictionary draft. Self-test 31/31. No AI requests, adjudication, approval or remote push.
+
+- **2026-11-29 (ChatGPT v11 audit):** confirmed that confirmatory mode never activated the family unit or adjudication filter, that the sample could not enter the context step, that the radius lived in one script, and that the approval gate read only the status line; reproduced the 9.9% vs 76.3% screening finding; sized 150 vs 200 km budgets; trained an exploratory logistic (21 of 119 hidden highs); corrected Claude's Hoeffding and "unreachable" claims; confirmed the 2027 & 2028 rubric (80/70/80 = 230); proposed v12 release gates including an end-to-end synthetic run. No AI requests or push.
+
+- **2026-11-29 (v12 update, Claude):** fixed all four P0 defects and the strict parser, review validation, weighted bounds and labels; built the end-to-end synthetic confirmatory test with negative cases; reproduced the classifier and showed its edge depends on the training population; recalibrated the stress test on the real sampled structure; corrected Claude's own errors (include/keep, rubric label, Bahadur-Savage scope, refused freeze writing files); added the Hoeffding and finite-frame intervals, a radius validation, a footprint sensitivity, a supplement path and a proposed detection benchmark; redrew both figures. No AI requests, adjudication, approval or remote push.

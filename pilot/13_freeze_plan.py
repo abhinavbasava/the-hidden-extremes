@@ -128,19 +128,63 @@ ap.add_argument("--temperature", type=float, default=None)
 ap.add_argument("--max-tokens", type=int, default=None)
 ap.add_argument("--order-seed", type=int, default=None)
 ap.add_argument("--approval", default=os.path.join("..", "PROTOCOL_APPROVAL.md"))
+ap.add_argument("--sample-manifest", default=None, help="confirmatory: PRIVATE_manifest.json from the sampler")
+ap.add_argument("--detector", default=None,
+                help="v12 PROPOSED: detector_predictions.csv from 17_detection_benchmark.py (secondary, flags only)")
+ap.add_argument("--population", choices=["primary", "supplement"], default="primary",
+                help="v12: supplement = the localized-extremes roster, frozen and scored separately, descriptive only")
+ap.add_argument("--reuse-collocated", action="store_true",
+                help="reuse collocated_disagreement.csv instead of rereading the 2018-2020 archives (recorded)")
 a = ap.parse_args()
+from protocol_lib import check_approval, config_sha, load_config, parse_approval  # noqa: E402
+from protocol_lib import sha as psha  # noqa: E402
+CFG = load_config()
 USG, BOUNDS, MIN_UNITS, MIN_DISCORDANT, MAX_EMPTY_DRAWS = 35.5, [5, 9], 20, 5, 0.05
-approval_status = "not approved"
-if os.path.exists(a.approval):
-    m_ = re.search(r"\*\*Status:\*\*\s*([^\n(]+)", open(a.approval).read())
-    approval_status = m_.group(1).strip().lower() if m_ else "unreadable"
+approval_status = parse_approval(a.approval)[0] if os.path.exists(a.approval) else "not approved"
+SAMPLE = None
 if a.mode == "confirmatory":
     missing = [k for k in ("provider", "model", "temperature", "max_tokens", "order_seed") if getattr(a, k) is None]
-    if missing or approval_status != "approved":
-        sys.exit(f"REFUSED: a confirmatory freeze needs every generation setting ({missing or 'ok'}) and "
-                 f"PROTOCOL_APPROVAL.md status 'approved' (now {approval_status!r})")
+    if missing:
+        sys.exit(f"REFUSED: a confirmatory freeze needs every generation setting; missing {missing}")
     if re.search(r"(latest|preview)$", a.model or ""):
         sys.exit("REFUSED: give an exact dated model snapshot, not an alias")
+    if not a.sample_manifest or not os.path.exists(a.sample_manifest):
+        sys.exit("REFUSED: a confirmatory freeze needs --sample-manifest (the sampler's PRIVATE_manifest.json)")
+    SAMPLE = json.load(open(a.sample_manifest))
+    if "SIZING" in str(SAMPLE.get("label", "")).upper():
+        sys.exit("REFUSED: that sample is a pre-adjudication sizing run")
+    # v12: signed rows, each dated by both partners, bound to the files and settings being frozen
+    probs = check_approval(a.approval, expect={
+        "Design configuration": config_sha(), "Prompts": psha(a.prompts), "Comparator predictions": psha(a.comparator),
+        "Generation": a.model, "Episode list": SAMPLE.get("registry_sha256"),
+        "Sampling design": f"seed {SAMPLE.get('seed')}",
+        "Secondary detection benchmark": psha(a.detector) if a.detector else "drop",
+        "Neighbor radius decision": f"{CFG['neighbor_max_km']:g} km"})
+    if probs:
+        sys.exit("REFUSED: PROTOCOL_APPROVAL.md does not approve exactly what is being frozen:\n  " + "\n  ".join(probs))
+    # v12: every refusal happens BEFORE analysis_plan.json or the manifest is written, so a refused
+    # freeze leaves the previous files untouched
+    em = json.load(open(a.eval_manifest))
+    # v12: the inputs must come from the confirmatory bridge (07_context.py on a PRIVATE_ sample) and be
+    # built under the same design_config.json that is being frozen.
+    if em.get("kind") != "confirmatory":
+        sys.exit("REFUSED: the evaluation manifest was not built from a confirmatory sample (07_context.py)")
+    if em.get("design_config_sha256") != config_sha():
+        sys.exit("REFUSED: the inputs were built under a different design_config.json; rebuild them")
+    # v12 chain: approved registry hash -> sample manifest (registry, sample hashes) -> inputs and key
+    if not SAMPLE.get("sample_sha256") or em.get("targets_sha256") != SAMPLE["sample_sha256"]:
+        sys.exit("REFUSED: the inputs were not built from the sample this manifest describes")
+    if SAMPLE.get("design_config_sha256") != config_sha():
+        sys.exit("REFUSED: the sample was drawn under a different design_config.json")
+    if em.get("population", "primary") != a.population or SAMPLE.get("population", "primary") != a.population:
+        sys.exit(f"REFUSED: --population {a.population} differs from the sample's or the inputs' population")
+    _cm = os.path.join(os.path.dirname(os.path.abspath(a.comparator)), "comparator_model.json")
+    if not os.path.exists(_cm) or json.load(open(_cm)).get("design_config_sha256") != config_sha():
+        sys.exit("REFUSED: rebuild the comparator (12_contextual_comparator.py) under the current design_config.json")
+    if a.detector:
+        _dm = os.path.join(os.path.dirname(os.path.abspath(a.detector)), "detector_model.json")
+        if not os.path.exists(_dm) or json.load(open(_dm)).get("design_config_sha256") != config_sha():
+            sys.exit("REFUSED: rebuild the detector (17_detection_benchmark.py) under the current design_config.json")
 PRIMARY = {"regions": ["West"], "months": list(range(1, 13)), "eligibility_column": None,
            "confirmatory_eligibility_column": "adjudicated_wildfire",
            "season_sensitivities": {"May-October": [5, 6, 7, 8, 9, 10], "July-October": [7, 8, 9, 10]},
@@ -148,8 +192,10 @@ PRIMARY = {"regions": ["West"], "months": list(range(1, 13)), "eligibility_colum
 INFERENCE = {"analysis_unit": "cluster", "confirmatory_unit": "family_id",
              "estimand": "mean over units of the within-unit paired miss-rate difference (arm_b minus IDW)",
              "primary_method": "unit_t",
-             "q1_rule": ("detectable only if the primary interval excludes 0 AND the exact sign-flip randomization "
-                         "test over units gives p < 0.05 (v10; a t test alone can pass with very few nonzero units)"),
+             "q1_rule": ("detectable only if the primary interval excludes 0 AND the sign-flip randomization "
+                         "test over units gives p < 0.05 (v10; a t test alone can pass with very few nonzero "
+                         "units). The sign-flip p is exact by full enumeration for 20 or fewer nonzero units and "
+                         "Monte Carlo (200,000 flips, observed pattern counted) above that"),
              "q2_method": "bootstrap_t", "q2_interval_level": 0.98,
              "q2_basis": ("15_inference_simulation.py, v10: with the true gap exactly AT a bound and AI missing on "
                           "the same days as IDW plus a few more, a 90% t interval falsely showed equivalence in up "
@@ -159,24 +205,36 @@ INFERENCE = {"analysis_unit": "cluster", "confirmatory_unit": "family_id",
                           "so a 'not shown' Q2 is the expected outcome and is not evidence of a gap"),
              "q1_basis": ("15_inference_simulation.py, v10: worst false-positive rate of the Q1 rule with no true "
                           "difference 4.0% (t interval plus sign-flip)"),
-             "q1_assumption": ("v11: the 5% error rate assumes family differences are not dominated by rare, "
-                               "extreme families the sample can miss. No test of a mean holds its error rate "
-                               "for every distribution (Bahadur and Savage 1956; Romano 2004). Under adversarial "
-                               "skewed mixtures with mean 0, 16_rare_effect_stress.py found false claims of "
-                               "6-9% (independent misses) and 20% (AI and IDW missing the same days), against "
-                               "3% for a symmetric control. Reported with every Q1 claim: the per-family dot "
-                               "plot, the leave-one-out range and the tipping point"),
+             "q1_assumption": ("v12: the 5% error rate assumes family differences are not dominated by rare, "
+                               "extreme families the sample can miss. These differences lie in [-1, 1], so "
+                               "assumption-free intervals exist (Hoeffding 1963; Romano and Wolf 2000; "
+                               "Waudby-Smith and Ramdas 2024) and the scorer prints the conservative Hoeffding "
+                               "interval beside the t interval; Bahadur and Savage (1956) concerns unbounded "
+                               "variables only (v12 correction of the v11 text). 16_rare_effect_stress.py v12 "
+                               "(real weights and IDW outcomes of the 200 km sizing sample, 22 families, "
+                               "families resampled) found, for mean-zero mixtures: false claims 3-14% when the "
+                               "rare effect is independent of risk or proportional to it; 31% when a large "
+                               "benefit sits only in the families IDW never catches (every one of those false "
+                               "claims says AI misses MORE); false claims that AI misses FEWER days at most 5.8%; "
+                               "symmetric control 0.9-4.1%. Reported with every Q1 claim: the per-family dot "
+                               "plot, the leave-one-out range, the tipping point and the Hoeffding interval"),
              "q1_tipping_point": ("number of unseen units at the most extreme possible difference (-1 or +1), "
                                   "and at the most extreme observed opposite-sign difference, that would put 0 "
                                   "back in the 95% interval; printed with the verdict"),
-             "q2_role": ("v11: DESCRIPTIVE SENSITIVITY ONLY, never a headline or confirmatory claim. With the "
-                         "true mean exactly at +5 points and 10% rare families, the 98% bootstrap-t falsely "
-                         "showed equivalence in 12.8% of runs when AI and IDW miss the same days "
-                         "(16_rare_effect_stress.py); ChatGPT's noiseless mixtures gave 8.6-9.5%; and with no "
-                         "true difference it shows equivalence only 2.8% (5 pts) / 17.3% (9 pts) of the time"),
-             "assumption_free_reference": ("Hoeffding's 95% bound for a mean of 23 values in [-1, 1] is "
-                                           "+/-0.566: the width any interval would need without an assumption "
-                                           "about how effects spread across families"),
+             "q2_role": ("v11: DESCRIPTIVE SENSITIVITY ONLY, never a headline or confirmatory claim. v12 stress "
+                         "test: with the true mean exactly at a bound, false equivalence 0.2-5.3% across effect "
+                         "structures; +/-9-point means carried by 10% of families are reachable only when the "
+                         "effect is concentrated where it has the most room. With no true difference the rule "
+                         "shows equivalence only 2.8% (5 pts) / 17.3% (9 pts) of the time"),
+             "assumption_free_reference": ("v12: Hoeffding's 95% half-width for a mean of n independent values "
+                                           "in [-1, 1] is 2 x sqrt(log(40) / (2n)): +/-0.579 for 22 families, "
+                                           "+/-0.659 for 17. It is valid for every bounded distribution and "
+                                           "conservative (sufficient, not necessary: betting intervals are "
+                                           "narrower). The scorer reports it with the primary estimate so the "
+                                           "price of the t interval's assumption is visible"),
+             "q1_tipping_point_scope": ("v12: the tipping point re-runs the t interval only, not the sign-flip "
+                                        "test or the guard, and it is an illustration, not a bound on unseen "
+                                        "events"),
              "sensitivity_methods": ["percentile_bootstrap", "bootstrap-t (15_inference_simulation.py)"],
              "sensitivity_estimands": ["episode_id, equal weight", "site-day pooled"],
              "sensitivity_units": ["episode_id"],
@@ -187,6 +245,14 @@ INFERENCE = {"analysis_unit": "cluster", "confirmatory_unit": "family_id",
                        "max_share_empty_bootstrap_draws": MAX_EMPTY_DRAWS},
              "influence": "leave-one-unit-out; FRAGILE flag if dropping one unit changes Q1 or Q2",
              "basis": "15_inference_simulation.py coverage study; Cameron and Miller (2015); MacKinnon, Nielsen and Webb (2023)"}
+# v12: a frozen radius wider than 150 km gets a 150 km common-target sensitivity (ChatGPT v11 audit)
+INFERENCE["radius_sensitivity_km"] = 150 if CFG["neighbor_max_km"] > 150 else None
+# v12 (ChatGPT v11 audit): confirmatory mode must switch the ACTIVE unit and eligibility column the
+# scorer reads; v11 only stored them under separate "confirmatory_" keys, so they never took effect.
+if a.mode == "confirmatory":
+    PRIMARY["eligibility_column"] = PRIMARY["confirmatory_eligibility_column"]
+    INFERENCE["analysis_unit"] = INFERENCE["confirmatory_unit"]
+PRIMARY["years"] = CFG["confirmatory_years"] if a.mode == "confirmatory" else CFG["engineering_years"]
 STATES = {"California": "West", "Oregon": "West", "Washington": "West", "Idaho": "West", "Montana": "West",
           "Nevada": "West", "Utah": "West", "Arizona": "West", "New Mexico": "West", "Colorado": "West",
           "North Carolina": "Southeast", "Virginia": "Southeast", "South Carolina": "Southeast",
@@ -204,98 +270,102 @@ def sha(p):
     return h.hexdigest()
 
 
-# ---------- raw archive provenance ----------
-raw = []
-for path in a.daily:
-    year = os.path.basename(path).split("_")[-1][:4]
-    assert int(year) <= 2020, "pre-2021 only"
-    url = f"https://aqs.epa.gov/aqsweb/airdata/daily_88101_{year}.zip"
-    zp = path[:-4] + ".zip"
-    if os.path.exists(zp):
-        raw.append({"file": os.path.basename(zp), "url": url, "sha256": sha(zp), "role": "archive as downloaded"})
-    raw.append({"file": os.path.basename(path), "url": f"extracted from {url}", "sha256": sha(path),
-                "role": "extracted CSV read by 01_site_days.py and 13_freeze_plan.py"})
-pd.DataFrame(raw).to_csv("raw_sources_manifest.csv", index=False)
+if not a.reuse_collocated:
+    # ---------- raw archive provenance ----------
+    raw = []
+    for path in a.daily:
+        year = os.path.basename(path).split("_")[-1][:4]
+        assert int(year) <= 2020, "pre-2021 only"
+        url = f"https://aqs.epa.gov/aqsweb/airdata/daily_88101_{year}.zip"
+        zp = path[:-4] + ".zip"
+        if os.path.exists(zp):
+            raw.append({"file": os.path.basename(zp), "url": url, "sha256": sha(zp), "role": "archive as downloaded"})
+        raw.append({"file": os.path.basename(path), "url": f"extracted from {url}", "sha256": sha(path),
+                    "role": "extracted CSV read by 01_site_days.py and 13_freeze_plan.py"})
+    pd.DataFrame(raw).to_csv("raw_sources_manifest.csv", index=False)
 
-# ---------- collocated FRM/FEM pairs ----------
-frames = []
-for path in a.daily:
-    d = pd.read_csv(path, usecols=cols, low_memory=False)
-    d = d[d["State Name"].isin(STATES)]
-    d = d[d["Sample Duration"].isin(["24 HOUR", "24-HR BLK AVG"])]
-    d = d[d["Event Type"].fillna("None") != "Excluded"]
-    d = d[d["Observation Percent"] >= 75]
-    d = d[~pd.to_numeric(d["Method Code"], errors="coerce").isin(EXCLUDED_METHODS)]
-    d["site"] = (d["State Code"].astype(str).str.zfill(2) + "-" + d["County Code"].astype(str).str.zfill(3)
-                 + "-" + d["Site Num"].astype(str).str.zfill(4))
-    frames.append(d.groupby(["site", "Date Local", "POC"]).agg(
-        pm=("Arithmetic Mean", "median"), state=("State Name", "first"), method=("Method Code", "first"),
-        method_name=("Method Name", "first"), lat=("Latitude", "first"), lon=("Longitude", "first")).reset_index())
-p = pd.concat(frames)
-p["n"] = p.groupby(["site", "Date Local"]).POC.transform("nunique")
-p = p[p.n >= 2]
-pairs = p.merge(p.drop(columns=["lat", "lon"]), on=["site", "Date Local"], suffixes=("_a", "_b"))
-pairs = pairs[pairs.POC_a != pairs.POC_b]
-# v9: AQS reports the Teledyne T640/T640X twice, raw (method 236/238) and corrected
-# (736/738), under separate POCs. Those are one instrument, not two monitors.
-strip = lambda n: re.sub(r"\s*\(Corrected\)", "", str(n))  # noqa: E731
-pairs["same_instrument_streams"] = ((pairs.method_name_a.map(strip) == pairs.method_name_b.map(strip))
-                                    & (pairs.method_name_a.str.contains("Corrected")
-                                       != pairs.method_name_b.str.contains("Corrected")))
+    # ---------- collocated FRM/FEM pairs ----------
+    frames = []
+    for path in a.daily:
+        d = pd.read_csv(path, usecols=cols, low_memory=False)
+        d = d[d["State Name"].isin(STATES)]
+        d = d[d["Sample Duration"].isin(["24 HOUR", "24-HR BLK AVG"])]
+        d = d[d["Event Type"].fillna("None") != "Excluded"]
+        d = d[d["Observation Percent"] >= 75]
+        d = d[~pd.to_numeric(d["Method Code"], errors="coerce").isin(EXCLUDED_METHODS)]
+        d["site"] = (d["State Code"].astype(str).str.zfill(2) + "-" + d["County Code"].astype(str).str.zfill(3)
+                     + "-" + d["Site Num"].astype(str).str.zfill(4))
+        frames.append(d.groupby(["site", "Date Local", "POC"]).agg(
+            pm=("Arithmetic Mean", "median"), state=("State Name", "first"), method=("Method Code", "first"),
+            method_name=("Method Name", "first"), lat=("Latitude", "first"), lon=("Longitude", "first")).reset_index())
+    p = pd.concat(frames)
+    p["n"] = p.groupby(["site", "Date Local"]).POC.transform("nunique")
+    p = p[p.n >= 2]
+    pairs = p.merge(p.drop(columns=["lat", "lon"]), on=["site", "Date Local"], suffixes=("_a", "_b"))
+    pairs = pairs[pairs.POC_a != pairs.POC_b]
+    # v9: AQS reports the Teledyne T640/T640X twice, raw (method 236/238) and corrected
+    # (736/738), under separate POCs. Those are one instrument, not two monitors.
+    strip = lambda n: re.sub(r"\s*\(Corrected\)", "", str(n))  # noqa: E731
+    pairs["same_instrument_streams"] = ((pairs.method_name_a.map(strip) == pairs.method_name_b.map(strip))
+                                        & (pairs.method_name_a.str.contains("Corrected")
+                                           != pairs.method_name_b.str.contains("Corrected")))
 
-pairs["region"] = pairs.state_a.map(STATES)
-pairs["month"] = pd.to_datetime(pairs["Date Local"]).dt.month
-pairs["median_pair"] = (pairs.pm_a + pairs.pm_b) / 2
-pairs["same_method"] = pairs.method_a == pairs.method_b
-pairs["cluster"] = pairs.region + "|" + pairs["Date Local"]
-streams = pairs[pairs.same_instrument_streams & (pairs.pm_a >= USG)]
-assert streams.empty, "236/238 rows survived; the v10 exclusion should leave no raw-vs-corrected pairs"
-pairs = pairs[~pairs.same_instrument_streams]
-base = pairs[pairs.pm_a >= USG].copy()
-base["smoke"] = False
-if a.hms_cache:  # v10: smoke-supported subset (Medium/Heavy HMS plume over the site that day)
-    import geopandas as gpd
-    import zipfile
-    RANKS = {"Light": 1, "Medium": 2, "Heavy": 3}
-    for date, g in base.groupby("Date Local"):
-        zp = os.path.join(a.hms_cache, f"hms_smoke{date.replace('-', '')}.zip")
-        if not os.path.exists(zp):
-            continue
-        with zipfile.ZipFile(zp) as z:
-            shp = [n for n in z.namelist() if n.endswith(".shp")][0]
-        hm = gpd.read_file(f"zip://{zp}!{shp}")
-        hm = (hm.set_crs(4326) if hm.crs is None else hm).to_crs(4326)
-        hm = hm.assign(rank=[RANKS.get(str(v).strip().title(), 1) for v in hm["Density"]])[["rank", "geometry"]]
-        pts = gpd.GeoDataFrame(geometry=gpd.points_from_xy(g.lon, g.lat), crs=4326, index=g.index)
-        j = gpd.sjoin(pts, hm, predicate="within", how="left").groupby(level=0)["rank"].max()
-        base.loc[j.index, "smoke"] = j.fillna(0) >= 2
-prim = base[base.region.isin(PRIMARY["regions"]) & base.month.isin([7, 8, 9, 10])]  # instrument context window
-
-
-def summary(name, d, weighting="ordered pair"):
-    miss = (d.pm_b < USG).astype(float)
-    rate = float(miss.groupby(d.cluster).mean().mean()) if weighting == "cluster" else float(miss.mean())
-    return {"subset": name, "weighting": weighting, "ordered_pairs_A_usg": len(d),
-            "site_days": d[["site", "Date Local"]].drop_duplicates().shape[0], "clusters": d.cluster.nunique(),
-            "B_misses": int(miss.sum()), "instrument_miss_rate": rate}
+    pairs["region"] = pairs.state_a.map(STATES)
+    pairs["month"] = pd.to_datetime(pairs["Date Local"]).dt.month
+    pairs["median_pair"] = (pairs.pm_a + pairs.pm_b) / 2
+    pairs["same_method"] = pairs.method_a == pairs.method_b
+    pairs["cluster"] = pairs.region + "|" + pairs["Date Local"]
+    streams = pairs[pairs.same_instrument_streams & (pairs.pm_a >= USG)]
+    assert streams.empty, "236/238 rows survived; the v10 exclusion should leave no raw-vs-corrected pairs"
+    pairs = pairs[~pairs.same_instrument_streams]
+    base = pairs[pairs.pm_a >= USG].copy()
+    base["smoke"] = False
+    if a.hms_cache:  # v10: smoke-supported subset (Medium/Heavy HMS plume over the site that day)
+        import geopandas as gpd
+        import zipfile
+        RANKS = {"Light": 1, "Medium": 2, "Heavy": 3}
+        for date, g in base.groupby("Date Local"):
+            zp = os.path.join(a.hms_cache, f"hms_smoke{date.replace('-', '')}.zip")
+            if not os.path.exists(zp):
+                continue
+            with zipfile.ZipFile(zp) as z:
+                shp = [n for n in z.namelist() if n.endswith(".shp")][0]
+            hm = gpd.read_file(f"zip://{zp}!{shp}")
+            hm = (hm.set_crs(4326) if hm.crs is None else hm).to_crs(4326)
+            hm = hm.assign(rank=[RANKS.get(str(v).strip().title(), 1) for v in hm["Density"]])[["rank", "geometry"]]
+            pts = gpd.GeoDataFrame(geometry=gpd.points_from_xy(g.lon, g.lat), crs=4326, index=g.index)
+            j = gpd.sjoin(pts, hm, predicate="within", how="left").groupby(level=0)["rank"].max()
+            base.loc[j.index, "smoke"] = j.fillna(0) >= 2
+    prim = base[base.region.isin(PRIMARY["regions"]) & base.month.isin([7, 8, 9, 10])]  # instrument context window
 
 
-rows = [summary("all collocated USG+ (A >= 35.5)", base),
-        summary("West, July-October (bound context)", prim),
-        summary("West, July-October, each region x date counts equally", prim, "cluster"),
-        summary("West, July-October, same method code (closest to QA precision pairs)", prim[prim.same_method]),
-        summary("West, July-October, different method codes", prim[~prim.same_method]),
-        summary("West, May-October", base[(base.region == "West") & base.month.between(5, 10)]),
-        summary("West, all months", base[base.region == "West"]),
-        summary("Southeast", base[base.region == "Southeast"]),
-        summary("West, July-October, smoke-supported (Medium/Heavy HMS over the site)", prim[prim.smoke]),
-        summary("West, all months, smoke-supported", base[(base.region == "West") & base.smoke]),
-        summary("pair median 35.5-55.4 (near the line)", base[base.median_pair.between(USG, 55.4)])]
-dis = pd.DataFrame(rows)
-dis.to_csv("collocated_disagreement.csv", index=False)
-print(dis.round(4).to_string(index=False))
-mix = prim.groupby(["method_name_a", "method_name_b"]).size().sort_values(ascending=False).head(5)
-print("\nMost common method pairs in the primary population:\n" + mix.to_string())
+    def summary(name, d, weighting="ordered pair"):
+        miss = (d.pm_b < USG).astype(float)
+        rate = float(miss.groupby(d.cluster).mean().mean()) if weighting == "cluster" else float(miss.mean())
+        return {"subset": name, "weighting": weighting, "ordered_pairs_A_usg": len(d),
+                "site_days": d[["site", "Date Local"]].drop_duplicates().shape[0], "clusters": d.cluster.nunique(),
+                "B_misses": int(miss.sum()), "instrument_miss_rate": rate}
+
+
+    rows = [summary("all collocated USG+ (A >= 35.5)", base),
+            summary("West, July-October (bound context)", prim),
+            summary("West, July-October, each region x date counts equally", prim, "cluster"),
+            summary("West, July-October, same method code (closest to QA precision pairs)", prim[prim.same_method]),
+            summary("West, July-October, different method codes", prim[~prim.same_method]),
+            summary("West, May-October", base[(base.region == "West") & base.month.between(5, 10)]),
+            summary("West, all months", base[base.region == "West"]),
+            summary("Southeast", base[base.region == "Southeast"]),
+            summary("West, July-October, smoke-supported (Medium/Heavy HMS over the site)", prim[prim.smoke]),
+            summary("West, all months, smoke-supported", base[(base.region == "West") & base.smoke]),
+            summary("pair median 35.5-55.4 (near the line)", base[base.median_pair.between(USG, 55.4)])]
+    dis = pd.DataFrame(rows)
+    dis.to_csv("collocated_disagreement.csv", index=False)
+    print(dis.round(4).to_string(index=False))
+    mix = prim.groupby(["method_name_a", "method_name_b"]).size().sort_values(ascending=False).head(5)
+    print("\nMost common method pairs in the primary population:\n" + mix.to_string())
+else:
+    dis = pd.read_csv("collocated_disagreement.csv")  # reused as-is; recorded in the plan
+    print("Reusing collocated_disagreement.csv and raw_sources_manifest.csv (--reuse-collocated)")
 rate = float(dis.iloc[1].instrument_miss_rate)
 bounds = BOUNDS
 print(f"\nIndependent-monitor disagreement (West, July-October) {rate:.4f}; Q2 bounds fixed at {bounds} points")
@@ -310,10 +380,10 @@ plan = {
                            "call, because trunc(x) >= 35.5 exactly when x >= 35.5"),
     "primary": {"contrast": "arm_b - idw", "metric": "miss_usg_smoke",
                 "hypothesis": "directional: AI misses more",
-                "difference_test": "two-sided 95% unit t interval excludes 0 and exact sign-flip p < 0.05",
-                "equivalence_test": (f"98% studentized (bootstrap-t) unit interval inside +/-bound, reported for "
-                                     f"each of {bounds} points; level chosen by simulation so the worst "
-                                     "false-equivalence rate at the bound stays <= 5% (inference.q2_basis)"),
+                "difference_test": "two-sided 95% unit t interval excludes 0 and sign-flip p < 0.05 (see inference.q1_rule)",
+                "equivalence_test": (f"DESCRIPTIVE SENSITIVITY ONLY (inference.q2_role): whether the 98% studentized "
+                                     f"(bootstrap-t) unit interval sits inside +/-bound, for each of {bounds} points. "
+                                     "No error-rate guarantee: rare extreme families can defeat it"),
                 "also_reported": "ratio of miss rates (condition / IDW)"},
     "key_secondary": [{"contrast": "arm_n_masked - idw", "why": "identical information (fair test)"},
                       {"contrast": "arm_b - ctx_reg", "why": "AI vs conventional model with similar information"},
@@ -344,10 +414,24 @@ plan = {
     "bootstrap": {"draws": 2000, "seed": 2026, "resample": "units with replacement, each draw relabeled",
                   "role": "sensitivity interval and the empty-draw/zero-spread guard; not the primary interval"},
     "mode": a.mode,
+    "population": a.population,
+    "population_role": ("primary: the only population with a Q1 verdict" if a.population == "primary" else
+                        "SUPPLEMENT (v12): localized extremes the three-site screen drops; descriptive only, "
+                        "never pooled with the primary, no Q1 or Q2 verdict"),
+    "design_config": CFG, "design_config_sha256": config_sha(),
+    "design_notes": {  # v12 wording the team uses in the portfolio (ChatGPT v11 audit)
+        "radius": ("the neighbor radius sets which monitors a method may use; if 200 km, this is a sparse-network "
+                   "stress design, not an optimal interpolation distance (pilot/radius_validation.csv)"),
+        "footprint": ("the footprint (150 km of a same-day episode high) sets which below-line days enter; those "
+                      "days are a conditional comparison set near an event, not ordinary clean days, and the "
+                      "false-alarm rates depend on it (episodes/footprint_sensitivity.csv)"),
+        "outcome": "total measured PM2.5 under smoke-supported conditions, not wildfire-attributed PM2.5"},
+    "sample": SAMPLE,
+    "collocated_table": "reused from file" if a.reuse_collocated else "recomputed from the 2018-2020 archives",
     "repeats": 3,
     "generation": {"provider": a.provider, "model": a.model, "temperature": a.temperature,
                    "max_tokens": a.max_tokens, "order_seed": a.order_seed, "repeats": 3,
-                   "generator_sha256": sha("09_generate.py"),
+                   "generator_sha256": sha("09_generate.py"), "design_config_sha256": config_sha(),
                    "tools": "none (no browsing, retrieval or code execution)",
                    "retries": ("network failures: 3 tries, then the run stops and resumes later; an answer that "
                                "does not parse is kept as a result and never retried"),
@@ -359,6 +443,9 @@ plan = {
                  "note": "a hash proves a file did not change; only the dated approval record shows who agreed"},
     "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",
     "missing_values": "unavailable on a USG+ day = miss; on a below-line day reported separately",
+    "out_of_range_policy": ("v12: any finite JSON number >= 0 is the model's answer and is kept as given; "
+                            "values above 1,000 ug/m3 are counted and listed by the scorer, never edited; "
+                            "strings, booleans, negatives and prose do not parse (unavailable)"),
     "negative_readings": "EPA values kept as measured (may be slightly negative); AI values must be >= 0 to parse",
     "validation_language": "the 2018-2020 comparator results are model-selection validation, not an independent test",
 }
@@ -374,13 +461,34 @@ if os.path.exists(cm):
     sens = os.path.join(here, "comparator_sensitivity.csv")
     if os.path.exists(sens):
         plan["comparator"]["sensitivity_sha256"] = sha(sens)
+comp_cfg = None
+if os.path.exists(cm):
+    comp_cfg = json.load(open(cm)).get("design_config_sha256")
+    plan.setdefault("comparator", {})["design_config_sha256"] = comp_cfg or (
+        "not stamped (built before v12 with 10-150 km and 3 neighbors, the same rule as design_config.json v12)")
+if a.detector:
+    dm = json.load(open(os.path.join(os.path.dirname(os.path.abspath(a.detector)), "detector_model.json")))
+    plan["secondary_detection_benchmark"] = {
+        "method": "class-balanced logistic regression on the comparator features (17_detection_benchmark.py)",
+        "settings": dm["settings"], "threshold": dm["threshold"], "training": dm["training"],
+        "role": ("secondary, flags only: recovery matrix and ceiling table, never the primary contrast; "
+                 "post hoc origin disclosed (proposed after an exploratory run, fixed before AI output)"),
+        "status": dm["status"], "predictions_sha256": sha(a.detector)}
 if os.path.exists(a.simulation):
     plan["inference"]["simulation_sha256"] = sha(a.simulation)
 if os.path.exists(a.stress):
     plan["inference"]["rare_effect_stress_sha256"] = sha(a.stress)
 json.dump(plan, open("analysis_plan.json", "w"), indent=2)
 em = json.load(open(a.eval_manifest))
-em.update({"analysis_plan_sha256": sha("analysis_plan.json"), "comparator_predictions_sha256": sha(a.comparator),
+if a.detector:
+    em["detector_predictions_sha256"] = sha(a.detector)
+else:
+    em.pop("detector_predictions_sha256", None)
+em.update({"design_config_frozen_sha256": config_sha(),
+           "protocol_lib_sha256": sha("protocol_lib.py"), "validator_sha256": sha("validate_v5.py"),
+           "approval_sha256": sha(a.approval) if os.path.exists(a.approval) else None,
+           "sample_manifest_sha256": sha(a.sample_manifest) if a.sample_manifest else None,
+           "analysis_plan_sha256": sha("analysis_plan.json"), "comparator_predictions_sha256": sha(a.comparator),
            "scorer_sha256": sha("10_score.py"), "bootstrap_lib_sha256": sha("bootstrap_lib.py"),
            "generator_sha256": sha("09_generate.py"),
            "raw_sources_manifest_sha256": sha("raw_sources_manifest.csv"), "prompts_sha256": sha(a.prompts),

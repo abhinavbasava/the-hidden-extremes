@@ -90,6 +90,20 @@ for key, val in (("provider", a.provider), ("model", a.model), ("temperature", a
         refuse.append(f"--{key.replace('_', '-')} {val!r} differs from the frozen plan ({want!r})")
     if CONFIRM and want is None:
         refuse.append(f"confirmatory plan does not fix generation.{key}")
+_cfg = os.path.join(HERE, "design_config.json")
+if os.path.exists(a.eval_manifest):
+    _em = json.load(open(a.eval_manifest))
+    for _k in ("design_config_sha256", "design_config_frozen_sha256"):
+        if _em.get(_k) and (not os.path.exists(_cfg) or _em[_k] != sha_file(_cfg)):
+            refuse.append(f"design_config.json changed since {_k} was recorded (v12)")
+    if CONFIRM and not _em.get("design_config_sha256"):
+        refuse.append("confirmatory inputs carry no design_config_sha256 (rebuild with 07_context.py)")
+if CONFIRM:  # v12: the ACTIVE unit and filter must be the confirmatory ones (ChatGPT v11 audit)
+    if plan.get("inference", {}).get("analysis_unit") != "family_id" or \
+            plan.get("primary_population", {}).get("eligibility_column") != "adjudicated_wildfire":
+        refuse.append("confirmatory plan does not activate family_id and adjudicated_wildfire")
+    if not os.path.exists(a.eval_manifest) or json.load(open(a.eval_manifest)).get("kind") != "confirmatory":
+        refuse.append("inputs were not built from a confirmatory sample (07_context.py)")
 if CONFIRM:
     if a.provider == "mock":
         refuse.append("mock provider in a confirmatory run")
@@ -164,7 +178,10 @@ def call(prompt, inp, rng):
 
 def parse(text):
     try:
-        v = float(json.loads(re.search(r"\{.*\}", text, re.S).group(0))["pm25_ug_m3"])
+        v = json.loads(re.search(r"\{.*\}", text, re.S).group(0))["pm25_ug_m3"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)):  # v12: a JSON number, not true or "35"
+            return None, False
+        v = float(v)
         return (v, True) if np.isfinite(v) and v >= 0 else (None, False)
     except Exception:
         return None, False

@@ -1,4 +1,4 @@
-# Pilot, v11 (Nov 29, 2026)
+# Pilot, v12 (Nov 29, 2026)
 
 Engineering pilot on 50 site-days from **2020**, kept out of the 2021-2025
 confirmatory data. Pilot numbers never enter the final analysis, and nobody
@@ -23,11 +23,16 @@ python 12_contextual_comparator.py site_days_2018_2020.csv.gz isd-history.csv ca
        pilot_inputs.csv . --years 2018 2019 2020 --final-train-years 2018 2019
 python 14_comparator_sensitivity.py comparator_training.csv pilot_inputs.csv  # rebuild + sensitivity
 python 15_inference_simulation.py ../episodes/candidate_smoke_episodes_v2.csv comparator_training.csv  # picks the Q1/Q2 rules
-python 16_rare_effect_stress.py ../episodes/candidate_smoke_episodes_v2.csv comparator_training.csv     # v11 rare-family stress
+python 16_rare_effect_stress.py --sample 200km=<SIZING_sample.csv> --sample 150km=<...>   # v12 stress, sampled structure
+python 16_rare_effect_stress.py --structure stress_family_structure.csv                # rerun from the saved table
+python 17_detection_benchmark.py comparator_training.csv pilot_inputs.csv .            # v12 PROPOSED secondary benchmark
+python 18_radius_validation.py site_days_2018_2020.csv.gz <HMS zips>                  # v12 150 vs 200 km, IDW only
 python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv \
        --comparator comparator_predictions.csv --hms-cache <HMS zips>  # plan + raw hashes, FROZEN
 python validate_v5.py .                                                 # preflight
 python 11_selftest.py                                                   # 31/31 must pass
+python -m pytest -q tests ../episodes/tests                             # 21 + 4 unit tests
+python tests/e2e/e2e_confirmatory.py                                    # v12 release gate, about 7 minutes
 python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv \
        --provider anthropic --model <exact model id> --repeats 3        # 750 AI records, random order
 python validate_v5.py . --run generations.csv                           # postflight
@@ -385,6 +390,95 @@ helped choose the variant (only the 50 target site-days were excluded).
 - Only one West smoke-supported pilot target is a hidden extreme (every
   neighbor below 35.5), so the pilot cannot test the ceiling key secondary.
   It tests plumbing (ChatGPT v10 audit).
+
+## v12: the confirmatory path, start to finish
+
+**One design configuration.** `design_config.json` holds the neighbor radius
+(10-150 km now; the team decides 150 or 200), the minimum of 3 and maximum of
+5 neighbors, the footprint, the weather rule, the 35.5 threshold and the
+years. `protocol_lib.load_config()` is the only way any stage reads them;
+`validate_v5.py` reads the file directly so the validator stays independent.
+The inputs, the sample, the comparator and the detector record the config's
+SHA-256, and the freeze, generator and scorer refuse a config that changed.
+To change the radius: edit the file, then rebuild the registry, sample,
+inputs, prompts, comparator and detector, and rerun the end-to-end test.
+
+**Confirmatory run, in order** (every step refuses on the wrong input):
+
+```
+cd episodes
+python 05_review_sheet.py candidates.csv review_sheet.csv          # both partners fill it, separately
+python 06_build_registry.py site_days.csv.gz candidates.csv site_days_episode.csv.gz \
+       review_sheet.csv <HMS zips> reg/                            # refuses an invalid or incomplete review
+python 07_sample_confirmatory.py reg/ sample/ --cap 15 --seed <seed>   # PRIVATE_sample.csv + manifest
+cd ../pilot
+python 07_context.py ../episodes/sample/PRIVATE_sample.csv site_days.csv.gz isd-history.csv cache/ .
+python 08_prompts.py pilot_inputs.csv prompts.jsonl
+python 12_contextual_comparator.py site_days_2018_2020.csv.gz isd-history.csv cache/ pilot_inputs.csv . \
+       --years 2018 2019 2020 --final-train-years 2018 2019 2020
+python 17_detection_benchmark.py comparator_training.csv pilot_inputs.csv .     # only if adopted
+python 13_freeze_plan.py <daily csvs> --comparator comparator_predictions.csv --reuse-collocated \
+       --mode confirmatory --provider anthropic --model <dated snapshot> --temperature 1.0 \
+       --max-tokens 200 --order-seed <seed> --sample-manifest ../episodes/sample/PRIVATE_manifest.json \
+       [--detector detector_predictions.csv]    # prints the values PROTOCOL_APPROVAL.md must contain
+python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv --provider anthropic \
+       --model <same snapshot> --repeats 3 --temperature 1.0 --max_tokens 200 --order-seed <seed>
+python validate_v5.py . --run generations.csv --n-targets <n> --years 2021 2022 2023 2024 2025
+python 10_score.py scoring_key.csv generations.csv prompts.jsonl scores.csv \
+       --comparator comparator_predictions.csv [--detector detector_predictions.csv]
+```
+
+**The bridge.** When the targets file is a sampler output, `07_context.py`
+puts family, episode, eligibility, strata and design weights in the scoring key
+and never in the inputs, needs at least 3 neighbors per target, recomputes
+each target's neighbor maximum and IDW and refuses any difference from the
+registry, and refuses a SIZING sample. The manifest records `kind:
+confirmatory`, the population, the sample hash and the config hash.
+
+**The approval gate.** `13_freeze_plan.py --mode confirmatory` refuses unless
+every row of `../PROTOCOL_APPROVAL.md` has a frozen value and a dated entry
+from both partners, and the rows for the design configuration, prompts,
+comparator predictions, model snapshot, registry, seed, detector and radius
+contain exactly what is being frozen. Every refusal happens before any file is
+written. It also checks the chain: the inputs' targets hash must equal the
+sample manifest's sample hash, and the sample, inputs, comparator and detector
+must share the current config.
+
+**Scoring additions.** Strict JSON-number parsing everywhere; an
+unavailable category in the recovery matrix; design-weighted false-alarm
+bounds beside labeled raw proportions; paired common-family detection and
+false-alarm rates; weighted coverage and slope; a count of answers above
+1,000 ug/m3 (kept as given); a 150 km common-target sensitivity when the
+frozen radius is wider; the optional detector rows (flags only); and two new
+intervals beside the t interval for the primary estimate:
+- **Hoeffding** (assumption-free for bounded, independent family differences;
+  conservative: about ±58 points with 22 families).
+- **Finite-frame design interval** (this set of families only; counts the
+  sampling of days within strata, with the finite population correction;
+  leaves out repeat-to-repeat AI variation).
+
+The confirmatory scorer fails closed when any of 15 manifest hashes is absent.
+
+**Populations.** `--population supplement` (registry, sampler, inputs,
+freeze) marks the localized-extremes supplement. It is frozen and scored as
+its own run; the scorer prints no Q1 or Q2 verdict for it and never pools it
+with the primary.
+
+**Evidence added for the team's decisions (no AI output used):**
+`radius_validation.csv` (2018-2020 IDW at 150 vs 200 km),
+`rare_effect_stress.csv` with `stress_family_structure.csv` (real sampled
+weights and IDW outcomes; no site, date or PM2.5 value),
+`../episodes/footprint_sensitivity.csv`, `../episodes/supplement_sizing_*`,
+and `detection_validation.csv` from `17_detection_benchmark.py`.
+
+**End-to-end test.** `tests/e2e/e2e_confirmatory.py` builds an offline
+synthetic world (13 monitors 25 km apart plus an isolated one, HMS-style
+shapefiles, one ISD-Lite station, candidate episodes) and runs every command
+above through the real scripts. Generation uses the real `09_generate.py`
+with its HTTP call replaced by `tests/e2e/fake_provider.py`; production code
+still refuses the mock provider in confirmatory mode. The test recomputes the
+primary estimate with its own parser and weights, hand-checks one family and
+the finite-frame interval, and runs the negative cases listed in its output.
 
 ## Changes from v10 (after the ChatGPT v10 audit)
 

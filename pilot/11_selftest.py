@@ -162,12 +162,14 @@ cl = pd.read_csv(os.path.join(tmp, "s_ceiling.csv")) if os.path.exists(os.path.j
 results.append(("ceiling diagnostic written; IDW never flags an all-neighbors-below day",
                 cl is not None and int(cl[(cl.method == "idw") & cl.stratum.str.startswith("all neighbors")].flagged_usg.sum()) == 0))
 rc = pd.read_csv(os.path.join(tmp, "s_recovery.csv")) if os.path.exists(os.path.join(tmp, "s_recovery.csv")) else None
-results.append(("recovery matrix written; its four cells add up to every smoke-supported USG+ day",
+results.append(("recovery matrix written; its cells plus unavailable answers add up to every smoke-supported USG+ day",
                 rc is not None and len(rc) > 0 and bool((rc[["both_detect", "method_recovers", "method_loses",
-                                                           "both_miss"]].sum(axis=1) == rc.smoke_usg_days).all())))
+                                                           "both_miss", "unavailable_on_smoke_usg"]].sum(axis=1)
+                                                         == rc.smoke_usg_days).all())))
 alt = os.path.join(tmp, "alt")
 os.makedirs(alt, exist_ok=True)
-shutil.copy(os.path.join(HERE, "bootstrap_lib.py"), alt)
+for f_ in ("bootstrap_lib.py", "protocol_lib.py", "validate_v5.py", "design_config.json"):  # v12: frozen companions
+    shutil.copy(os.path.join(HERE, f_), alt)
 open(os.path.join(alt, "10_score.py"), "w").write(open(os.path.join(HERE, "10_score.py")).read() + "\n# edited\n")
 ms = run([os.path.join(alt, "10_score.py"), "scoring_key.csv", gen, "prompts.jsonl", os.path.join(tmp, "s2.csv"),
           "--comparator", "comparator_predictions.csv", "--allow-mock"])

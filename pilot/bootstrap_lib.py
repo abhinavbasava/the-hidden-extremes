@@ -96,11 +96,67 @@ def bootstrap_t_interval(x, level, draws=4999, seed=2026):
     return (m - hi_t * se, m - lo_t * se)
 
 
+def finite_frame_interval(d, mask, y, unit, stratum, N_col="N_cell", n_col="n_cell", weight_col="design_weight",
+                          level=0.95):
+    """v12 (ChatGPT v11 audit: "describe the finite adjudicated frame"). Design-based interval for the
+    mean over a FIXED set of units (families) of each unit's Hajek mean of y over the rows in mask.
+    Only the sampling of rows within (unit, stratum) cells counts, with the finite population
+    correction (1 - n/N); census cells add nothing. Taylor linearization: z = 1[mask] (y - R_u) / N_u,
+    Var(R_u) = sum over cells of N^2 (1 - n/N) s_z^2 / n, and Var(mean) = sum Var(R_u) / U^2.
+    Conditional on these families and on the AI's answers: it describes this frame, not future fires,
+    and leaves out repeat-to-repeat AI variation. Normal reference. Returns (low, high, n_cells_with_one_row);
+    a sampled cell (n < N) with a single row has no variance estimate and is counted, not imputed."""
+    from scipy import stats
+    m = mask.astype(bool)
+    w = d[weight_col].astype(float)
+    u = d[unit].astype(str)
+    yy = pd.Series(np.where(m, y, 0.0), index=d.index, dtype=float)
+    num = (yy * w * m).groupby(u).sum()
+    den = (w * m).groupby(u).sum()
+    keep = den[den > 0].index
+    if len(keep) < 1:
+        return (np.nan, np.nan, 0)
+    R = num[keep] / den[keep]
+    rows = u.isin(keep)
+    z = pd.Series(0.0, index=d.index)
+    z[rows] = (m[rows] * (yy[rows] - u[rows].map(R))) / u[rows].map(den)
+    var_u = pd.Series(0.0, index=keep)
+    single = 0
+    for (uu, _), g in d[rows].groupby([u[rows], d.loc[rows, stratum].astype(str)]):
+        N, n = float(g[N_col].iloc[0]), float(g[n_col].iloc[0])
+        if n >= N:
+            continue
+        if len(g) < 2:
+            single += 1
+            continue
+        var_u[uu] += N ** 2 * (1 - n / N) * z[g.index].var(ddof=1) / n
+    se = np.sqrt(var_u.sum()) / len(keep)
+    q = stats.norm.ppf(0.5 + level / 2)
+    return (float(R.mean() - q * se), float(R.mean() + q * se), single)
+
+
+def hoeffding_interval(x, level=0.95, lower=-1.0, upper=1.0):
+    """Assumption-free reference interval for the mean of independent units bounded in
+    [lower, upper] (Hoeffding 1963): mean +/- (upper - lower) * sqrt(log(2 / alpha) / (2n)).
+    v12: valid for EVERY distribution of bounded unit differences, needing only independent
+    units. It is conservative (a sufficient width, not a necessary one; betting intervals,
+    Waudby-Smith and Ramdas 2024, are narrower), and reported beside the t interval so the
+    price of the t interval's assumption is visible. Clipped to the possible range."""
+    x = np.asarray(x, dtype=float)
+    n = len(x)
+    if n < 1:
+        return (np.nan, np.nan)
+    h = (upper - lower) * np.sqrt(np.log(2 / (1 - level)) / (2 * n))
+    return (max(lower, x.mean() - h), min(upper, x.mean() + h))
+
+
 def tipping_point(x, level=0.95, worst=None, max_k=200):
     """How many unseen units with value `worst` would make the t interval include 0?
-    v11 sensitivity for Q1 (no test of a mean is valid for every distribution,
-    Bahadur and Savage 1956, so we report how fragile a claim is to rare units the
-    sample may have missed). worst defaults to the most extreme possible value of a
+    v11 sensitivity for Q1. The t interval assumes the family differences are not
+    dominated by rare extremes the sample can miss; this reports how fragile a claim is
+    to such units. (v12 correction: Bahadur and Savage 1956 rule out assumption-free
+    intervals only for unbounded variables; these differences are bounded, so
+    hoeffding_interval() gives an assumption-free, conservative reference.) worst defaults to the most extreme possible value of a
     miss-rate difference against the sign of the estimate (-1 or +1). Returns 0 if
     the interval already includes 0, None if more than max_k would be needed."""
     x = np.asarray(x, dtype=float)

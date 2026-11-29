@@ -1,4 +1,4 @@
-# Smoke episode screening and confirmatory registry, v11 (Nov 29, 2026)
+# Smoke episode screening and confirmatory registry, v12 (Nov 29, 2026)
 
 Screening only. These are algorithmic candidates, not confirmed independent
 smoke events, and no AI data has been generated.
@@ -45,6 +45,43 @@ non-ceiling, 1,087 low ceiling. Ledger: of 76 target-eligible high days in
 dropped 1-2 site groups, 58 (76%) are hidden extremes; of 1,419 in kept
 episodes, 141 (10%). These numbers size the decision and the budget; they
 are not the confirmatory sample.
+
+## v12 (after the ChatGPT v11 audit)
+
+- **Review validation (06).** v11 kept only rows marked "include", a word the
+  review grammar never uses: a correct review would have dropped every episode
+  (Claude's bug; ChatGPT found that typos became exclusions). Now the registry
+  refuses the sheet unless the roster equals the eligible candidates exactly;
+  every decision is `keep`, `exclude` or `merge_with:<id>` (a `split` is done
+  by editing the candidates and rerunning steps 3-5); `reviewer_A` and
+  `reviewer_B` each hold a partner's own decision; `agreement` matches them;
+  a disagreement has a dated `resolved_note`; every row has a reason and
+  `ground_consistent`; kept and merged rows cite `source_urls`; a merge target
+  is kept; a changed family has a written reason. Merged episodes take the
+  target's ID and family; the manifest lists merges.
+- **One config.** Radius, footprint, neighbor minimum, threshold and years come
+  from `../pilot/design_config.json`. Overrides (`--max-km`, `--foot-km`,
+  `--min-neighbors`) are allowed only with `--automated` (labeled sizing runs).
+- **Sampler manifest** records the registry, sample, cells and config hashes
+  and the population; the freeze checks this chain.
+- **Footprint sensitivity** (`footprint_sensitivity.csv`, 200 km neighbors,
+  automated): the footprint leaves the 1,724 eligible high days alone and
+  changes the low-day set: 1,321 at 100 km, 2,333 at 150, 3,417 at 200
+  (ceiling lows 362, 1,087, 1,891). Low days are a conditional comparison set
+  near an event, so false-alarm rates depend on this choice.
+- **Localized-extremes supplement (PROPOSED).** `08_supplement_candidates.py`
+  lists the West groups the three-site screen dropped for having 1-2 high
+  sites with strong plume evidence: 83 candidates (58 single-site) in 59
+  families (same 800 km / 3 day rule, IDs S01...). Run 05, 06 (`--population
+  supplement`), 07 and the pilot steps on it as a separate run; the scorer
+  prints no verdict for it and never pools it with the primary. Automated
+  sizing (`supplement_sizing_150km/`, `supplement_sizing_200km/`): 73 and 139
+  eligible high days (55 and 93 hidden extremes), 34 and 47 families with a
+  high day, 309 and 411 sampled site-days at cap 15 (4,635 and 6,165
+  requests). Reviewing a single-site extreme is harder: a local source can
+  mimic smoke, so keep one only with independent evidence of wildfire smoke.
+- **End-to-end test:** `../pilot/tests/e2e/e2e_confirmatory.py` runs 05-07
+  with a merge, an exclusion, an overlapping footprint and the refusals.
 
 ## Changes in the v10 rebuild (Nov 28, 2026)
 

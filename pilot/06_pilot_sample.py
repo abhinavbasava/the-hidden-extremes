@@ -20,7 +20,10 @@ import numpy as np
 import pandas as pd
 
 SEED, HIGH = 2026, 35.5
-MIN_KM, MAX_KM, MIN_NEIGHBORS = 10, 150, 3
+from protocol_lib import load_config  # noqa: E402  (v12: shared design configuration)
+
+_CFG = load_config()
+MIN_KM, MAX_KM, MIN_NEIGHBORS = _CFG["neighbor_min_km"], _CFG["neighbor_max_km"], _CFG["min_neighbors"]
 
 d = pd.read_csv(sys.argv[1])
 d["date"] = pd.to_datetime(d.date)

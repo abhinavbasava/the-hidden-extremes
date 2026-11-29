@@ -1,0 +1,9 @@
+step,rows
+site-days inside any kept episode footprint (before de-duplication),831
+site-dates inside two or more footprints (assigned to the nearest),0
+unique site-dates in the registry,831
+no HMS file for the date (plume unknown),0
+no Medium/Heavy plume over the site,369
+fewer than 3 eligible neighbors within 150 km,182
+outside 2021-2025,0
+ELIGIBLE rows,320

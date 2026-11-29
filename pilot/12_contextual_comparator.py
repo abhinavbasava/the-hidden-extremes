@@ -212,7 +212,9 @@ for wt, back in VARIANTS:
     allv[f"ctx_{wt}_{back}"] = predict(models[wt], fdf, back).round(3)
 allv.to_csv(os.path.join(a.outdir, "comparator_predictions_all_variants.csv"), index=False)
 allv[["target_id"]].assign(ctx_reg=allv[chosen]).to_csv(os.path.join(a.outdir, "comparator_predictions.csv"), index=False)
-json.dump({"selected_variant": chosen, "lowest_mae_variant": mae_best,
+from protocol_lib import config_sha  # noqa: E402  (v12: stamp the design rule the comparator was built under)
+
+json.dump({"selected_variant": chosen, "lowest_mae_variant": mae_best, "design_config_sha256": config_sha(),
            "selection_rule": ("lowest pooled leave-one-year-out balanced error on smoke-supported days "
                               "(0.5 miss rate + 0.5 false-alarm rate, Medium/Heavy HMS); ties -> lower population MAE"),
            "excluded_target_site_days": int(is_target.sum()),
