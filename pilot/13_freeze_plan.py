@@ -1,5 +1,13 @@
 """Step 13: write the analysis plan and freeze it (with the comparator predictions,
-the prompts and the raw EPA archive hashes) BEFORE any AI generation. v10.
+the prompts and the raw EPA archive hashes) BEFORE any AI generation. v11.
+
+v11 (after the ChatGPT v10 audit): the plan now fixes the generation settings
+(provider, exact model snapshot, temperature, max tokens, repeats, order seed,
+generator hash) and the hash of PROTOCOL_APPROVAL.md; --mode confirmatory
+refuses unless every setting is fixed and the record says "approved". Q2 is a
+descriptive sensitivity only; Q1 carries a stated assumption and a tipping
+point (16_rare_effect_stress.py); ceiling recovery is a key secondary;
+episode-level sensitivity intervals cluster on families.
 
 PRIMARY POPULATION (defined once, here; 10_score.py enforces it from the plan):
 Western states, adjudicated wildfire-smoke episodes, ALL months; May-October
@@ -99,6 +107,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 
 import pandas as pd
 
@@ -109,8 +118,29 @@ ap.add_argument("--eval-manifest", default="evaluation_manifest.json")
 ap.add_argument("--prompts", default="prompts.jsonl")
 ap.add_argument("--simulation", default="inference_simulation.csv")
 ap.add_argument("--hms-cache", default=None, help="folder of hms_smoke<YYYYMMDD>.zip files for the smoke-supported subset")
+ap.add_argument("--stress", default="rare_effect_stress.csv")
+# v11: generation settings the generator and scorer enforce. Leave unset for the engineering pilot;
+# a confirmatory freeze refuses unless every one is fixed and PROTOCOL_APPROVAL.md says "approved".
+ap.add_argument("--mode", choices=["engineering_pilot", "confirmatory"], default="engineering_pilot")
+ap.add_argument("--provider", choices=["anthropic", "openai"], default=None)
+ap.add_argument("--model", default=None, help="exact dated snapshot ID, never an alias")
+ap.add_argument("--temperature", type=float, default=None)
+ap.add_argument("--max-tokens", type=int, default=None)
+ap.add_argument("--order-seed", type=int, default=None)
+ap.add_argument("--approval", default=os.path.join("..", "PROTOCOL_APPROVAL.md"))
 a = ap.parse_args()
 USG, BOUNDS, MIN_UNITS, MIN_DISCORDANT, MAX_EMPTY_DRAWS = 35.5, [5, 9], 20, 5, 0.05
+approval_status = "not approved"
+if os.path.exists(a.approval):
+    m_ = re.search(r"\*\*Status:\*\*\s*([^\n(]+)", open(a.approval).read())
+    approval_status = m_.group(1).strip().lower() if m_ else "unreadable"
+if a.mode == "confirmatory":
+    missing = [k for k in ("provider", "model", "temperature", "max_tokens", "order_seed") if getattr(a, k) is None]
+    if missing or approval_status != "approved":
+        sys.exit(f"REFUSED: a confirmatory freeze needs every generation setting ({missing or 'ok'}) and "
+                 f"PROTOCOL_APPROVAL.md status 'approved' (now {approval_status!r})")
+    if re.search(r"(latest|preview)$", a.model or ""):
+        sys.exit("REFUSED: give an exact dated model snapshot, not an alias")
 PRIMARY = {"regions": ["West"], "months": list(range(1, 13)), "eligibility_column": None,
            "confirmatory_eligibility_column": "adjudicated_wildfire",
            "season_sensitivities": {"May-October": [5, 6, 7, 8, 9, 10], "July-October": [7, 8, 9, 10]},
@@ -129,9 +159,30 @@ INFERENCE = {"analysis_unit": "cluster", "confirmatory_unit": "family_id",
                           "so a 'not shown' Q2 is the expected outcome and is not evidence of a gap"),
              "q1_basis": ("15_inference_simulation.py, v10: worst false-positive rate of the Q1 rule with no true "
                           "difference 4.0% (t interval plus sign-flip)"),
+             "q1_assumption": ("v11: the 5% error rate assumes family differences are not dominated by rare, "
+                               "extreme families the sample can miss. No test of a mean holds its error rate "
+                               "for every distribution (Bahadur and Savage 1956; Romano 2004). Under adversarial "
+                               "skewed mixtures with mean 0, 16_rare_effect_stress.py found false claims of "
+                               "6-9% (independent misses) and 20% (AI and IDW missing the same days), against "
+                               "3% for a symmetric control. Reported with every Q1 claim: the per-family dot "
+                               "plot, the leave-one-out range and the tipping point"),
+             "q1_tipping_point": ("number of unseen units at the most extreme possible difference (-1 or +1), "
+                                  "and at the most extreme observed opposite-sign difference, that would put 0 "
+                                  "back in the 95% interval; printed with the verdict"),
+             "q2_role": ("v11: DESCRIPTIVE SENSITIVITY ONLY, never a headline or confirmatory claim. With the "
+                         "true mean exactly at +5 points and 10% rare families, the 98% bootstrap-t falsely "
+                         "showed equivalence in 12.8% of runs when AI and IDW miss the same days "
+                         "(16_rare_effect_stress.py); ChatGPT's noiseless mixtures gave 8.6-9.5%; and with no "
+                         "true difference it shows equivalence only 2.8% (5 pts) / 17.3% (9 pts) of the time"),
+             "assumption_free_reference": ("Hoeffding's 95% bound for a mean of 23 values in [-1, 1] is "
+                                           "+/-0.566: the width any interval would need without an assumption "
+                                           "about how effects spread across families"),
              "sensitivity_methods": ["percentile_bootstrap", "bootstrap-t (15_inference_simulation.py)"],
              "sensitivity_estimands": ["episode_id, equal weight", "site-day pooled"],
              "sensitivity_units": ["episode_id"],
+             "sensitivity_units_interval": ("v11: mean over episodes; interval clustered on the confirmatory "
+                                            "unit (family), t on families - 1 df, because episodes in one "
+                                            "family share a smoke event"),
              "guard": {"min_units": MIN_UNITS, "min_discordant_units": MIN_DISCORDANT,
                        "max_share_empty_bootstrap_draws": MAX_EMPTY_DRAWS},
              "influence": "leave-one-unit-out; FRAGILE flag if dropping one unit changes Q1 or Q2",
@@ -265,13 +316,25 @@ plan = {
                                      "false-equivalence rate at the bound stays <= 5% (inference.q2_basis)"),
                 "also_reported": "ratio of miss rates (condition / IDW)"},
     "key_secondary": [{"contrast": "arm_n_masked - idw", "why": "identical information (fair test)"},
-                      {"contrast": "arm_b - ctx_reg", "why": "AI vs conventional model with similar information"}],
+                      {"contrast": "arm_b - ctx_reg", "why": "AI vs conventional model with similar information"},
+                      {"contrast": "ceiling recovery, every arm",
+                       "definition": ("smoke-supported USG+ site-days whose eligible neighbors ALL read below 35.5: "
+                                      "share each method flags (unit-weighted, missing answers count as misses), "
+                                      "with the false-alarm rate on smoke-supported below-line days in the same "
+                                      "stratum (bounds: missing answers counted as quiet, then as alarms), "
+                                      "the units contributing, and unavailable counts"),
+                       "why": ("IDW cannot flag these days by construction (120/120 missed in 2018-2020); the "
+                               "question is whether AI can, and at what false-alarm cost (v11, after the ChatGPT "
+                               "v10 audit)"),
+                       "inference": "descriptive with denominators and unit counts; no hypothesis test"}],
+    "multiplicity": ("one confirmatory test (the primary contrast, Q1). Key secondaries are reported with "
+                     "unadjusted intervals labeled as such; Q2 and everything exploratory make no claims"),
     "exploratory": ["arm_a - idw", "environment effect", "identifier effect", "INTERACTION", "ctx_reg - idw",
                     "failure analysis", "compression slope", "all secondary metrics",
                     "everything in the all-regions-and-months view"],
     "equivalence_margins": [b / 100 for b in bounds],
     "equivalence_margin_basis": {
-        "5": "stricter bound: about a 30% relative increase on IDW's historical site-day miss rate (16.7%)",
+        "5": "stricter bound: about a 29% relative increase on IDW's historical site-day miss rate (17.0%, v10 rebuild)",
         "9": ("pre-declared tolerance, fixed before any AI output and not derived from data. Instrument "
               f"disagreement is context only: West July-October {rate:.4f}, smoke-supported subsets "
               f"{float(dis.iloc[8].instrument_miss_rate):.4f} (July-October) and "
@@ -280,9 +343,19 @@ plan = {
     "weighting": "equal weight per unit (pilot: region x date; confirmatory: adjudicated smoke-event family)",
     "bootstrap": {"draws": 2000, "seed": 2026, "resample": "units with replacement, each draw relabeled",
                   "role": "sensitivity interval and the empty-draw/zero-spread guard; not the primary interval"},
-    "mode": "engineering_pilot",
+    "mode": a.mode,
     "repeats": 3,
-    "approval": {"status": "not approved", "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
+    "generation": {"provider": a.provider, "model": a.model, "temperature": a.temperature,
+                   "max_tokens": a.max_tokens, "order_seed": a.order_seed, "repeats": 3,
+                   "generator_sha256": sha("09_generate.py"),
+                   "tools": "none (no browsing, retrieval or code execution)",
+                   "retries": ("network failures: 3 tries, then the run stops and resumes later; an answer that "
+                               "does not parse is kept as a result and never retried"),
+                   "returned_model_policy": "confirmatory: the run stops if the returned model differs from the snapshot",
+                   "status": ("FIXED" if a.model else "NOT FIXED: engineering pilot only; choose an exact dated "
+                              "snapshot before the confirmatory freeze")},
+    "approval": {"status": approval_status, "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
+                 "record_sha256": sha(a.approval) if os.path.exists(a.approval) else None,
                  "note": "a hash proves a file did not change; only the dated approval record shows who agreed"},
     "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",
     "missing_values": "unavailable on a USG+ day = miss; on a below-line day reported separately",
@@ -303,10 +376,13 @@ if os.path.exists(cm):
         plan["comparator"]["sensitivity_sha256"] = sha(sens)
 if os.path.exists(a.simulation):
     plan["inference"]["simulation_sha256"] = sha(a.simulation)
+if os.path.exists(a.stress):
+    plan["inference"]["rare_effect_stress_sha256"] = sha(a.stress)
 json.dump(plan, open("analysis_plan.json", "w"), indent=2)
 em = json.load(open(a.eval_manifest))
 em.update({"analysis_plan_sha256": sha("analysis_plan.json"), "comparator_predictions_sha256": sha(a.comparator),
            "scorer_sha256": sha("10_score.py"), "bootstrap_lib_sha256": sha("bootstrap_lib.py"),
+           "generator_sha256": sha("09_generate.py"),
            "raw_sources_manifest_sha256": sha("raw_sources_manifest.csv"), "prompts_sha256": sha(a.prompts),
            "plan_frozen_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
 json.dump(em, open(a.eval_manifest, "w"), indent=2)

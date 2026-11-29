@@ -1,4 +1,4 @@
-# Smoke episode screening, v2 rebuilt for v10 (Nov 28, 2026)
+# Smoke episode screening and confirmatory registry, v11 (Nov 29, 2026)
 
 Screening only. These are algorithmic candidates, not confirmed independent
 smoke events, and no AI data has been generated.
@@ -19,8 +19,32 @@ smoke events, and no AI data has been generated.
    Expected: 27 families under the primary 800 km / 3 day rule.
 6. `python 05_review_sheet.py candidate_smoke_episodes_v2.csv review_sheet.csv`
 
-Shortcut: `high_with_hms.csv.gz` is included, so steps 4-6 run without any
-downloads.
+7. `python 06_build_registry.py site_days.csv.gz candidate_smoke_episodes_v2.csv site_days_episode.csv.gz review_sheet.csv hms_cache/ registry/ [--automated] [--max-km 150]`
+   (v11, PROPOSED) Every West site-day inside a kept episode's footprint
+   (within 150 km of a same-day episode high), high or below the line, with
+   plume density, neighbors, and the ceiling flag. Refuses until every review
+   decision is filled in, unless `--automated` (a labeled sizing run). Also
+   writes the exclusion ledger. `PRIVATE_registry.csv.gz` holds reference
+   values and is not committed.
+8. `python 07_sample_confirmatory.py registry/ sample/ --cap 15 --seed <seed>`
+   (v11, PROPOSED) Stratified sample per family x high/low x ceiling, ceiling
+   highs in full, with inclusion probabilities and design weights. Adapted
+   from ChatGPT's v10 scaffold. Refuses an unreviewed registry unless
+   `--sizing-only`. Tests: `python -m pytest tests`.
+
+Shortcut: `high_with_hms.csv.gz` and `site_days_episode.csv.gz` are included,
+so steps 4-6 run without any downloads.
+
+## Sizing runs (v11, automated, BEFORE human review)
+
+`sizing_150km/` and `sizing_200km/` hold the non-private outputs of steps 7-8
+on the automated candidates. Under the pilot's neighbor rule (150 km), 17 West
+families have a target-eligible high day; at 200 km, 22. Eligible rows at
+150 km: 1,278 high non-ceiling, 141 high ceiling (13 families), 1,061 low
+non-ceiling, 1,087 low ceiling. Ledger: of 76 target-eligible high days in
+dropped 1-2 site groups, 58 (76%) are hidden extremes; of 1,419 in kept
+episodes, 141 (10%). These numbers size the decision and the budget; they
+are not the confirmatory sample.
 
 ## Changes in the v10 rebuild (Nov 28, 2026)
 

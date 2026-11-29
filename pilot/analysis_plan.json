@@ -51,6 +51,10 @@
     "q2_interval_level": 0.98,
     "q2_basis": "15_inference_simulation.py, v10: with the true gap exactly AT a bound and AI missing on the same days as IDW plus a few more, a 90% t interval falsely showed equivalence in up to 17.6% of runs (5 points) and 18.6% (9 points). Of nine method x level rules, only the 98% studentized bootstrap kept both at or below 5% (2.4% and 3.2%). Cost: with no true difference it shows equivalence in about 3% of runs at 5 points and 17% at 9 points, so a 'not shown' Q2 is the expected outcome and is not evidence of a gap",
     "q1_basis": "15_inference_simulation.py, v10: worst false-positive rate of the Q1 rule with no true difference 4.0% (t interval plus sign-flip)",
+    "q1_assumption": "v11: the 5% error rate assumes family differences are not dominated by rare, extreme families the sample can miss. No test of a mean holds its error rate for every distribution (Bahadur and Savage 1956; Romano 2004). Under adversarial skewed mixtures with mean 0, 16_rare_effect_stress.py found false claims of 6-9% (independent misses) and 20% (AI and IDW missing the same days), against 3% for a symmetric control. Reported with every Q1 claim: the per-family dot plot, the leave-one-out range and the tipping point",
+    "q1_tipping_point": "number of unseen units at the most extreme possible difference (-1 or +1), and at the most extreme observed opposite-sign difference, that would put 0 back in the 95% interval; printed with the verdict",
+    "q2_role": "v11: DESCRIPTIVE SENSITIVITY ONLY, never a headline or confirmatory claim. With the true mean exactly at +5 points and 10% rare families, the 98% bootstrap-t falsely showed equivalence in 12.8% of runs when AI and IDW miss the same days (16_rare_effect_stress.py); ChatGPT's noiseless mixtures gave 8.6-9.5%; and with no true difference it shows equivalence only 2.8% (5 pts) / 17.3% (9 pts) of the time",
+    "assumption_free_reference": "Hoeffding's 95% bound for a mean of 23 values in [-1, 1] is +/-0.566: the width any interval would need without an assumption about how effects spread across families",
     "sensitivity_methods": [
       "percentile_bootstrap",
       "bootstrap-t (15_inference_simulation.py)"
@@ -62,6 +66,7 @@
     "sensitivity_units": [
       "episode_id"
     ],
+    "sensitivity_units_interval": "v11: mean over episodes; interval clustered on the confirmatory unit (family), t on families - 1 df, because episodes in one family share a smoke event",
     "guard": {
       "min_units": 20,
       "min_discordant_units": 5,
@@ -69,7 +74,8 @@
     },
     "influence": "leave-one-unit-out; FRAGILE flag if dropping one unit changes Q1 or Q2",
     "basis": "15_inference_simulation.py coverage study; Cameron and Miller (2015); MacKinnon, Nielsen and Webb (2023)",
-    "simulation_sha256": "9cb0f47d57739b66aca1ed27ad318ddb209216e7f8c63a7503dba603039d56d7"
+    "simulation_sha256": "9cb0f47d57739b66aca1ed27ad318ddb209216e7f8c63a7503dba603039d56d7",
+    "rare_effect_stress_sha256": "cbc18193841ad96f18ad90fbf105219aa2ebd0c6d99277f3c7b7bea3470b11df"
   },
   "ceiling_diagnostic": "exploratory, input-known: misses and false alarms split by whether every neighbor reads below 35.5 (IDW cannot flag those days) or at least one reads at or above it",
   "threshold_rounding": "raw daily means compared with 35.5; EPA's one-decimal truncation cannot change this call, because trunc(x) >= 35.5 exactly when x >= 35.5",
@@ -89,8 +95,15 @@
     {
       "contrast": "arm_b - ctx_reg",
       "why": "AI vs conventional model with similar information"
+    },
+    {
+      "contrast": "ceiling recovery, every arm",
+      "definition": "smoke-supported USG+ site-days whose eligible neighbors ALL read below 35.5: share each method flags (unit-weighted, missing answers count as misses), with the false-alarm rate on smoke-supported below-line days in the same stratum (bounds: missing answers counted as quiet, then as alarms), the units contributing, and unavailable counts",
+      "why": "IDW cannot flag these days by construction (120/120 missed in 2018-2020); the question is whether AI can, and at what false-alarm cost (v11, after the ChatGPT v10 audit)",
+      "inference": "descriptive with denominators and unit counts; no hypothesis test"
     }
   ],
+  "multiplicity": "one confirmatory test (the primary contrast, Q1). Key secondaries are reported with unadjusted intervals labeled as such; Q2 and everything exploratory make no claims",
   "exploratory": [
     "arm_a - idw",
     "environment effect",
@@ -107,7 +120,7 @@
     0.09
   ],
   "equivalence_margin_basis": {
-    "5": "stricter bound: about a 30% relative increase on IDW's historical site-day miss rate (16.7%)",
+    "5": "stricter bound: about a 29% relative increase on IDW's historical site-day miss rate (17.0%, v10 rebuild)",
     "9": "pre-declared tolerance, fixed before any AI output and not derived from data. Instrument disagreement is context only: West July-October 0.1161, smoke-supported subsets 0.0834 (July-October) and 0.0807 (all months), cluster-weighted 0.2152. No safety or measurement-noise claim"
   },
   "weighting": "equal weight per unit (pilot: region x date; confirmatory: adjudicated smoke-event family)",
@@ -119,9 +132,23 @@
   },
   "mode": "engineering_pilot",
   "repeats": 3,
+  "generation": {
+    "provider": null,
+    "model": null,
+    "temperature": null,
+    "max_tokens": null,
+    "order_seed": null,
+    "repeats": 3,
+    "generator_sha256": "2b1cff5022e7063942bf6b3db0cc08fa736e95200b2d8912e6e387d156849f2c",
+    "tools": "none (no browsing, retrieval or code execution)",
+    "retries": "network failures: 3 tries, then the run stops and resumes later; an answer that does not parse is kept as a result and never retried",
+    "returned_model_policy": "confirmatory: the run stops if the returned model differs from the snapshot",
+    "status": "NOT FIXED: engineering pilot only; choose an exact dated snapshot before the confirmatory freeze"
+  },
   "approval": {
     "status": "not approved",
     "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
+    "record_sha256": "3b97b2e1be11967695162458948046680e836c85dbb84953d95ee9fc583d0691",
     "note": "a hash proves a file did not change; only the dated approval record shows who agreed"
   },
   "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",

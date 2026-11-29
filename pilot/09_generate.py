@@ -22,6 +22,18 @@ Providers:
   mock       NO AI. Returns neighbor IDW plus noise to test the code. Rows carry
              is_mock = True and 10_score.py refuses them unless --allow-mock.
 
+Frozen-plan binding (v11, after the ChatGPT v10 audit). With --plan (default
+analysis_plan.json beside this script) the generator checks, BEFORE any request:
+  - prompts and inputs match the frozen evaluation manifest
+  - every generation setting the plan fixes (provider, model, temperature,
+    max_tokens, repeats, order_seed) matches this command
+  - confirmatory mode only: the plan fixes every setting, this script's SHA-256
+    matches the plan, PROTOCOL_APPROVAL.md says "approved" and still has the
+    hash the plan froze, the provider is not mock, and every response's
+    returned model equals the requested snapshot (the run stops on a mismatch)
+Approval at scoring alone came too late: a confirmatory run could be spent
+before anyone noticed it was unapproved.
+
 Usage: python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv
            --provider anthropic --model <exact model id> --repeats 3 [--temperature 1.0]
 """
@@ -48,11 +60,48 @@ ap.add_argument("--repeats", type=int, default=3)
 ap.add_argument("--temperature", type=float, default=1.0)
 ap.add_argument("--max_tokens", type=int, default=200)
 ap.add_argument("--order-seed", type=int, default=2026)
+HERE = os.path.dirname(os.path.abspath(__file__))
+ap.add_argument("--plan", default=os.path.join(HERE, "analysis_plan.json"))
+ap.add_argument("--eval-manifest", default=os.path.join(HERE, "evaluation_manifest.json"))
+ap.add_argument("--approval", default=os.path.join(HERE, "..", "PROTOCOL_APPROVAL.md"))
 a = ap.parse_args()
 
 
 def sha_file(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+# ---------- v11: refuse a run the frozen plan does not allow, before any request ----------
+plan = json.load(open(a.plan)) if os.path.exists(a.plan) else {}
+CONFIRM = plan.get("mode") == "confirmatory"
+refuse = []
+if CONFIRM or os.path.exists(a.eval_manifest):
+    em = json.load(open(a.eval_manifest)) if os.path.exists(a.eval_manifest) else {}
+    for f, k in ((a.prompts, "prompts_sha256"), (a.inputs, "inputs_sha256")):
+        if em.get(k) != sha_file(f):
+            refuse.append(f"{os.path.basename(f)} does not match the frozen evaluation manifest ({k})")
+    if os.path.exists(a.plan) and em.get("analysis_plan_sha256") not in (None, sha_file(a.plan)):
+        refuse.append("analysis plan changed since the evaluation manifest froze it")
+GEN = plan.get("generation", {})
+for key, val in (("provider", a.provider), ("model", a.model), ("temperature", a.temperature),
+                 ("max_tokens", a.max_tokens), ("repeats", a.repeats), ("order_seed", a.order_seed)):
+    want = GEN.get(key, plan.get(key) if key == "repeats" else None)
+    if want is not None and want != val:
+        refuse.append(f"--{key.replace('_', '-')} {val!r} differs from the frozen plan ({want!r})")
+    if CONFIRM and want is None:
+        refuse.append(f"confirmatory plan does not fix generation.{key}")
+if CONFIRM:
+    if a.provider == "mock":
+        refuse.append("mock provider in a confirmatory run")
+    if GEN.get("generator_sha256") != sha_file(__file__):
+        refuse.append("this generator script differs from the one the plan froze")
+    ap_rec = plan.get("approval", {})
+    if ap_rec.get("status") != "approved":
+        refuse.append("PROTOCOL_APPROVAL.md status is not 'approved' in the frozen plan")
+    if not os.path.exists(a.approval) or ap_rec.get("record_sha256") != sha_file(a.approval):
+        refuse.append("PROTOCOL_APPROVAL.md missing or edited since the plan froze it")
+if refuse:
+    sys.exit("REFUSED before any request:\n  " + "\n  ".join(refuse))
 
 
 manifest = {"provider": a.provider, "model": a.model, "temperature": a.temperature,
@@ -151,6 +200,10 @@ try:
             continue
         inp = inputs.loc[p["target_id"]]
         res = call(p["prompt"], inp, rng)
+        if CONFIRM and str(res["returned_model"]) != a.model:
+            flush()
+            sys.exit(f"STOPPED: provider returned model {res['returned_model']!r}, not the frozen snapshot "
+                     f"{a.model!r}. Nothing was written for this request.")
         v, ok = parse(res["raw_response"])
         buf.append({"record_id": f"{p['target_id']}_{p['generation_condition']}_r{rep}",
                     "target_id": p["target_id"], "site": inp.site, "site_name": inp.site_name,

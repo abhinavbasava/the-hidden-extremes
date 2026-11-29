@@ -10,8 +10,8 @@ import pandas as pd
 from scipy import stats
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from bootstrap_lib import (bootstrap_t_interval, inference_guard, leave_one_out, sign_flip_p,  # noqa: E402
-                           t_interval, unit_differences)
+from bootstrap_lib import (bootstrap_t_interval, clustered_mean_interval, cluster_rate,  # noqa: E402
+                           inference_guard, leave_one_out, sign_flip_p, t_interval, tipping_point, unit_differences)
 
 G = dict(min_units=20, min_discordant=5, max_empty=0.05)
 
@@ -84,6 +84,40 @@ def test_bootstrap_t_symmetric_data_near_t_and_skewed_data_shifts():
     y = np.r_[np.zeros(17), rng.uniform(0.05, 0.6, 6)]  # sparse, right-skewed: upper limit moves out
     assert bootstrap_t_interval(y, 0.98)[1] > t_interval(y, 0.98)[1]
     assert bootstrap_t_interval(np.full(10, 0.1), 0.98) == (0.1, 0.1)
+
+
+def test_design_weights_recover_cluster_rates():
+    # one cluster: 2 sampled ceiling highs stand for 10 (weight 5), 8 others stand for 8 (weight 1)
+    d = pd.DataFrame({"cluster": ["F1"] * 10, "x": [1, 1] + [0] * 8, "w": [5.0, 5.0] + [1.0] * 8})
+    m = pd.Series(True, index=d.index)
+    assert abs(cluster_rate(d, m, d.x) - 0.2) < 1e-12          # unweighted: 2 of 10 sampled rows
+    assert abs(cluster_rate(d, m, d.x, d.w) - 10 / 18) < 1e-12  # weighted: 10 of 18 population rows
+    u = unit_differences(d, m, d.x.astype(float), pd.Series(0.0, index=d.index), weight=d.w)
+    assert abs(u.iloc[0] - 10 / 18) < 1e-12
+
+
+def test_clustered_interval_wider_than_naive_when_episodes_share_a_family():
+    rng = np.random.default_rng(3)
+    fam_effect = rng.normal(0, 0.2, 8)
+    clusters = np.repeat(np.arange(8), 4)           # 8 families x 4 episodes
+    v = fam_effect[clusters] + rng.normal(0, 0.02, 32)
+    lo_c, hi_c = clustered_mean_interval(v, clusters, 0.95)
+    lo_n, hi_n = t_interval(v, 0.95)
+    assert (hi_c - lo_c) > 1.5 * (hi_n - lo_n)
+    # one episode per family: same point estimate as the plain mean
+    lo1, hi1 = clustered_mean_interval(v[:8], np.arange(8), 0.95)
+    assert lo1 < v[:8].mean() < hi1
+
+
+def test_tipping_point_counts_unseen_opposite_units():
+    rng = np.random.default_rng(11)
+    x = 0.10 + rng.normal(0, 0.01, 23)               # tight positive effect
+    assert tipping_point(x) == 1                      # one family at -1 erases it
+    k_obs = tipping_point(x, worst=-0.10)             # a milder unseen family
+    assert k_obs is not None and k_obs > 1
+    neg = -0.10 + rng.normal(0, 0.01, 23)             # a negative claim tips with +1 units
+    assert tipping_point(neg) == 1 and tipping_point(neg, worst=0.10) > 1
+    assert tipping_point(np.r_[np.zeros(20), [0.3, -0.3, 0.0]]) == 0   # interval already spans 0
 
 
 if __name__ == "__main__":

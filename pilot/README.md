@@ -1,4 +1,4 @@
-# Pilot, v10 (Nov 28, 2026)
+# Pilot, v11 (Nov 29, 2026)
 
 Engineering pilot on 50 site-days from **2020**, kept out of the 2021-2025
 confirmatory data. Pilot numbers never enter the final analysis, and nobody
@@ -23,10 +23,11 @@ python 12_contextual_comparator.py site_days_2018_2020.csv.gz isd-history.csv ca
        pilot_inputs.csv . --years 2018 2019 2020 --final-train-years 2018 2019
 python 14_comparator_sensitivity.py comparator_training.csv pilot_inputs.csv  # rebuild + sensitivity
 python 15_inference_simulation.py ../episodes/candidate_smoke_episodes_v2.csv comparator_training.csv  # picks the Q1/Q2 rules
+python 16_rare_effect_stress.py ../episodes/candidate_smoke_episodes_v2.csv comparator_training.csv     # v11 rare-family stress
 python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv \
        --comparator comparator_predictions.csv --hms-cache <HMS zips>  # plan + raw hashes, FROZEN
 python validate_v5.py .                                                 # preflight
-python 11_selftest.py                                                   # 26/26 must pass
+python 11_selftest.py                                                   # 31/31 must pass
 python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv \
        --provider anthropic --model <exact model id> --repeats 3        # 750 AI records, random order
 python validate_v5.py . --run generations.csv                           # postflight
@@ -341,6 +342,35 @@ helped choose the variant (only the 50 target site-days were excluded).
    the prompt and run a complete-weather sensitivity check.
 7. **Sign `PROTOCOL_APPROVAL.md`** (v10): both partners, separately, dated,
    item by item, before any confirmatory generation.
+8. **Neighbor rule (v11, decides whether the primary test can run).** Under
+   the pilot's rule (3-5 neighbors, 10-150 km) only 17 West families have any
+   target-eligible high day, below the 20-family guard. Automated counts,
+   before review (`../episodes/sizing_150km`, `sizing_200km`):
+
+   | Rule | Families with an eligible high day | Hidden-extreme high days (families) |
+   |---|---|---|
+   | 3 neighbors, 10-150 km (pilot) | 17 | 141 (13) |
+   | 3 neighbors, 10-200 km | 22 | 177 (14) |
+   | 2 neighbors, 10-150 km | 21 | 178 (16) |
+   | 1 neighbor, 10-150 km | 23 | 219 (19) |
+
+   My recommendation: 3 neighbors within 200 km. It keeps IDW a real average
+   of several monitors and restores 22 families. A wider radius is closer to
+   the sparse-network problem the project is about. Cost: rebuild the
+   comparator, the pilot inputs and the prompts with the same rule. Decide
+   on these grounds, before any AI output; do not pick the rule that gives a
+   preferred result.
+9. **Isolated extremes (v11).** Among target-eligible smoky high days, 76% of
+   those in the 1-2 site groups the screen drops are hidden extremes, against
+   10% in kept episodes (`../figures/fig1b_screen_removes.png`). Either state
+   the population as "eligible, adjudicated regional wildfire-smoke events"
+   and say the screen leaves most isolated extremes out, or add a separately
+   adjudicated, descriptive "isolated extremes" stratum, decided before any
+   AI output.
+10. **Sampling caps and budget (v11).** A cap of 15 rows per family x
+   high/low x ceiling cell (ceiling highs in full) gives about 658 site-days
+   at 150 km or 737 at 200 km: about 10,000-11,000 requests for five arms x
+   three repeats. Price it for the chosen model before approval.
 
 ## Known pilot facts
 
@@ -350,8 +380,37 @@ helped choose the variant (only the 50 target site-days were excluded).
 - IDW on the rebuilt v10 pilot (50 targets, 39 new after resampling): 21 of
   25 USG+ days flagged, 18 of 20 smoke-supported (15 clusters), 0 false
   alarms in 25 below-line days, MAE 6.35 ug/m3.
-- 2019 had only 6 smoke-supported USG+ days in the comparator pool; it is
-  flagged and contributes almost nothing to detection estimates.
+- 2019 had only 5 smoke-supported USG+ days in the comparator pool (v10); it
+  is flagged and contributes almost nothing to detection estimates.
+- Only one West smoke-supported pilot target is a hidden extreme (every
+  neighbor below 35.5), so the pilot cannot test the ceiling key secondary.
+  It tests plumbing (ChatGPT v10 audit).
+
+## Changes from v10 (after the ChatGPT v10 audit)
+
+- **Q1** keeps its rule but states its assumption. No test of a mean holds its
+  error rate for every distribution (Bahadur and Savage 1956).
+  `16_rare_effect_stress.py` runs ChatGPT's rare-family mixtures with real
+  family sizes and day-level noise. False Q1 claims were 6-9% with independent
+  misses, 20% when AI and IDW miss the same days, and 3% for a symmetric
+  control. The verdict now prints a **tipping point**: how many unseen
+  opposite-sign families would erase the claim. The scorer also writes
+  `<out>_units.csv` for the per-family dot plot.
+- **Q2** is a descriptive sensitivity only: 12.8% false equivalence in the
+  realistic adversarial case.
+- **Key secondary: ceiling recovery** for every arm, unit-weighted, with
+  false-alarm bounds, unit counts and missing answers.
+- **Design weights** (N/n per sampling cell) enter every within-unit rate.
+- **Episode-level sensitivity** intervals cluster on families.
+- **False-alarm bounds** when answers are missing on below-line days.
+- **The frozen plan now fixes generation:** provider, exact model snapshot,
+  temperature, max tokens, repeats, order seed, generator hash, and the hash
+  of `PROTOCOL_APPROVAL.md`. In confirmatory mode the freeze step, the
+  generator and the scorer all refuse unless everything is fixed and
+  approved. The generator checks before any request and stops if the
+  returned model differs. The scorer requires the comparator.
+- Plan basis corrected: IDW's historical miss rate is 17.0% (v10), not 16.7%.
+- Self-test 31/31; 16 unit tests in `tests/`, 4 sampler tests in `../episodes/tests/`.
 
 ## Changes from v9 (after the ChatGPT v9 audit)
 

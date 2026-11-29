@@ -1,0 +1,8 @@
+figure,item,value,source
+fig2,smoke-supported USG+ site-days,2339,pilot/comparator_training.csv
+fig2,hidden extremes (all neighbors below 35.5),120,pilot/comparator_training.csv
+fig2,hidden extremes IDW missed,120,pilot/comparator_training.csv
+fig2,days with a neighbor at or above 35.5,2219,pilot/comparator_training.csv
+fig2,"of those, IDW missed",277,pilot/comparator_training.csv
+fig1b,"Kept by the screen (3+ high sites, strong plume): hidden extremes / target-eligible high days",141/1419,episodes/sizing_150km/exclusion_ledger.csv
+fig1b,Dropped: groups with 1-2 high sites: hidden extremes / target-eligible high days,58/76,episodes/sizing_150km/exclusion_ledger.csv

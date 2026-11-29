@@ -1,0 +1,4 @@
+kept_by_screen,why_excluded,high_site_days,with_enough_neighbors,ceiling_days_with_enough_neighbors,screening_groups,ceiling_share_of_eligible
+False,group has 1-2 high sites,170,76,58,87,0.763
+False,plume share below 50% (smoke evidence partial),19,18,11,5,0.611
+True,,1912,1419,141,52,0.099

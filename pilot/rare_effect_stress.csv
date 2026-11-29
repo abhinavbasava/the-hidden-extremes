@@ -1,0 +1,16 @@
+scenario,pairing,families,rare_effect,population_mean,share_samples_with_no_rare_family,verdict_rate,false_claim_rate,claim,note
+"Q2: mean exactly +5 pts, rare 10%",independent,23.0,0.7938,0.05,0.09,1.0,0.014,equivalence (98% bootstrap-t),
+"Q2: mean exactly +5 pts, rare 10%",comonotone,23.0,0.7938,0.05,0.095,0.996,0.128,equivalence (98% bootstrap-t),
+"Q2: mean exactly +5 pts, rare 5%",,,,,,,,,target mean not reachable after capping miss rates at 0 and 1
+"Q2: mean exactly -5 pts, rare 10%",,,,,,,,,target mean not reachable after capping miss rates at 0 and 1
+"Q2: mean exactly -5 pts, rare 5%",,,,,,,,,target mean not reachable after capping miss rates at 0 and 1
+"Q2: mean exactly +9 pts, rare 10%",,,,,,,,,target mean not reachable after capping miss rates at 0 and 1
+"Q2: mean exactly +9 pts, rare 5%",,,,,,,,,target mean not reachable after capping miss rates at 0 and 1
+"Q2: mean exactly -9 pts, rare 10%",,,,,,,,,target mean not reachable after capping miss rates at 0 and 1
+"Q2: mean exactly -9 pts, rare 5%",,,,,,,,,target mean not reachable after capping miss rates at 0 and 1
+"Q1: mean 0, common +4/+6 pts, rare negative 10%",independent,23.0,-0.6328,0.0,0.073,0.999,0.061,difference (t + sign-flip),
+"Q1: mean 0, common +4/+6 pts, rare negative 10%",comonotone,23.0,-0.6328,0.0,0.095,1.0,0.198,difference (t + sign-flip),
+"Q1: mean 0, common -4/-6 pts, rare positive 10%",independent,23.0,0.5307,0.0,0.085,1.0,0.085,difference (t + sign-flip),
+"Q1: mean 0, common -4/-6 pts, rare positive 10%",comonotone,23.0,0.5307,0.0,0.098,1.0,0.203,difference (t + sign-flip),
+"Q1: mean 0, symmetric heterogeneity (control)",independent,23.0,0.0,0.0,,1.0,0.03,difference (t + sign-flip),
+"Q1: mean 0, symmetric heterogeneity (control)",comonotone,23.0,0.0,0.0,,1.0,0.032,difference (t + sign-flip),

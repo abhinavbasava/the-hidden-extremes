@@ -3,6 +3,19 @@
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
+- **v11 (Nov 29, 2026), after the ChatGPT v10 audit.** Q1 states its
+  assumption and prints a tipping point; Q2 becomes a descriptive sensitivity;
+  `16_rare_effect_stress.py` tests rare-family mixtures with real family sizes
+  and noise. Ceiling recovery is a key secondary. Design weights,
+  family-clustered episode intervals and false-alarm bounds are in the
+  scorer. The plan fixes generation settings and the approval hash, and the
+  freeze step, generator and scorer enforce them in confirmatory mode.
+  Proposed registry builder, exclusion ledger and stratified sampler (from
+  ChatGPT's scaffold) with tests. Sizing runs show only 17 families eligible
+  under the 150 km rule (22 at 200 km): a team decision. Added a regenerable
+  hidden-extreme figure and screen figure, a research register with
+  verification status, a weakness register, a semifinal practice plan and a
+  data dictionary draft. Self-test 31/31.
 - **v10 (Nov 28, 2026), after the ChatGPT v9 audit.** EPA source data
   rebuilt without the original T640/T640X streams (method 236/238), one vote
   per instrument, QC count files; every dependent file rerun (pilot 39 of 50

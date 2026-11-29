@@ -18,17 +18,47 @@ def resample_clusters(groups, clusters, rng):
     return s
 
 
-def cluster_rate(d, mask, x):
-    """Mean over clusters of the within-cluster mean of x, among rows in mask."""
+def cluster_rate(d, mask, x, weight=None):
+    """Mean over clusters of the within-cluster mean of x, among rows in mask.
+    v11: with design weights (N/n per sampling cell), the within-cluster mean is
+    the weighted (Hajek) mean, so oversampled strata do not dominate a cluster."""
     if not mask.any():
         return np.nan
-    return float(x[mask].groupby(d.cluster[mask]).mean().mean())
+    if weight is None:
+        return float(x[mask].groupby(d.cluster[mask]).mean().mean())
+    w = weight[mask]
+    return float(((x[mask] * w).groupby(d.cluster[mask]).sum() / w.groupby(d.cluster[mask]).sum()).mean())
 
 
 # ---------- v9: unit-level inference helpers (after the ChatGPT v8 audit) ----------
-def unit_differences(d, mask, a_flag, b_flag, unit="cluster"):
-    """Per-unit mean of a_flag minus mean of b_flag, among rows in mask (paired: same rows)."""
-    return (a_flag[mask] - b_flag[mask]).groupby(d.loc[mask, unit]).mean()
+def unit_differences(d, mask, a_flag, b_flag, unit="cluster", weight=None):
+    """Per-unit mean of a_flag minus mean of b_flag, among rows in mask (paired: same rows).
+    v11: optional design weights give the weighted (Hajek) within-unit mean."""
+    diff = a_flag[mask] - b_flag[mask]
+    if weight is None:
+        return diff.groupby(d.loc[mask, unit]).mean()
+    w = weight[mask]
+    g = d.loc[mask, unit]
+    return (diff * w).groupby(g).sum() / w.groupby(g).sum()
+
+
+def clustered_mean_interval(values, clusters, level):
+    """Interval for the mean of sub-unit values (e.g. episodes) that nest inside
+    clusters (families). v11, after the ChatGPT v10 audit: episodes in one family
+    share a smoke event, so their errors are not independent. Uses the
+    cluster-robust variance of the mean with a t reference on (clusters - 1) df."""
+    from scipy import stats
+    v = np.asarray(values, dtype=float)
+    c = np.asarray(clusters)
+    n, ids = len(v), np.unique(c)
+    G = len(ids)
+    if n < 2 or G < 2:
+        return (np.nan, np.nan)
+    m = v.mean()
+    s = np.array([np.sum(v[c == k] - m) for k in ids])
+    se = np.sqrt(G / (G - 1) * np.sum(s ** 2)) / n
+    q = stats.t.ppf(0.5 + level / 2, G - 1)
+    return (m - q * se, m + q * se)
 
 
 def t_interval(x, level):
@@ -64,6 +94,25 @@ def bootstrap_t_interval(x, level, draws=4999, seed=2026):
     q = (1 - level) / 2
     hi_t, lo_t = np.quantile(tstar, [1 - q, q])
     return (m - hi_t * se, m - lo_t * se)
+
+
+def tipping_point(x, level=0.95, worst=None, max_k=200):
+    """How many unseen units with value `worst` would make the t interval include 0?
+    v11 sensitivity for Q1 (no test of a mean is valid for every distribution,
+    Bahadur and Savage 1956, so we report how fragile a claim is to rare units the
+    sample may have missed). worst defaults to the most extreme possible value of a
+    miss-rate difference against the sign of the estimate (-1 or +1). Returns 0 if
+    the interval already includes 0, None if more than max_k would be needed."""
+    x = np.asarray(x, dtype=float)
+    lo, hi = t_interval(x, level)
+    if not (lo > 0 or hi < 0):
+        return 0
+    w = (-1.0 if lo > 0 else 1.0) if worst is None else float(worst)
+    for k in range(1, max_k + 1):
+        l2, h2 = t_interval(np.r_[x, np.full(k, w)], level)
+        if l2 <= 0 <= h2:
+            return k
+    return None
 
 
 def leave_one_out(x):

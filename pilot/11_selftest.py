@@ -18,6 +18,10 @@ v9 adds: a blank analysis-unit ID and prompts that differ from the frozen
 manifest are refused; the guard unit tests pass; the ceiling diagnostic is
 written and IDW never flags a day whose neighbors all read below 35.5.
 v10 adds: the recovery matrix adds up; a scorer edited after the freeze refuses.
+v11 adds: the generator refuses an unapproved confirmatory plan and settings that
+differ from the plan; the scorer refuses confirmatory scoring without the
+comparator; design weights scale-invariant; false-alarm bounds bracket the
+complete-case rate; the per-unit table is written.
 Run it after any code change. No AI calls; mock output never leaves the temp folder.
 
 Usage: python 11_selftest.py   (run inside the pilot folder)
@@ -172,6 +176,67 @@ results.append(("scorer edited after the freeze: it refuses to score", ms.return
 results.append(("frozen comparator predictions rebuild from comparator_training.csv",
                 run(["14_comparator_sensitivity.py", "comparator_training.csv", "pilot_inputs.csv",
                      "--out", os.path.join(tmp, "sens.csv")]).returncode == 0))
+
+
+def refrozen(edit, name):
+    """Copy the plan, apply edit, and re-hash it into a copy of the evaluation manifest."""
+    pl_ = json.load(open(os.path.join(HERE, "analysis_plan.json")))
+    edit(pl_)
+    pp = os.path.join(tmp, f"{name}_plan.json")
+    json.dump(pl_, open(pp, "w"), indent=2)
+    em_ = json.load(open(os.path.join(HERE, "evaluation_manifest.json")))
+    em_["analysis_plan_sha256"] = __import__("hashlib").sha256(open(pp, "rb").read()).hexdigest()
+    ep_ = os.path.join(tmp, f"{name}_em.json")
+    json.dump(em_, open(ep_, "w"), indent=2)
+    return pp, ep_
+
+
+def confirm(pl_):
+    pl_["mode"] = "confirmatory"
+    pl_["generation"].update({"provider": "anthropic", "model": "claude-test-20260101", "temperature": 1.0,
+                              "max_tokens": 200, "order_seed": 2026})
+
+
+pp, ep_ = refrozen(confirm, "confirm")
+g1 = run(["09_generate.py", "prompts.jsonl", "pilot_inputs.csv", os.path.join(tmp, "c1.csv"), "--provider", "mock",
+          "--model", "mock", "--plan", pp, "--eval-manifest", ep_])
+results.append(("generator refuses an unapproved confirmatory plan before any request",
+                g1.returncode != 0 and "not 'approved'" in (g1.stdout + g1.stderr)
+                and not os.path.exists(os.path.join(tmp, "c1.csv"))))
+pp2, ep2 = refrozen(lambda p_: p_["generation"].update({"model": "claude-test-20260101"}), "fixed_model")
+g2 = run(["09_generate.py", "prompts.jsonl", "pilot_inputs.csv", os.path.join(tmp, "c2.csv"), "--provider", "mock",
+          "--model", "mock", "--plan", pp2, "--eval-manifest", ep2])
+results.append(("generator refuses a model the frozen plan does not name",
+                g2.returncode != 0 and "differs from the frozen plan" in (g2.stdout + g2.stderr)))
+
+
+def approved(pl_):
+    confirm(pl_)
+    pl_["approval"]["status"] = "approved"
+
+
+pp3, ep3 = refrozen(approved, "approved")
+nc = run(["10_score.py", "scoring_key.csv", gen, "prompts.jsonl", os.path.join(tmp, "s3.csv"), "--plan", pp3,
+          "--eval-manifest", ep3, "--allow-mock"])
+results.append(("scorer refuses confirmatory scoring without the comparator",
+                nc.returncode != 0 and "requires --comparator" in (nc.stdout + nc.stderr)))
+kw = pd.read_csv(os.path.join(HERE, "scoring_key.csv")).assign(design_weight=2.0)
+kwp = os.path.join(tmp, "weighted_key.csv")
+kw.to_csv(kwp, index=False)
+emw = json.load(open(emp))  # the low-minimum plan, so the guard lifts and the estimate prints
+emw["scoring_key_sha256"] = __import__("hashlib").sha256(open(kwp, "rb").read()).hexdigest()
+empw = os.path.join(tmp, "em_weighted.json")
+json.dump(emw, open(empw, "w"), indent=2)
+gw = score(gen, key=kwp, plan=lowp, em=empw)
+est = lambda out: [ln for ln in out.splitlines() if ln.startswith("Primary estimand")]  # noqa: E731
+results.append(("constant design weights leave the primary estimate unchanged",
+                gw.returncode == 0 and est(gw.stdout) and est(gw.stdout)[0].split(" over ")[0]
+                == est(g.stdout)[0].split(" over ")[0]))
+rcv = pd.read_csv(os.path.join(tmp, "s_recovery.csv"))
+results.append(("false-alarm bounds bracket the complete-case rate; per-unit table written",
+                bool(((rcv.false_alarm_rate_lower <= rcv.false_alarm_rate_complete_case + 1e-12)
+                      & (rcv.false_alarm_rate_complete_case <= rcv.false_alarm_rate_upper + 1e-12)).all())
+                and os.path.exists(os.path.join(tmp, "s_units.csv"))))
 
 shutil.rmtree(tmp)
 for name, passed in results:

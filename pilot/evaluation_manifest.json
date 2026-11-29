@@ -4,11 +4,12 @@
   "n_targets": 50,
   "frozen_utc": "2026-11-28T16:50:28+00:00",
   "note": "Written before any AI generation. The scorer refuses a scoring key that differs.",
-  "analysis_plan_sha256": "79aeb28f1e56fbff24dc1ef81f93947320d2ae4069cdc92228368f651a0e3eb8",
+  "analysis_plan_sha256": "0bb63cf307da61f40d93edfa259ceabe67703902b56a5a9e83330737d988fe5e",
   "comparator_predictions_sha256": "8509fb5d0e313aab0104b760d7737d79d1c7971f65950ab4e954a7d34bdf13b7",
-  "scorer_sha256": "490b4498ccdcd6189c88eb2ed3a327249b3d59910d6fcc5014ee55ce0ab02170",
-  "bootstrap_lib_sha256": "28912e7265b6dc9a388aa20056a02688fa3913f4edbd3f2e6810c9a5a93a6622",
+  "scorer_sha256": "57ac2d963bfde8c011448dca97235ebc3015c257809567414bcb726c8a0cab75",
+  "bootstrap_lib_sha256": "98cd2e0c1af77853050879622bc2944bba09fcf362e40f385678027a4860b6e0",
   "raw_sources_manifest_sha256": "dd8ea875f097918a2089f5bb5b67d967ffde74c5b8c6c59a24576ce673b0c560",
   "prompts_sha256": "32437633301894d31b626b4d48d45ca28e858d08dae8f00fd60f37bbffd8ad76",
-  "plan_frozen_utc": "2026-11-28T22:08:01+00:00"
+  "plan_frozen_utc": "2026-11-29T03:33:34+00:00",
+  "generator_sha256": "2b1cff5022e7063942bf6b3db0cc08fa736e95200b2d8912e6e387d156849f2c"
 }
