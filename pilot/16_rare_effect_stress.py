@@ -37,7 +37,7 @@ the rare effect is solved for by bisection.
 What the theory says (v12 correction of our own v11 text): Bahadur and Savage
 (1956) proved that no test of a mean holds its level for every distribution with
 UNBOUNDED support. Family differences in miss rates lie in [-1, 1], so
-assumption-free intervals do exist (Hoeffding 1963; Romano and Wolf 2000;
+distribution-free intervals do exist (Hoeffding 1963; Romano and Wolf 2000;
 Waudby-Smith and Ramdas 2024). They need only independent families, and with ~22
 families they are wide; Hoeffding's +/-58-point half-width printed below is a
 conservative sufficient width, not a necessary one. The frozen t rule is far
@@ -157,7 +157,7 @@ for label, sub in st.groupby("label", sort=False):
     print(f"[{label}] {F} families with sampled smoke-supported USG+ rows ({nrows} rows; weights "
           f"{sub.weight.min():.2f}-{sub.weight.max():.2f}; IDW misses {sub.idw_miss.mean():.0%} of rows)")
     hi_h = hoeffding_interval(np.zeros(F), 0.95)[1]
-    print(f"  assumption-free reference: Hoeffding 95% half-width for {F} independent family differences in "
+    print(f"  distribution-free reference (independent families): Hoeffding 95% half-width for {F} independent family differences in "
           f"[-1, 1] is +/-{hi_h:.3f} ({hi_h * 100:.0f} points); conservative, not a necessary width")
     if F < MIN_UNITS:
         rows.append({"sample": label, "scenario": "all", "families": F, "verdict_rate": 0.0, "false_claim_rate": 0.0,

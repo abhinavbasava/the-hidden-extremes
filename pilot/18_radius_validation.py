@@ -21,6 +21,10 @@ in the primary metric. A vectorized copy of the neighbor rule is cross-checked
 against context_lib.neighbors on a random subset; the run stops on any mismatch.
 
 Usage: python 18_radius_validation.py site_days_2018_2020.csv.gz <hms_cache_dir> [--radii 150 200]
+       [--rows radius_rows_smoke_usg.csv]
+--rows (v13) also writes the smoke-supported USG+ West site-days with each radius's neighbor
+count, IDW and highest neighbor, so figures/make_figures.py can draw the development-data
+figure at any radius without rebuilding the comparator (2018-2020 only; no confirmatory year).
 """
 import argparse
 import os
@@ -40,6 +44,7 @@ ap.add_argument("--radii", type=float, nargs="+", default=[150.0, 200.0])
 ap.add_argument("--years", nargs="+", default=["2018", "2019", "2020"])
 ap.add_argument("--out", default="radius_validation.csv")
 ap.add_argument("--check", type=int, default=400, help="site-days cross-checked against context_lib")
+ap.add_argument("--rows", default=None, help="v13: write smoke-supported USG+ rows for the figures")
 a = ap.parse_args()
 USG = 35.5
 sd = pd.read_csv(a.site_days)
@@ -148,6 +153,10 @@ out.append({"set": f"eligible only at {r1} km (added)", "radius_km": float(r1), 
             "median_nearest_km_smoke_usg": float(r.loc[hi, f"near_{r1}"].median()) if hi.any() else np.nan})
 res = pd.DataFrame(out)
 res.to_csv(a.out, index=False)
+if a.rows:  # v13: development-year rows for figures/make_figures.py --dev-rows
+    keep = ["site", "date", "truth"] + [f"{c}_{R:g}" for R in a.radii for c in ("n", "idw", "max", "near")]
+    r.loc[r.smoke & r.usg, keep].to_csv(a.rows, index=False)
+    print(f"{int((r.smoke & r.usg).sum())} smoke-supported USG+ rows written to {a.rows}")
 pd.set_option("display.width", 250)
 print(res.round(3).to_string(index=False))
 print(f"\nWrote {a.out}. Historical IDW behavior only (no AI output); the radius decision is the team's.")

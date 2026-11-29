@@ -124,8 +124,13 @@ ap.add_argument("--stress", default="rare_effect_stress.csv")
 ap.add_argument("--mode", choices=["engineering_pilot", "confirmatory"], default="engineering_pilot")
 ap.add_argument("--provider", choices=["anthropic", "openai"], default=None)
 ap.add_argument("--model", default=None, help="exact dated snapshot ID, never an alias")
-ap.add_argument("--temperature", type=float, default=None)
+ap.add_argument("--temperature", type=lambda s: "omit" if str(s).lower() == "omit" else float(s), default=None,
+                help='a number, or "omit" for models that take no temperature (Claude 4.6 generation and later)')
 ap.add_argument("--max-tokens", type=int, default=None)
+ap.add_argument("--effort", default=None, choices=["default", "low", "medium", "high", "xhigh", "max"],
+                help="v13: Anthropic output_config.effort, or default (not sent)")
+ap.add_argument("--thinking", default=None, choices=["default", "disabled", "adaptive", "between_tools"],
+                help="v13: Anthropic thinking mode, or default (not sent)")
 ap.add_argument("--order-seed", type=int, default=None)
 ap.add_argument("--approval", default=os.path.join("..", "PROTOCOL_APPROVAL.md"))
 ap.add_argument("--sample-manifest", default=None, help="confirmatory: PRIVATE_manifest.json from the sampler")
@@ -139,15 +144,35 @@ a = ap.parse_args()
 from protocol_lib import check_approval, config_sha, load_config, parse_approval  # noqa: E402
 from protocol_lib import sha as psha  # noqa: E402
 CFG = load_config()
+
+
+def pinned_model(provider, model):
+    """v13: Anthropic model IDs from the 4.6 generation on are pinned snapshots without a date
+    (docs: Model IDs and versioning); earlier dateless names are aliases that move. OpenAI dated
+    snapshots end in -YYYY-MM-DD."""
+    m = str(model or "")
+    if re.search(r"(latest|preview)$", m):
+        return False
+    if provider == "anthropic":
+        if re.search(r"-20\d{6}$", m):
+            return True
+        v = re.search(r"claude-[a-z]+-(\d+)(?:-(\d+))?$", m)
+        return bool(v) and (int(v.group(1)), int(v.group(2) or 0)) >= (4, 6)
+    if provider == "openai":
+        return bool(re.search(r"-20\d\d-\d\d-\d\d$", m))
+    return False
 USG, BOUNDS, MIN_UNITS, MIN_DISCORDANT, MAX_EMPTY_DRAWS = 35.5, [5, 9], 20, 5, 0.05
 approval_status = parse_approval(a.approval)[0] if os.path.exists(a.approval) else "not approved"
 SAMPLE = None
 if a.mode == "confirmatory":
-    missing = [k for k in ("provider", "model", "temperature", "max_tokens", "order_seed") if getattr(a, k) is None]
+    missing = [k for k in ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking")
+               if getattr(a, k) is None]
     if missing:
         sys.exit(f"REFUSED: a confirmatory freeze needs every generation setting; missing {missing}")
-    if re.search(r"(latest|preview)$", a.model or ""):
-        sys.exit("REFUSED: give an exact dated model snapshot, not an alias")
+    if not pinned_model(a.provider, a.model):
+        sys.exit(f"REFUSED: {a.model!r} is an alias, not a pinned model ID. Anthropic: dateless IDs are pinned "
+                 "only from the 4.6 generation on (claude-haiku-5-5 is pinned; claude-haiku-4-5 is an alias of "
+                 "claude-haiku-4-5-20251001). OpenAI: use a dated snapshot")
     if not a.sample_manifest or not os.path.exists(a.sample_manifest):
         sys.exit("REFUSED: a confirmatory freeze needs --sample-manifest (the sampler's PRIVATE_manifest.json)")
     SAMPLE = json.load(open(a.sample_manifest))
@@ -207,8 +232,8 @@ INFERENCE = {"analysis_unit": "cluster", "confirmatory_unit": "family_id",
                           "difference 4.0% (t interval plus sign-flip)"),
              "q1_assumption": ("v12: the 5% error rate assumes family differences are not dominated by rare, "
                                "extreme families the sample can miss. These differences lie in [-1, 1], so "
-                               "assumption-free intervals exist (Hoeffding 1963; Romano and Wolf 2000; "
-                               "Waudby-Smith and Ramdas 2024) and the scorer prints the conservative Hoeffding "
+                               "distribution-free intervals exist (Hoeffding 1963; Romano and Wolf 2000; "
+                               "Waudby-Smith and Ramdas 2024; they still assume independent families, v13 wording) and the scorer prints the conservative Hoeffding "
                                "interval beside the t interval; Bahadur and Savage (1956) concerns unbounded "
                                "variables only (v12 correction of the v11 text). 16_rare_effect_stress.py v12 "
                                "(real weights and IDW outcomes of the 200 km sizing sample, 22 families, "
@@ -247,6 +272,20 @@ INFERENCE = {"analysis_unit": "cluster", "confirmatory_unit": "family_id",
              "basis": "15_inference_simulation.py coverage study; Cameron and Miller (2015); MacKinnon, Nielsen and Webb (2023)"}
 # v12: a frozen radius wider than 150 km gets a 150 km common-target sensitivity (ChatGPT v11 audit)
 INFERENCE["radius_sensitivity_km"] = 150 if CFG["neighbor_max_km"] > 150 else None
+INFERENCE["radius_sensitivity_role"] = ("common-support subset of the frozen-radius run (targets with >= 3 neighbors "
+                                        "within 150 km); both methods keep the inputs they saw; not a 150 km "
+                                        "re-estimation, which would need new AI requests")
+# v13 (ChatGPT v12 audit, adopted as a PROPOSAL for the team's approval row "Primary interpretation")
+INFERENCE["primary_interpretation"] = "finite_frame"
+INFERENCE["primary_interpretation_text"] = (
+    "PROPOSED v13: the primary claim describes the reviewed historical frame: the family-weighted difference in "
+    "smoke-supported USG+ miss rates (arm_b minus IDW) across these families, with the conservative frame bound "
+    "(bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, values in [-1, 1], valid whatever the values; "
+    "about ±9.3 points at 200 km and cap 15 on the pre-review sizing frame, ±10.4 at 150 km). It conditions on "
+    "these families and on the recorded AI answers. The Q1 t and sign-flip rule becomes a generalization "
+    "diagnostic: 16_rare_effect_stress.py shows false claims up to 31% when effects are concentrated, so it never "
+    "carries a 5% guarantee. Reported beside both: the Taylor finite-frame interval (approximate; zero-spread "
+    "cells counted), the per-family table and the share of site-days whose arm_b repeats straddle 35.5")
 # v12 (ChatGPT v11 audit): confirmatory mode must switch the ACTIVE unit and eligibility column the
 # scorer reads; v11 only stored them under separate "confirmatory_" keys, so they never took effect.
 if a.mode == "confirmatory":
@@ -431,6 +470,14 @@ plan = {
     "repeats": 3,
     "generation": {"provider": a.provider, "model": a.model, "temperature": a.temperature,
                    "max_tokens": a.max_tokens, "order_seed": a.order_seed, "repeats": 3,
+                   "effort": a.effort, "thinking": a.thinking,
+                   "settings_note": ("v13: Claude 4.7 and later models (Haiku 5.5 included) accept only the "
+                                     "default temperature and API version 2026-10-21 rejects the parameter, so it "
+                                     "is omitted (\"omit\"); the generator sends anthropic-version 2023-06-01. "
+                                     "Haiku 5.5 thinks adaptively by default (default effort medium) and thinking "
+                                     "counts toward max_tokens; thinking disabled is accepted at effort high or "
+                                     "below. The engineering smoke test (one request per arm) must show text "
+                                     "answers, no max_tokens stops and the returned model ID before the freeze"),
                    "generator_sha256": sha("09_generate.py"), "design_config_sha256": config_sha(),
                    "tools": "none (no browsing, retrieval or code execution)",
                    "retries": ("network failures: 3 tries, then the run stops and resumes later; an answer that "

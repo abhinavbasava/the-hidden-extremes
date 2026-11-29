@@ -48,7 +48,7 @@ import pandas as pd
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
 import context_lib  # noqa: E402
 from context_lib import km, neighbors  # noqa: E402
-from protocol_lib import config_sha, load_config  # noqa: E402
+from protocol_lib import config_sha, load_config, signed  # noqa: E402
 
 CFG = load_config()
 ap = argparse.ArgumentParser()
@@ -57,12 +57,17 @@ for name in ("site_days", "episodes", "episode_map", "review", "hms_cache", "out
 ap.add_argument("--automated", action="store_true", help="use the screen's eligible flag before human review")
 ap.add_argument("--population", choices=["primary", "supplement"], default="primary",
                 help="v12: supplement = the separately reviewed localized-extremes roster (08_supplement_candidates.py)")
+ap.add_argument("--exclude-registry", default=None,
+                help="v13: a registry folder whose site-dates this one must not contain (the primary, for the supplement)")
 # v12: the rules come from pilot/design_config.json; these overrides exist only for labeled sizing runs
 ap.add_argument("--foot-km", type=float, default=CFG["footprint_km"])
 ap.add_argument("--min-neighbors", type=int, default=CFG["min_neighbors"])
 ap.add_argument("--max-km", type=float, default=CFG["neighbor_max_km"])
 a = ap.parse_args()
 OVERRIDE = (a.foot_km, a.min_neighbors, a.max_km) != (CFG["footprint_km"], CFG["min_neighbors"], CFG["neighbor_max_km"])
+if a.population == "supplement" and not a.automated and not a.exclude_registry:
+    sys.exit("REFUSED: a reviewed supplement registry needs --exclude-registry <primary registry folder>, so no "
+             "site-day belongs to both populations (v13)")
 if OVERRIDE and not a.automated:
     sys.exit("REFUSED: radius, footprint or neighbor minimum differ from pilot/design_config.json. Change the config "
              "(and rebuild every stage), or use --automated for a labeled sizing run.")
@@ -106,7 +111,7 @@ def validate_review(rv, ep_all):
     for r in rv.itertuples():
         e, d, A, B, agree = r.episode_id, norm(r.decision), norm(r.reviewer_A), norm(r.reviewer_B), norm(r.agreement)
         if not VALID.match(d):
-            probs.append(f"{e}: decision {r.decision!r} is not keep, exclude, merge_with:<id> or split:<dates>")
+            probs.append(f"{e}: decision {d!r} is not keep, exclude, merge_with:<id> or split:<dates>")
         if d.startswith("split:"):
             probs.append(f"{e}: split is not automated; edit the candidate episodes, rerun steps 3-5, review again")
         if not (VALID.match(A) and VALID.match(B)):
@@ -121,10 +126,31 @@ def validate_review(rv, ep_all):
             probs.append(f"{e}: final decision differs from the decision both reviewers made")
         if not norm(r.decision_reason):
             probs.append(f"{e}: decision_reason is blank")
-        if norm(r.ground_consistent) not in ("yes", "no"):
-            probs.append(f"{e}: ground_consistent must be yes or no")
-        if (d == "keep" or d.startswith("merge_with:")) and not norm(r.source_urls):
-            probs.append(f"{e}: kept or merged without source evidence (source_urls)")
+        gc = norm(r.ground_consistent)
+        if gc not in ("yes", "no", "unclear"):
+            probs.append(f"{e}: ground_consistent must be yes, no or unclear")
+        if d == "keep" or d.startswith("merge_with:"):
+            # v13 (ChatGPT v12 audit): a kept event needs consistent ground evidence and real links. A URL check
+            # cannot prove a source is true; both partners still read every source.
+            if gc != "yes":
+                probs.append(f"{e}: kept or merged while ground_consistent is {gc or 'blank'!r} (must be yes)")
+            urls = [u for u in re.split(r"[\s,;|]+", str(r.source_urls or "")) if u and u.lower() != "nan"]
+            if not urls:
+                probs.append(f"{e}: kept or merged without source evidence (source_urls)")
+            elif not all(re.match(r"^https?://[^\s/]+\.[^\s]+", u) for u in urls):
+                probs.append(f"{e}: source_urls must be http(s) links, found {[u for u in urls if not u.startswith('http')][:2]}")
+        if "reviewer_A_signed" in rv.columns:  # v13: each partner's date and initials
+            sig = {}
+            for col in ("reviewer_A_signed", "reviewer_B_signed"):
+                ok, val = signed(str(getattr(r, col, "") or ""))
+                if not ok:
+                    probs.append(f"{e}: {col} {val}")
+                else:
+                    sig[col] = val
+            if len(sig) == 2 and sig["reviewer_A_signed"] == sig["reviewer_B_signed"]:
+                probs.append(f"{e}: reviewer_A_signed and reviewer_B_signed carry the same initials")
+        else:
+            probs.append(f"{e}: the sheet lacks reviewer_A_signed and reviewer_B_signed (rerun 05_review_sheet.py, v13)")
         if d.startswith("merge_with:"):
             tgt = d.split(":", 1)[1].upper()
             if final.get(tgt) != "keep":
@@ -215,6 +241,13 @@ cand = cand.sort_values(["site", "date", "dist_to_episode_high_km", "_num"])
 dup = cand.duplicated(["site", "date"], keep=False)
 conflicts = int(cand[dup].drop_duplicates(["site", "date"]).shape[0])
 reg = cand.drop_duplicates(["site", "date"], keep="first").drop(columns="_num").reset_index(drop=True)
+n_cross = 0
+if a.exclude_registry:  # v13: the primary takes precedence; a site-date never sits in both populations
+    other = pd.read_csv(os.path.join(a.exclude_registry, "PRIVATE_registry.csv.gz"), usecols=["site", "date"])
+    taken = set(zip(other.site.astype(str), other.date.astype(str)))
+    clash = pd.Series([(str(s), str(d)) in taken for s, d in zip(reg.site, reg.date)], index=reg.index)
+    n_cross = int(clash.sum())
+    reg = reg[~clash].reset_index(drop=True)
 reg = reg.merge(ep[["episode_id", "family_id"]], on="episode_id", how="left")
 
 # ---------- plume, neighbors, strata ----------
@@ -247,6 +280,7 @@ assert reg.groupby("episode_id").family_id.nunique().max() == 1
 excl = pd.DataFrame([
     {"step": "site-days inside any kept episode footprint (before de-duplication)", "rows": n_raw},
     {"step": "site-dates inside two or more footprints (assigned to the nearest)", "rows": conflicts},
+    {"step": "site-dates already in the excluded registry (other population takes precedence)", "rows": n_cross},
     {"step": "unique site-dates in the registry", "rows": len(reg)},
     {"step": "no HMS file for the date (plume unknown)", "rows": int((reg.hms_density < 0).sum())},
     {"step": "no Medium/Heavy plume over the site", "rows": int((reg.hms_density.between(0, 1)).sum())},
@@ -292,6 +326,9 @@ print(f"FAMILIES WITH AT LEAST ONE ELIGIBLE HIGH SITE-DAY: {fam_hi} (the guard n
 meta = {"source": source, "population": a.population, "foot_km": a.foot_km, "neighbor_km": [MIN_KM, MAX_KM], "min_neighbors": a.min_neighbors,
         "design_config_sha256": config_sha() if not OVERRIDE else "OVERRIDDEN (sizing run)",
         "merges": {k: v for k, v in episode_of.items() if k != v},
+        "excluded_registry_sha256": (sha(os.path.join(a.exclude_registry, "PRIVATE_registry.csv.gz"))
+                                     if a.exclude_registry else None),
+        "site_dates_removed_as_other_population": n_cross,
         "families_with_eligible_high": int(fam_hi),
         "inputs_sha256": {os.path.basename(p): sha(p) for p in (a.site_days, a.episodes, a.episode_map, a.review)}}
 pd.Series(meta).to_json(os.path.join(a.out_dir, "registry_manifest.json"), indent=2)

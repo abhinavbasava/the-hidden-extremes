@@ -92,7 +92,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # our own folder (works under python -I)
 from bootstrap_lib import (bootstrap_t_interval, cluster_rate, clustered_mean_interval,  # noqa: E402
-                           finite_frame_interval, hoeffding_interval, inference_guard, leave_one_out, resample_clusters, sign_flip_p,
+                           finite_frame_interval, frame_hoeffding_halfwidth, hoeffding_interval, inference_guard, leave_one_out, resample_clusters, sign_flip_p,
                            t_interval, tipping_point, unit_differences)
 
 ap = argparse.ArgumentParser()
@@ -250,8 +250,8 @@ for col, mk in [("provider", "provider"), ("requested_model", "model"), ("temper
         problems.append(f"{col} differs from the manifest or varies across rows")
 GEN = plan.get("generation", {})
 for gk, mk in [("provider", "provider"), ("model", "model"), ("temperature", "temperature"),
-               ("max_tokens", "max_tokens"), ("order_seed", "order_seed")]:
-    if GEN.get(gk) is not None and man.get(mk) != GEN[gk]:
+               ("max_tokens", "max_tokens"), ("order_seed", "order_seed"), ("effort", "effort"), ("thinking", "thinking")]:
+    if GEN.get(gk) is not None and man.get(mk, "default" if mk in ("effort", "thinking") else None) != GEN[gk]:
         problems.append(f"run {mk} = {man.get(mk)!r}; the frozen plan requires {GEN[gk]!r} (v11)")
     if CONFIRM and GEN.get(gk) is None:
         problems.append(f"confirmatory plan does not fix generation.{gk} (v11)")
@@ -468,6 +468,32 @@ def q2_of(l90, h90):
     return {m: (-m < l90 and h90 < m) for m in MARGINS}
 
 
+# ---------- v13: the finite frame (ChatGPT v12 audit; PROPOSED as the primary interpretation) ----------
+HAS_CELLS = {"N_cell", "n_cell", "design_weight", "stratum"} <= set(dprim.columns) and det_b is not None
+FF = (finite_frame_interval(dprim, pm, ((1 - det_b) - (1 - det_i)).values, "cluster", "stratum") if HAS_CELLS
+      else (np.nan, np.nan, 0, 0))
+FHW = frame_hoeffding_halfwidth(dprim, pm, "cluster", "stratum") if HAS_CELLS else (np.nan, False)
+PRIMARY_FRAME = INF.get("primary_interpretation", "family_generalization") == "finite_frame"
+est_ = float(d_u.mean()) if len(d_u) else np.nan
+if np.isfinite(FHW[0]):
+    flo, fhi = max(-1.0, est_ - FHW[0]), min(1.0, est_ + FHW[0])
+    fdir = "FEWER" if fhi < 0 else ("MORE" if flo > 0 else None)
+    frame_txt = (f"FRAME RESULT ({'primary' if PRIMARY_FRAME else 'secondary'}{', SUPPLEMENT' if SUPPLEMENT else ''}): "
+                 f"across these {len(d_u)} families, arm_b minus IDW = {est_:+.3f} in the smoke-supported USG+ miss "
+                 f"rate; conservative frame bound [{flo:+.3f}, {fhi:+.3f}] "
+                 f"({'exact cells' if FHW[1] else 'approximate: the domain cuts through cells'}; conditional on these "
+                 f"families and on the recorded AI answers; says nothing about future fires) -> "
+                 + (f"AI missed {fdir} smoke-supported USG+ site-days than IDW in this frame" if fdir
+                    else "no difference shown for this frame (not proof of equality)"))
+else:
+    flo = fhi = np.nan
+    frame_txt = "FRAME RESULT: n/a (this scoring key has no sampling cells, as in the engineering pilot)"
+# repeat-to-repeat variation the frame bound leaves out: arm_b repeats on both sides of 35.5
+_rep = gen[gen.generation_condition == "arm_b"].dropna(subset=["ai_pm25_ug_m3"])
+_unstable = (_rep.assign(f=_rep.ai_pm25_ug_m3 >= USG).groupby("target_id").f.nunique() > 1)
+_pm_ids = set(dprim.loc[pm, "target_id"])
+UNSTABLE = float(_unstable[_unstable.index.isin(_pm_ids)].mean()) if _unstable.index.isin(_pm_ids).any() else np.nan
+
 if not ok:
     verdict = "DESCRIPTIVE ONLY: " + "; ".join(why) + ". Q1/Q2 not stated."
     if recov == 0 and loss == 0:
@@ -503,8 +529,8 @@ else:
                     f"extreme possible difference, or "
                     f"{k_obs if k_obs is not None else 'n/a (no opposite-sign unit observed)'} at the most extreme "
                     f"observed opposite difference, would put 0 back in the 95% interval")
-FF = ((np.nan, np.nan, 0) if not {"N_cell", "n_cell", "design_weight", "stratum"} <= set(dprim.columns) or det_b is None
-      else finite_frame_interval(dprim, pm, ((1 - det_b) - (1 - det_i)).values, "cluster", "stratum"))
+verdict = (frame_txt + " | GENERALIZATION DIAGNOSTIC (Q1, assumption-dependent): " + verdict if PRIMARY_FRAME
+           else verdict + " | " + frame_txt)
 infl = leave_one_out(d_u.values)
 tp_worst = tipping_point(d_u.values, 0.95) if len(d_u) >= 2 else None
 inference_rows = [{"population": "primary", "comparison": PRIM, "metric": "miss_usg_smoke",
@@ -516,10 +542,15 @@ inference_rows = [{"population": "primary", "comparison": PRIM, "metric": "miss_
                    "loo_min": float(infl.min()) if len(infl) else np.nan,
                    "loo_max": float(infl.max()) if len(infl) else np.nan, "primary_method": METHOD,
                    "tipping_point_units_at_worst": tp_worst,
-                   # v12: assumption-free (any bounded distribution, independent units), conservative
+                   # v12-v13: distribution-free (any bounded distribution) but assumes independent units; conservative
                    "hoeffding_ci95": hoeffding_interval(d_u.values, 0.95) if len(d_u) else (np.nan, np.nan),
                    # v12: describes THIS frame of families (day sampling only, with FPC); confirmatory keys only
                    "finite_frame_ci95": FF[:2], "finite_frame_single_row_cells": FF[2],
+                   # v13: zero sample spread in a sampled cell is not zero uncertainty; the bound below is
+                   "finite_frame_degenerate_cells": FF[3],
+                   "frame_bound": (flo, fhi), "frame_bound_half_width": FHW[0], "frame_bound_exact_cells": FHW[1],
+                   "arm_b_repeat_flag_unstable_share": UNSTABLE,
+                   "primary_interpretation": "finite_frame" if PRIMARY_FRAME else "family_generalization",
                    "guard_ok": ok, "guard_reasons": " | ".join(why)}]
 for wname, months in POP.get("season_sensitivities", {}).items():  # point estimate + unit t interval
     sub = dprim[dprim.month.isin(months)]
@@ -539,7 +570,9 @@ if RS:
     psub = (sub.truth_pm25 >= USG) & sub.smoke
     du = unit_differences(sub, psub, 1 - (sub.arm_b >= USG).astype(float), 1 - (sub.idw >= USG).astype(float),
                           weight=sub["design_weight"] if "design_weight" in sub else None)
-    inference_rows.append({"population": f"primary, targets with >= 3 neighbors within {RS:g} km (radius sensitivity)",
+    inference_rows.append({"population": (f"primary, common-support subset: targets with >= 3 neighbors within "
+                                          f"{RS:g} km (both methods used the frozen-radius inputs; not a {RS:g} km "
+                                          f"re-estimation)"),
                            "comparison": PRIM, "metric": "miss_usg_smoke",
                            "estimate": float(du.mean()) if len(du) else np.nan, "units": len(du),
                            "units_nonzero_net": int((du != 0).sum()), "sign_flip_p": sign_flip_p(du.values),
@@ -694,10 +727,12 @@ print(f"\nPrimary estimand, full precision: {ir['estimate']:.4f} over {ir['units
       f"{'exact' if (np.abs(d_u.values) > 1e-12).sum() <= 20 else 'Monte Carlo'}); "
       f"t 95% [{t95[0]:.4f}, {t95[1]:.4f}], "
       f"bootstrap 95% [{pr.ci95_low:.4f}, {pr.ci95_high:.4f}]; leave-one-unit-out range "
-      f"[{ir['loo_min']:.4f}, {ir['loo_max']:.4f}]; assumption-free Hoeffding 95% "
-      f"[{ir['hoeffding_ci95'][0]:.4f}, {ir['hoeffding_ci95'][1]:.4f}] (conservative reference, v12)"
-      + (f"; finite-frame design 95% [{FF[0]:.4f}, {FF[1]:.4f}] (these families only, day sampling with FPC, "
-         f"{FF[2]} single-row sampled cells)" if np.isfinite(FF[0]) else ""))
+      f"[{ir['loo_min']:.4f}, {ir['loo_max']:.4f}]; distribution-free family Hoeffding 95% "
+      f"[{ir['hoeffding_ci95'][0]:.4f}, {ir['hoeffding_ci95'][1]:.4f}] (assumes independent families; conservative)"
+      + (f"; finite-frame Taylor 95% [{FF[0]:.4f}, {FF[1]:.4f}] (approximate; {FF[2]} single-row and {FF[3]} "
+         f"zero-spread sampled cells); conservative frame bound ±{FHW[0]:.4f}" if np.isfinite(FF[0]) else "")
+      + (f"; arm_b repeats straddle 35.5 on {UNSTABLE:.1%} of smoke-supported USG+ site-days (generation "
+         f"variation the frame bound leaves out)" if np.isfinite(UNSTABLE) else ""))
 print("\nRecovery matrix vs IDW (primary population, counts):")
 print(rec.to_string(index=False))
 print("\nCeiling diagnostic (counts; IDW cannot flag a day whose neighbors all read below 35.5):")

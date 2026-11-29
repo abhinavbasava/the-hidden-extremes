@@ -40,7 +40,7 @@ import pandas as pd
 from shapely.geometry import box
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-MODEL = "claude-fixture-20261128"
+MODEL = "claude-fixture-5-5"  # v13: a dateless ID from the 4.6 generation on is a pinned snapshot
 SEED = 11
 CHECKS = []
 
@@ -187,6 +187,7 @@ def fill_review(blank, out, mutate=None):
                                     "yes" if a_ == b_ else "no"]
         rv.loc[i, "source_urls"] = "" if dec == "exclude" else "https://example.org/fixture-incident"
         rv.loc[i, "resolved_note"] = "2026-11-28 fixture: no incident record, settled exclude" if a_ != b_ else ""
+        rv.loc[i, ["reviewer_A_signed", "reviewer_B_signed"]] = ["2026-11-28 AB", "2026-11-28 PS"]
     if mutate:
         mutate(rv)
     rv.to_csv(out, index=False)
@@ -278,7 +279,47 @@ def main():
          os.path.join(FX, "reg_x")], E, expect_ok=False,
         expect=["E005: decision 'include' is not keep", "E006: agreement says 'yes'"],
         label="NEG 06 refuses 'include' and an agreement that contradicts the two reviewers")
-    fill_review(os.path.join(FX, "review_blank.csv"), os.path.join(FX, "review.csv"))
+    def weak(rv):  # v13 gate: kept without consistent ground evidence, a non-link source, one person signing twice
+        rv.loc[rv.episode_id == "E007", "ground_consistent"] = "no"
+        rv.loc[rv.episode_id == "E008", "source_urls"] = "not a URL"
+        rv.loc[rv.episode_id == "E009", "reviewer_B_signed"] = "2026-11-28 AB"
+        rv.loc[rv.episode_id == "E010", "reviewer_A_signed"] = "2026-02-31 AB"
+    fill_review(os.path.join(FX, "review_blank.csv"), os.path.join(FX, "review_weak.csv"), weak)
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review_weak.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg_x")], E, expect_ok=False,
+        expect=["E007: kept or merged while ground_consistent is 'no'", "E008: source_urls must be http(s) links",
+                "E009: reviewer_A_signed and reviewer_B_signed carry the same initials",
+                "E010: reviewer_A_signed 2026-02-31 is not a real calendar date"],
+        label="NEG 06 refuses weak evidence, a non-link source, one initials twice and an impossible date")
+    # v13: the real review path: two independent files, merged by 09_merge_reviews.py
+    blank = pd.read_csv(os.path.join(FX, "review_blank.csv"), dtype=str)
+    for who, ini in (("A", "AB"), ("B", "PS")):
+        rows = []
+        for e in blank.episode_id:
+            dec = {"E026": "exclude" if who == "A" else "keep", "E027": "merge_with:E003"}.get(e, "keep")
+            rows.append({"episode_id": e, "independent_decision": dec, "reason": f"fixture reviewer {who}: {dec}",
+                         "source_1_url": "https://example.org/fixture-incident", "source_2_url": "",
+                         "surface_smoke_evidence": "yes", "alternative_sources_checked": "none found",
+                         "proposed_family": "", "review_date": "2026-11-28", "initials": ini})
+        pd.DataFrame(rows).to_csv(os.path.join(FX, f"reviewer_{who}.csv"), index=False)
+    bad_b = pd.read_csv(os.path.join(FX, "reviewer_B.csv"), dtype=str)
+    bad_b.loc[0, "review_date"] = "2026-13-01"
+    bad_b.to_csv(os.path.join(FX, "reviewer_B_bad.csv"), index=False)
+    run(["09_merge_reviews.py", os.path.join(FX, "review_blank.csv"), os.path.join(FX, "reviewer_A.csv"),
+         os.path.join(FX, "reviewer_B_bad.csv"), os.path.join(FX, "merged_x.csv")], E, expect_ok=False,
+        expect=["not a real calendar date"], label="NEG 09_merge_reviews refuses an impossible review date")
+    run(["09_merge_reviews.py", os.path.join(FX, "review_blank.csv"), os.path.join(FX, "reviewer_A.csv"),
+         os.path.join(FX, "reviewer_B.csv"), os.path.join(FX, "merged.csv")], E,
+        expect=["1 to settle"], label="09_merge_reviews merges two independent reviews and lists the disagreement")
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "merged.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg_x")], E, expect_ok=False, expect=["E026: decision ''"],
+        label="NEG 06 refuses the merged sheet until the disagreement is settled in writing")
+    mg = pd.read_csv(os.path.join(FX, "merged.csv"), dtype=str).fillna("")
+    mg.loc[mg.episode_id == "E026", ["decision", "resolved_note"]] = ["exclude",
+                                                                      "2026-11-28 fixture: no incident record, settled exclude"]
+    mg.to_csv(os.path.join(FX, "review.csv"), index=False)
+    dis = pd.read_csv(os.path.join(FX, "merged_disagreements.csv"))
+    check(list(dis.episode_id) == ["E026"], "merge lists exactly the one disagreement (E026)")
     run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
          os.path.join(FX, "reg_x"), "--max-km", "200"], E, expect_ok=False, expect=["differ from pilot/design_config"],
         label="NEG 06 refuses a reviewed registry with a radius other than the config")
@@ -291,6 +332,23 @@ def main():
     check(len(m27) and (m27.episode_id == "E003").all() and (m27.family_id == "F03").all(),
           "registry: E027 rows carry E003 and family F03 after the merge")
     check(man.get("merges") == {"E027": "E003"} and man["source"] == "human", "registry manifest records the merge")
+    # v13 (ChatGPT v12 audit): a reviewed supplement must name the primary registry, and a site-day
+    # already in the primary never enters the supplement
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "supp_x"), "--population", "supplement"], E, expect_ok=False, expect=["--exclude-registry"],
+        label="NEG 06 refuses a reviewed supplement without --exclude-registry")
+    os.makedirs(os.path.join(FX, "other_pop"), exist_ok=True)
+    taken = reg[["site", "date"]].head(2)
+    taken.to_csv(os.path.join(FX, "other_pop", "PRIVATE_registry.csv.gz"), index=False, compression="gzip")
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "supp"), "--population", "supplement", "--exclude-registry", os.path.join(FX, "other_pop")],
+        E, label="06 builds a supplement registry that excludes the other population's site-days")
+    sup = pd.read_csv(os.path.join(FX, "supp", "PRIVATE_registry.csv.gz"))
+    sman = json.load(open(os.path.join(FX, "supp", "registry_manifest.json")))
+    clash = sup.merge(taken, on=["site", "date"]).shape[0]
+    check(clash == 0 and sman["site_dates_removed_as_other_population"] == 2 and len(sup) == len(reg) - 2
+          and (sup.population == "supplement").all() and sman["excluded_registry_sha256"],
+          "supplement: the 2 site-days already in the other registry are dropped, logged and hash-bound")
     ex = pd.read_csv(os.path.join(FX, "reg", "registry_exclusions.csv")).set_index("step").rows
     check(ex.filter(like="two or more footprints").iloc[0] >= 1, "registry: overlapping footprints counted")
     iso = reg[reg.site == "41-900-0099"]
@@ -307,6 +365,15 @@ def main():
         label="NEG sampler refuses an automated registry without --sizing-only")
     run(["07_sample_confirmatory.py", os.path.join(FX, "reg_auto"), os.path.join(FX, "sizing"), "--cap", "3",
          "--seed", str(SEED), "--sizing-only"], E, label="sampler writes a SIZING sample")
+    # v13 (ChatGPT v12 audit): a mixed-population registry is refused before any file is written
+    os.makedirs(os.path.join(FX, "reg_mixed"), exist_ok=True)
+    mixed = pd.read_csv(os.path.join(FX, "reg", "PRIVATE_registry.csv.gz"))
+    mixed.loc[mixed.index[:3], "population"] = "supplement"
+    mixed.to_csv(os.path.join(FX, "reg_mixed", "PRIVATE_registry.csv.gz"), index=False)
+    run(["07_sample_confirmatory.py", os.path.join(FX, "reg_mixed"), os.path.join(FX, "samp_mixed"), "--cap", "2",
+         "--seed", str(SEED)], E, expect_ok=False, expect=["mixes populations"],
+        label="NEG sampler refuses a mixed-population registry")
+    check(not os.path.exists(os.path.join(FX, "samp_mixed")), "the refused sampler wrote no output folder or file")
     run(["07_sample_confirmatory.py", os.path.join(FX, "reg"), os.path.join(FX, "sample"), "--cap", "2",
          "--seed", str(SEED)], E, label="sampler writes the PRIVATE confirmatory sample")
     samp = pd.read_csv(os.path.join(FX, "sample", "PRIVATE_sample.csv"))
@@ -348,18 +415,26 @@ def main():
 
     print("\n[5] confirmatory freeze and approval")
     frz = ["13_freeze_plan.py", "unused_daily.csv", "--comparator", "comparator_predictions.csv", "--reuse-collocated",
-           "--mode", "confirmatory", "--provider", "anthropic", "--model", MODEL, "--temperature", "1.0",
-           "--max-tokens", "200", "--order-seed", "99", "--approval", APPROVAL, "--detector", "detector_predictions.csv"]
+           "--mode", "confirmatory", "--provider", "anthropic", "--model", MODEL, "--temperature", "omit",
+           "--effort", "low", "--thinking", "disabled", "--max-tokens", "400", "--order-seed", "99",
+           "--approval", APPROVAL, "--detector", "detector_predictions.csv"]
     good_samp = ["--sample-manifest", os.path.join(FX, "sample", "PRIVATE_manifest.json")]
     run(frz + ["--sample-manifest", os.path.join(FX, "sizing", "SIZING_manifest.json")], P, expect_ok=False,
         expect=["pre-adjudication sizing run"], label="NEG 13 refuses a SIZING sample")
-    run(frz + good_samp, P, expect_ok=False, expect=["not 'approved'", "lacks a dated entry"],
+    run(frz + good_samp, P, expect_ok=False, expect=["not 'approved'", "needs 'YYYY-MM-DD INITIALS'"],
         label="NEG 13 refuses the unsigned approval record")
+    alias = list(frz)
+    alias[alias.index(MODEL)] = "claude-fixture-4-5"
+    run(alias + good_samp, P, expect_ok=False, expect=["is an alias, not a pinned model ID"],
+        label="NEG 13 refuses a pre-4.6 dateless model name (an alias that can move)")
     smf = json.load(open(os.path.join(FX, "sample", "PRIVATE_manifest.json")))
     vals = {"Design configuration": sha(os.path.join(P, "design_config.json")),
             "Prompts": "0" * 64,  # stale on purpose
             "Comparator predictions": sha(os.path.join(P, "comparator_predictions.csv")),
-            "Generation": f"anthropic {MODEL}, temperature 1.0, max tokens 200, 3 repeats, order seed 99",
+            "Generation": f"anthropic {MODEL}, temperature omitted, effort low, thinking disabled, max tokens 400, "
+                          f"3 repeats, order seed 99",
+            "Primary interpretation": "finite frame, conservative frame bound; Q1 as a generalization diagnostic",
+            "Localized-extremes supplement": "defer",
             "Episode list": f"PRIVATE_registry.csv.gz {smf['registry_sha256']}",
             "Sampling design": f"four strata per family, cap 2, ceiling highs census, seed {SEED}",
             "Secondary detection benchmark": f"adopt; {sha(os.path.join(P, 'detector_predictions.csv'))}",
@@ -369,6 +444,14 @@ def main():
         label="NEG 13 refuses an approval row whose hash differs from the file being frozen")
     vals["Prompts"] = sha(os.path.join(P, "prompts.jsonl"))
     fill_approval(APPROVAL, vals)
+    good_text = open(APPROVAL).read()
+    open(APPROVAL, "w").write(good_text.replace("2026-11-28 PS |", "2026-02-31 PS |", 1))
+    run(frz + good_samp, P, expect_ok=False, expect=["2026-02-31 is not a real calendar date"],
+        label="NEG 13 refuses an approval row dated 2026-02-31")
+    open(APPROVAL, "w").write("\n".join(l for l in good_text.splitlines() if not l.startswith("| Budget")) + "\n")
+    run(frz + good_samp, P, expect_ok=False, expect=["0 rows starting 'Budget' (needs exactly 1)"],
+        label="NEG 13 refuses an approval table missing a required row")
+    open(APPROVAL, "w").write(good_text)
     eng = os.path.join(FX, "engineering_manifest.json")
     shutil.copy2(os.path.join(ROOT, "pilot", "evaluation_manifest.json"), eng)
     before = sha(os.path.join(P, "analysis_plan.json")) if os.path.exists(os.path.join(P, "analysis_plan.json")) else None
@@ -387,7 +470,8 @@ def main():
 
     print("\n[6] generation")
     gen_cmd = ["prompts.jsonl", "pilot_inputs.csv", "gen_e2e.csv", "--provider", "anthropic", "--model", MODEL,
-               "--repeats", "3", "--temperature", "1.0", "--max_tokens", "200", "--order-seed", "99"]
+               "--repeats", "3", "--temperature", "omit", "--effort", "low", "--thinking", "disabled",
+               "--max_tokens", "400", "--order-seed", "99"]
     mock = list(gen_cmd)
     mock[mock.index("anthropic")] = "mock"
     run(["09_generate.py", *mock[:2], "gen_mock_x.csv", *mock[3:]], P, expect_ok=False,
@@ -414,11 +498,18 @@ def main():
     first = samp[samp.high & samp.ceiling & (samp.hms_density >= 2)].sort_values(["date", "site"]).iloc[0]
     low1 = samp[~samp.high & (samp.hms_density >= 2)].sort_values(["date", "site"]).iloc[0]
     pat = lambda r: re.escape(f'"{r.site_name}" in Oregon') + r"[^\n]*" + re.escape(f"on {r.date}.")  # noqa: E731
-    fail_env = {"FAKE_FAIL_PATTERN": f"{pat(first)}|{pat(low1)}"}
+    fake_log = os.path.join(FX, "fake_provider_mismatch.log")
+    fail_env = {"FAKE_FAIL_PATTERN": f"{pat(first)}|{pat(low1)}", "FAKE_LOG": fake_log,
+                "FAKE_EXPECT": json.dumps({"no_temperature": True, "output_config": {"effort": "low"},
+                                           "thinking": {"type": "disabled"}, "max_tokens": 400})}
     run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *gen_cmd], P, label="09 runs the full grid",
         env=fail_env)
     g = pd.read_csv(os.path.join(P, "gen_e2e.csv"))
     check(len(g) == len(samp) * 5 * 3, f"generation grid complete ({len(g)} rows)")
+    check(not os.path.exists(fake_log), "every request omitted temperature and carried effort low, thinking disabled "
+          "and max_tokens 400" + ("" if not os.path.exists(fake_log) else f": {open(fake_log).read()[:200]}"))
+    check(not (pd.to_numeric(g.ai_pm25_ug_m3, errors="coerce") == 999).any(),
+          "the number inside every thinking block was ignored (text blocks only)")
     junk = g.raw_response.str.contains('"41"|true|about 40', regex=True)
     check(junk.any() and (~g.parse_ok[junk]).all(), f"strict parser rejects {int(junk.sum())} string/true/prose answers")
     run(["validate_v5.py", ".", "--run", "gen_e2e.csv", "--n-targets", str(len(samp)), "--years", "2021", "2022",
@@ -433,8 +524,8 @@ def main():
     sc += ["--detector", "detector_predictions.csv"]
     run(sc + ["--comparator", "comparator_predictions.csv", "--allow-mock"], P, expect_ok=False,
         expect=["--allow-mock is refused"], label="NEG 10 refuses --allow-mock in confirmatory mode")
-    out = run(sc + ["--comparator", "comparator_predictions.csv"], P, expect=["PRIMARY VERDICT"],
-              label="10 scores the confirmatory run")
+    out = run(sc + ["--comparator", "comparator_predictions.csv"], P, expect=["PRIMARY VERDICT: FRAME RESULT (primary"],
+              label="10 scores the confirmatory run and leads with the frame result")
     s = pd.read_csv(os.path.join(P, "scores_e2e.csv"))
     est = s[(s.population == "primary") & (s.comparison == "PRIMARY arm_b - idw") & (s.metric == "miss_usg_smoke")]
     per, x, gen = recompute(P)
@@ -471,6 +562,19 @@ def main():
           and abs(inf.finite_frame_ci95_high - (mine + half)) < 1e-9,
           f"finite-frame design interval matches a hand stratified-variance formula (+/-{half:.4f}; t interval "
           f"+/-{(inf.t_ci95_high - inf.t_ci95_low) / 2:.4f}; Hoeffding +/-{(inf.hoeffding_ci95_high - inf.hoeffding_ci95_low) / 2:.4f})")
+    # v13 conservative frame bound: sqrt(2 log 40 sum a^2 / n) over sampled cells, a = (N_h / N_family) / U
+    s2 = 0.0
+    for fam_, g_ in x.groupby("family_id"):
+        cells_ = g_.groupby("stratum").agg(N=("N_cell", "first"), n=("n_cell", "first"))
+        a_ = cells_.N / cells_.N.sum() / len(per)
+        sm = cells_.n < cells_.N
+        s2 += float(((a_[sm] ** 2) / cells_.n[sm]).sum())
+    hw = math.sqrt(2 * math.log(40) * s2)
+    check(abs(inf.frame_bound_half_width - hw) < 1e-12 and bool(inf.frame_bound_exact_cells)
+          and abs(inf.frame_bound_low - max(-1, mine - hw)) < 1e-9,
+          f"conservative frame bound matches a hand formula (±{hw:.4f}; exact cells)")
+    check(0 <= inf.arm_b_repeat_flag_unstable_share <= 1, f"repeat instability reported "
+          f"({inf.arm_b_repeat_flag_unstable_share:.1%} of primary site-days straddle 35.5 across arm_b repeats)")
     rec = pd.read_csv(os.path.join(P, "scores_e2e_recovery.csv"))
     rb = rec[rec.method == "arm_b"].iloc[0] if "method" in rec else rec.iloc[0]
     cells = ["both_detect", "method_recovers", "method_loses", "both_miss", "unavailable_on_smoke_usg"]

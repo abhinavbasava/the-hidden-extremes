@@ -17,9 +17,13 @@ Columns to fill for every eligible candidate:
   reviewer_A, reviewer_B  each partner's OWN decision, made separately (same grammar)
   agreement           yes if reviewer_A equals reviewer_B, else no
   resolved_note       required when agreement is no; also when family_id is changed
+  reviewer_A_signed, reviewer_B_signed  "YYYY-MM-DD INITIALS" for each partner (v13)
 v12: 06_build_registry.py refuses the sheet unless every row passes these rules
 (the roster must match the eligible candidates exactly; split is done by
 editing the candidates and rerunning steps 3-5).
+v13: keep and merge need ground_consistent = yes and real http(s) source URLs.
+The easiest way to fill this sheet is 09_merge_reviews.py, which combines the
+two partners' separate files from review_packet/.
 
 Usage: python 05_review_sheet.py episodes_with_families.csv review_sheet.csv
 """
@@ -37,7 +41,7 @@ keep = ["review_priority", "family_id", "episode_id", "region", "states", "start
         "family_high_site_days"]
 sheet = el[keep].sort_values(["review_priority", "family_id", "start"])
 for c in ["source_fires", "source_urls", "ground_consistent", "decision", "decision_reason",
-          "reviewer_A", "reviewer_B", "agreement", "resolved_note"]:
+          "reviewer_A", "reviewer_B", "agreement", "resolved_note", "reviewer_A_signed", "reviewer_B_signed"]:
     sheet[c] = ""
 sheet.to_csv(sys.argv[2], index=False)
 print(len(sheet), "candidates to review;", sheet.family_id.nunique(), "families")

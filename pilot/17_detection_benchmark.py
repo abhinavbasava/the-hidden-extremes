@@ -16,10 +16,12 @@ Disclosures (read them out if asked):
   - classification only: it says whether a day reaches 35.5, not a concentration,
     so it enters the recovery matrix and the ceiling table, never the primary
     contrast or any error metric.
-  - same-population comparison (our v12 check of ChatGPT's script): its logistic
-    trained on West smoke-supported rows while its regression trained on every
-    region and stratum. Both training populations are reported here for both
-    methods; the frozen benchmark uses West smoke-supported rows.
+  - training population decides the ranking (v13 wording, corrected after the ChatGPT
+    v12 audit): trained on West smoke-supported rows, the logistic beats the
+    regression trained on the same rows (balanced error 9.67% vs 10.21%); trained
+    on every comparator row, the regression wins (10.14% vs 10.32%). Both blocks
+    are reported. It recovers 21 of 119 hidden highs either way. (Claude's v12
+    text said the edge vanishes on matched rows; that was wrong.)
   - precision: on hidden (ceiling) days a flag is right far more often than the
     base rate, but most hidden-day flags are still false alarms; both numbers are
     printed.

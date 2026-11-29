@@ -10,12 +10,12 @@ weighting and a contextual regression)?
 
 | Folder | What is in it |
 |---|---|
-| `episodes/` | Screening of candidate smoke episodes (2021-2025), the human review sheet, the registry and stratified sampler, the proposed localized-extremes supplement |
+| `episodes/` | Screening of candidate smoke episodes (2021-2025), the human review sheet and independent review packet (`review_packet/`), the registry and stratified sampler, the proposed localized-extremes supplement |
 | `pilot/` | The 2020 engineering pilot and the confirmatory pipeline: one design config, inputs, prompts, generator, scorer, comparator, frozen plan, self-test and the end-to-end synthetic test. Start with `pilot/README.md` |
 | `research-audits/` | Independent audits (ChatGPT) with their scripts and outputs |
 | `research/` | Research register: every source, its use, and who verified it how |
-| `figures/` | Portfolio figures regenerated from repo files, with a ledger of every number drawn |
-| `portfolio/` | Portfolio drafts (data dictionary first) |
+| `figures/` | Portfolio figures regenerated from repo files, with a ledger of every number drawn; `radius_200km/` holds the same figures at 200 km for the radius decision |
+| `portfolio/` | Portfolio drafts: data dictionary, datasheet scaffold, coordinator email |
 | `semifinal/` | Semifinal practice plan and drill records |
 | `WEAKNESSES.md` | Red-team register: every known reason this entry could fall short |
 | `PROJECT_STATUS.md` | Current state, blockers and decisions. Read first |

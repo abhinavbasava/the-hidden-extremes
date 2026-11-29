@@ -1,4 +1,4 @@
-# Pilot, v12 (Nov 29, 2026)
+# Pilot, v13 (Nov 29, 2026)
 
 Engineering pilot on 50 site-days from **2020**, kept out of the 2021-2025
 confirmatory data. Pilot numbers never enter the final analysis, and nobody
@@ -31,7 +31,8 @@ python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2
        --comparator comparator_predictions.csv --hms-cache <HMS zips>  # plan + raw hashes, FROZEN
 python validate_v5.py .                                                 # preflight
 python 11_selftest.py                                                   # 31/31 must pass
-python -m pytest -q tests ../episodes/tests                             # 21 + 4 unit tests
+python -m pytest -q tests ../episodes/tests                             # 23 + 4 unit tests
+python tests/e2e/e2e_confirmatory.py   # from the repo root: 75/75 synthetic end-to-end checks (v13)
 python tests/e2e/e2e_confirmatory.py                                    # v12 release gate, about 7 minutes
 python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv \
        --provider anthropic --model <exact model id> --repeats 3        # 750 AI records, random order
@@ -47,7 +48,8 @@ re-downloads every source file and checks its SHA-256
 (`comparator_sources_manifest.csv` lists the 1,822 comparator training files).
 Keep API keys in environment variables (`ANTHROPIC_API_KEY` or
 `OPENAI_API_KEY`), never in a file, the ZIP or a chat. Cost: 750 short
-requests, roughly $1-2 on a current mid-tier model.
+requests, under $0.20 on Claude Haiku 5.5 (v13 estimate) and roughly $1-2 on a
+mid-tier model.
 
 ## Design: 2 x 2 factorial, a naive reference, two conventional methods
 
@@ -337,6 +339,11 @@ helped choose the variant (only the 50 target site-days were excluded).
    DEQ's exceptional-events demonstration (2023 Canadian smoke, Mecklenburg
    and Davidson monitors). The Southeast instrument disagreement (27%, on
    only 22 separate-monitor pairs) is another reason not to make it primary.
+   **v13 status (ChatGPT v12 audit, correct):** the v12-v13 registry builder
+   and sampler keep West rows only, so no Southeast analysis exists. The NC
+   2023 smoke is contextual motivation for the poster and the introduction.
+   Never call it validation of the method unless the team approves a separate
+   design, runs it and reports it as its own analysis.
 4. Which conditions go into the confirmatory run. ChatGPT and I agree: keep
    the five; add none.
 5. Retrain ctx_reg on 2018-2020 for the confirmatory study
@@ -391,6 +398,43 @@ helped choose the variant (only the 50 target site-days were excluded).
   neighbor below 35.5), so the pilot cannot test the ceiling key secondary.
   It tests plumbing (ChatGPT v10 audit).
 
+## v13: model settings, the frame result and the review gate
+
+**Model settings (verified on Anthropic's docs, Nov 29, 2026).** `claude-haiku-5-5`
+is a pinned snapshot (dateless IDs from the 4.6 generation on never move);
+retirement not before Oct 7, 2027; $0.10 input and $0.50 output per million
+tokens for prompts under 100K, so the whole primary run (11,055 requests of
+about 200 input tokens) costs about $2.50 even if every answer used 400
+tokens. It thinks adaptively by default (default effort medium) and thinking
+counts toward `max_tokens`; `thinking: disabled` is accepted at effort high or
+below. Claude 4.7 and later models accept only the default temperature, and
+API version 2026-10-21 rejects the parameter, so `--temperature omit` sends
+none. The generator sends `anthropic-version: 2023-06-01` (fixed in code,
+recorded in the manifest). Sonnet 5.5 and Opus 5.5 refuse `disabled`; use
+`--thinking between_tools` there. The generator keeps text blocks only.
+Postflight refuses a run where 1% or more answers stop at `max_tokens`.
+Haiku 4.5 (`claude-haiku-4-5-20251001`) still works and accepts temperature,
+but its "not sooner than Oct 15, 2026" retirement date has passed.
+**Before the freeze:** five real requests, one per arm, with the frozen
+settings; check text answers, stop reasons and the returned model ID.
+
+**The frame result (PROPOSED primary interpretation).** The verdict line now
+starts `FRAME RESULT`: the family-weighted arm_b minus IDW miss-rate
+difference across the reviewed families, with the conservative frame bound
+`sqrt(2 log 40 sum a_h^2 / n_h)` over sampled cells (Hoeffding 1963, Thm 4;
+derived by ChatGPT, checked by a unit test and the e2e). It holds whatever
+the miss pattern, including a sampled cell with no spread, but only for these
+families and the recorded answers. Q1 prints after it as a GENERALIZATION
+DIAGNOSTIC (assumption-dependent). The Taylor interval stays, labeled
+approximate, with a count of degenerate cells. The scorer also prints the
+share of primary site-days whose three arm_b answers straddle 35.5.
+
+**Radius figures.** `18_radius_validation.py --rows radius_rows_smoke_usg.csv`
+writes the 2018-2020 smoke-supported USG+ rows at each radius, and
+`figures/make_figures.py ... --dev-rows ... --radius 200 --out figures/radius_200km`
+draws both figures at 200 km (133 of 133 hidden extremes missed by IDW;
+106 of 283 hidden extremes in excluded groups, before review).
+
 ## v12: the confirmatory path, start to finish
 
 **One design configuration.** `design_config.json` holds the neighbor radius
@@ -407,9 +451,11 @@ inputs, prompts, comparator and detector, and rerun the end-to-end test.
 
 ```
 cd episodes
-python 05_review_sheet.py candidates.csv review_sheet.csv          # both partners fill it, separately
+python 05_review_sheet.py candidates.csv review_sheet.csv          # roster; each partner fills a review_packet/ file alone
+python 09_merge_reviews.py review_sheet.csv review_packet/primary_reviewer_A.csv \
+       review_packet/primary_reviewer_B.csv merged_review_sheet.csv   # v13; settle disagreements in writing
 python 06_build_registry.py site_days.csv.gz candidates.csv site_days_episode.csv.gz \
-       review_sheet.csv <HMS zips> reg/                            # refuses an invalid or incomplete review
+       merged_review_sheet.csv <HMS zips> reg/                     # refuses an invalid or incomplete review
 python 07_sample_confirmatory.py reg/ sample/ --cap 15 --seed <seed>   # PRIVATE_sample.csv + manifest
 cd ../pilot
 python 07_context.py ../episodes/sample/PRIVATE_sample.csv site_days.csv.gz isd-history.csv cache/ .
@@ -418,11 +464,13 @@ python 12_contextual_comparator.py site_days_2018_2020.csv.gz isd-history.csv ca
        --years 2018 2019 2020 --final-train-years 2018 2019 2020
 python 17_detection_benchmark.py comparator_training.csv pilot_inputs.csv .     # only if adopted
 python 13_freeze_plan.py <daily csvs> --comparator comparator_predictions.csv --reuse-collocated \
-       --mode confirmatory --provider anthropic --model <dated snapshot> --temperature 1.0 \
-       --max-tokens 200 --order-seed <seed> --sample-manifest ../episodes/sample/PRIVATE_manifest.json \
+       --mode confirmatory --provider anthropic --model claude-haiku-5-5 --temperature omit \
+       --effort low --thinking disabled --max-tokens 400 --order-seed <seed> \
+       --sample-manifest ../episodes/sample/PRIVATE_manifest.json \
        [--detector detector_predictions.csv]    # prints the values PROTOCOL_APPROVAL.md must contain
 python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv --provider anthropic \
-       --model <same snapshot> --repeats 3 --temperature 1.0 --max_tokens 200 --order-seed <seed>
+       --model claude-haiku-5-5 --repeats 3 --temperature omit --effort low --thinking disabled \
+       --max_tokens 400 --order-seed <seed>      # settings shown are the v13 PROPOSAL, after the smoke test
 python validate_v5.py . --run generations.csv --n-targets <n> --years 2021 2022 2023 2024 2025
 python 10_score.py scoring_key.csv generations.csv prompts.jsonl scores.csv \
        --comparator comparator_predictions.csv [--detector detector_predictions.csv]
@@ -451,7 +499,8 @@ false-alarm rates; weighted coverage and slope; a count of answers above
 1,000 ug/m3 (kept as given); a 150 km common-target sensitivity when the
 frozen radius is wider; the optional detector rows (flags only); and two new
 intervals beside the t interval for the primary estimate:
-- **Hoeffding** (assumption-free for bounded, independent family differences;
+- **Hoeffding** (distribution-free for bounded family differences, but it assumes the
+  families are independent draws from the population the claim is about;
   conservative: about ±58 points with 22 families).
 - **Finite-frame design interval** (this set of families only; counts the
   sampling of days within strata, with the finite population correction;

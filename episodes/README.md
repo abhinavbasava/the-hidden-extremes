@@ -1,4 +1,4 @@
-# Smoke episode screening and confirmatory registry, v12 (Nov 29, 2026)
+# Smoke episode screening and confirmatory registry, v13 (Nov 29, 2026)
 
 Screening only. These are algorithmic candidates, not confirmed independent
 smoke events, and no AI data has been generated.
@@ -18,6 +18,10 @@ smoke events, and no AI data has been generated.
 5. `python 04_families.py episodes.csv candidate_smoke_episodes_v2.csv family_sensitivity.csv`
    Expected: 27 families under the primary 800 km / 3 day rule.
 6. `python 05_review_sheet.py candidate_smoke_episodes_v2.csv review_sheet.csv`
+   v13: each partner fills their own copy in `review_packet/` alone, then
+   `python 09_merge_reviews.py review_sheet.csv review_packet/primary_reviewer_A.csv review_packet/primary_reviewer_B.csv merged_review_sheet.csv`
+   writes the sheet step 7 reads and a list of disagreements to settle in
+   writing (see `review_packet/README.md`).
 
 7. `python 06_build_registry.py site_days.csv.gz candidate_smoke_episodes_v2.csv site_days_episode.csv.gz review_sheet.csv hms_cache/ registry/ [--automated] [--max-km 150]`
    (v11, PROPOSED) Every West site-day inside a kept episode's footprint
@@ -45,6 +49,26 @@ non-ceiling, 1,087 low ceiling. Ledger: of 76 target-eligible high days in
 dropped 1-2 site groups, 58 (76%) are hidden extremes; of 1,419 in kept
 episodes, 141 (10%). These numbers size the decision and the budget; they
 are not the confirmatory sample.
+
+## v13 (after the ChatGPT v12 audit)
+
+- **Review gate.** `06_build_registry.py` refuses a kept or merged episode
+  unless `ground_consistent = yes` (both reviewers) and every source is an
+  http(s) link, and needs `reviewer_A_signed` and `reviewer_B_signed`
+  ("YYYY-MM-DD INITIALS", a real date, different initials). A link check
+  cannot prove a source is true; both partners still read every source.
+- **Independent reviews.** `09_merge_reviews.py` (new) merges the two files,
+  blanks the decision where the partners disagree, sets `ground_consistent`
+  to yes only when both say yes, and refuses a bad row, an impossible date or
+  shared initials.
+- **Populations never overlap.** A reviewed supplement needs
+  `--exclude-registry <primary registry folder>`; site-dates already in the
+  primary are dropped, counted in `registry_exclusions.csv` and hash-bound in
+  the manifest. The automated overlap is zero at both radii.
+- **The sampler refuses before writing** (mixed populations, unreviewed
+  registry).
+- **Southeast rows.** Four of the 56 review rows (E007, E011, E021, E037) are
+  Southeast; the builder keeps West only, so they never enter the registry.
 
 ## v12 (after the ChatGPT v11 audit)
 

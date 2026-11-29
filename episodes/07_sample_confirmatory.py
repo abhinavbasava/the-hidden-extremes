@@ -92,6 +92,10 @@ def main():
     if auto and not a.sizing_only:
         sys.exit("REFUSED: the registry is AUTOMATED_PRE_ADJUDICATION. Finish the human review and rebuild it, "
                  "or pass --sizing-only for a labeled budget estimate.")
+    # v13 (ChatGPT v12 audit): every refusal before any file is written
+    pops = sorted(reg.population.unique()) if "population" in reg else ["primary"]
+    if len(pops) != 1:
+        sys.exit(f"REFUSED: the registry mixes populations {pops}; sample each separately")
     s, cells = sample(reg, a.cap, a.seed, a.ceiling_high_cap)
     os.makedirs(a.out_dir, exist_ok=True)
     tag = "SIZING_" if a.sizing_only else "PRIVATE_"
@@ -101,9 +105,6 @@ def main():
     cells.to_csv(cp, index=False)
     n_req = len(s) * a.arms * a.repeats
     by = s.groupby(["high", "ceiling"]).agg(rows=("site", "size"), families=("family_id", "nunique"))
-    pops = sorted(reg.population.unique()) if "population" in reg else ["primary"]
-    if len(pops) != 1:
-        sys.exit(f"REFUSED: the registry mixes populations {pops}; sample each separately")
     man = {"label": "SIZING ONLY, pre-adjudication" if a.sizing_only else "confirmatory sample",
            "population": pops[0],
            "registry_sha256": hashlib.sha256(open(rp, "rb").read()).hexdigest(), "seed": a.seed, "cap": a.cap,

@@ -8,9 +8,12 @@ the freeze step records its SHA-256, and the generator and scorer refuse a
 config that changed after the freeze.
 
 parse_approval() reads the table in PROTOCOL_APPROVAL.md. check_approval()
-fails closed: the status must be "approved", every row needs a frozen value and
-a dated entry (YYYY-MM-DD) from BOTH partners, and rows that name a file hash or
-a setting must match the files and settings actually being frozen.
+fails closed: the status must be "approved"; every row in REQUIRED_ROWS must
+appear exactly once (v13); every row needs a frozen value and, from BOTH
+partners, a real calendar date (not in the future) followed by initials, with
+different initials (v13); and rows that name a file hash or a setting must match
+the files and settings actually being frozen. A date and initials record
+agreement inside the team's workflow; they are not authentication.
 """
 import hashlib
 import json
@@ -20,7 +23,29 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "design_config.json")
 DATE = re.compile(r"\b20\d\d-[01]\d-[0-3]\d\b")
+SIGNED = re.compile(r"\b(20\d\d-\d\d-\d\d)\s*,?\s*([A-Za-z]{2,4})\b")
 HEX64 = re.compile(r"\b[0-9a-f]{64}\b")
+# v13 (ChatGPT v12 audit): the approval table must hold every one of these rows, once each
+REQUIRED_ROWS = ["Design configuration", "Primary interpretation", "Primary population", "Analysis unit and weighting",
+                 "Primary contrast and metric", "Q1 rule", "Q2", "Key secondary", "Guard", "Episode list",
+                 "Localized-extremes supplement", "Sampling design", "Generation", "Budget", "Prompts",
+                 "Comparator predictions", "Missing-output policy", "Secondary detection benchmark",
+                 "Neighbor radius decision"]
+
+
+def signed(cell, today=None):
+    """v13: a real calendar date, not in the future, followed by initials. Returns (ok, initials or reason)."""
+    import datetime as _dt
+    m = SIGNED.search(cell or "")
+    if not m:
+        return False, "needs 'YYYY-MM-DD INITIALS'"
+    try:
+        d = _dt.date.fromisoformat(m.group(1))
+    except ValueError:
+        return False, f"{m.group(1)} is not a real calendar date"
+    if d > (today or _dt.date.today()):
+        return False, f"{m.group(1)} is in the future"
+    return True, m.group(2).upper()
 
 
 def sha(path):
@@ -69,9 +94,19 @@ def check_approval(path, expect=None):
     for r in rows:
         if not r["frozen"]:
             probs.append(f"row '{r['item'][:50]}' has no frozen value")
+        inits = {}
         for who in ("abhinav", "pratyush"):
-            if not DATE.search(r[who]):
-                probs.append(f"row '{r['item'][:50]}' lacks a dated entry (YYYY-MM-DD) from {who.title()}")
+            ok, val = signed(r[who])
+            if not ok:
+                probs.append(f"row '{r['item'][:50]}': {who.title()} entry {val}")
+            else:
+                inits[who] = val
+        if len(inits) == 2 and inits["abhinav"] == inits["pratyush"]:
+            probs.append(f"row '{r['item'][:50]}': both entries carry the same initials")
+    for prefix in REQUIRED_ROWS:  # v13: the complete roster, once each
+        n = sum(r["item"].startswith(prefix) for r in rows)
+        if n != 1:
+            probs.append(f"approval table has {n} rows starting '{prefix}' (needs exactly 1)")
     for prefix, needle in (expect or {}).items():
         hit = [r for r in rows if r["item"].startswith(prefix)]
         if not hit:

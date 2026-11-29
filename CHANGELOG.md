@@ -3,6 +3,25 @@
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
+- **v13 (Nov 29, 2026), after the ChatGPT v12 audit.** Review gate: kept or
+  merged episodes need `ground_consistent = yes` from both partners and
+  http(s) sources; signed reviewer columns; new `episodes/09_merge_reviews.py`
+  merges two independent review files (ChatGPT's packet in
+  `episodes/review_packet/`). Approval gate: all 19 rows exactly once, real
+  non-future dates, two different sets of initials. The sampler refuses
+  before writing; a reviewed supplement must exclude the primary's
+  site-days (`--exclude-registry`). Scorer: FRAME RESULT first, with
+  ChatGPT's conservative frame bound, degenerate-cell count and the arm_b
+  repeat-straddle share; Q1 relabeled a generalization diagnostic; the
+  finite frame PROPOSED as the primary interpretation. Generator and freeze:
+  `--temperature omit`, `--effort`, `--thinking` (including
+  `between_tools`), API version recorded, pinned-model check that accepts
+  dateless IDs from the 4.6 generation on; fake provider checks the request
+  body and sends a thinking block the generator must ignore; postflight
+  refuses 1% or more `max_tokens` stops. 200 km figure set via
+  `18_radius_validation.py --rows`. Datasheet and coordinator email drafts.
+  Corrected Claude's v12 detector wording and "assumption-free" Hoeffding
+  label. Self-test 31/31, end-to-end 75/75 with 25 refusals, 27 unit tests.
 - **v12 (Nov 29, 2026), after the ChatGPT v11 audit.** The confirmatory
   path runs end to end on synthetic data (`pilot/tests/e2e/`), with negative
   cases for every gate. Fixed ChatGPT's four P0 defects: confirmatory mode

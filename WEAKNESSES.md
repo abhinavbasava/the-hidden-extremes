@@ -1,4 +1,4 @@
-# Weakness register (red team, v12, Nov 29, 2026)
+# Weakness register (red team, v13, Nov 29, 2026)
 
 Every reason this entry could fail to place first, as a demanding national
 judge or a statistician would find it. Owner: A = Abhinav, P = Pratyush,
@@ -22,14 +22,14 @@ with evidence. Add to this list; do not delete from it.
 | # | Weakness | Evidence | Fix | Owner |
 |---|---|---|---|---|
 | 8 | Hidden extremes are disproportionately excluded by regional screening: 76% of target-eligible high days in dropped 1-2 site groups are hidden extremes, against 10% in kept episodes | `figures/fig1b_screen_removes.png` | v12 built the supplement path (`episodes/08_supplement_candidates.py`, population label through every stage, scorer descriptive-only): 83 strong-plume small groups in 59 families; after footprint and neighbor rules 34 families with a high day at 150 km, 47 at 200 km; about 4,600-6,200 more requests. Decide: adjudicate it (single-site review is harder) or state the scope plainly | Both |
-| 9 | The Q1 t rule assumes rare extreme families do not dominate. v12 stress test (real sampled weights and IDW outcomes, 22 families): false claims 3-14% for skewed mean-zero mixtures, 31% when a large AI benefit sits only in the families IDW never catches (all of those false claims say AI misses MORE); false claims that AI misses FEWER days at most 5.8%. (v11 cited Bahadur and Savage too broadly: our differences are bounded, so assumption-free intervals exist; the scorer now prints Hoeffding's, about ±58 points) | `pilot/rare_effect_stress.csv` | Report the per-family dot plot, leave-one-out range, tipping point, Hoeffding and finite-frame intervals with every claim; say which direction a false claim would take | Both must be able to explain it |
+| 9 | The Q1 t rule assumes rare extreme families do not dominate. v12 stress test (real sampled weights and IDW outcomes, 22 families): false claims 3-14% for skewed mean-zero mixtures, 31% when a large AI benefit sits only in the families IDW never catches (all of those false claims say AI misses MORE); false claims that AI misses FEWER days at most 5.8%. (v11 cited Bahadur and Savage too broadly: our differences are bounded, so distribution-free intervals exist; the scorer prints Hoeffding's, about ±58 points, which still assumes independent families). v13 PROPOSED: Q1 becomes a generalization diagnostic and the finite frame the primary interpretation | `pilot/rare_effect_stress.csv` | Report the per-family dot plot, leave-one-out range, tipping point, Hoeffding and finite-frame intervals with every claim; say which direction a false claim would take | Both must be able to explain it |
 | 10 | Q2 (equivalence) cannot carry a claim: v12 false equivalence 0.2-5.3% across structures at the bound, about 3% power at 5 points with no difference | Same | Q2 is a descriptive sensitivity only (v11) | Done |
 | 11 | One family (F01) holds 46% of high site-days; family weighting changes the question | Episode files | Explain in one sentence why each smoke event counts once; show F01 separately | Both |
 | 12 | HMS plume overhead is not proof of surface smoke (Liu et al. 2024) | Literature | Adjudicate with ground evidence: monitor trajectories, agency smoke advisories, fire perimeters | P |
 | 13 | EPA values are public; a model may recall them. The masked arms help but cannot prove or rule out memorization | Design | Call it the "historical-identifier effect", never "memorization" | Both |
 | 14 | Comparators are not the strongest conventional methods (no kriging, random forest, HRRR-Smoke) | Design | Name them as stronger alternatives; limit claims to the methods tested | Both |
 | 15 | "Truth" is itself uncertain near 35.5: two federal monitors at one site disagree on 8-22% of smoky USG+ days | `pilot/collocated_disagreement.csv` | Report it as context; it blurs both methods' scores near the line | Both |
-| 16 | The confirmatory model is not chosen; one model makes this a case study of that model | Plan `generation.status` | Pick an exact dated snapshot; state "one model" in the title or limits | Both |
+| 16 | The confirmatory model is not chosen; one model makes this a case study of that model | Plan `generation.status` | v13 recommendation: `claude-haiku-5-5` (a pinned snapshot; retirement not before Oct 7, 2027; about $2.50 for the whole primary run even if every answer used 400 tokens). Smoke-test it, then state "one model" in the title or limits | Both |
 | 17 | The low-day footprint rule (150 km of a same-day episode high, Medium/Heavy plume) is new and untested by anyone else | `episodes/06_build_registry.py` | Approve or change it in `PROTOCOL_APPROVAL.md`; spot-check 20 low days by hand | P |
 | 18 | Ceiling stratum is thin: 141-177 high days in 13-14 families | Sizing files | Key secondary stays descriptive with denominators | Done |
 | 19 | The full 26-plus-check self-test has been run only by an AI session | Logs | One partner runs it on a clean machine from `requirements.txt` | P |
@@ -42,7 +42,7 @@ with evidence. Add to this list; do not delete from it.
 |---|---|---|
 | 22 | Missing AI answers count as misses on high days | Report available-only and the false-alarm bounds (v11) |
 | 23 | The pilot contains one West ceiling high, so it cannot test the key secondary | Say so; it tests plumbing only |
-| 24 | Temperature 1.0 is a choice, not a default; it changes repeat spread | Record why in the approval table |
+| 24 | Temperature 1.0 is a choice, not a default; it changes repeat spread | v13: on Claude 4.7+ models (Haiku 5.5 included) 1.0 is the only accepted value, so the parameter is omitted; record that, and report the repeat straddle share the scorer now prints |
 | 25 | Binary USG+ calls discard information | Keep MAE, compression slope and the measured-vs-estimated figure |
 | 26 | About 10,000-11,000 requests at a cap of 15 per cell | Price it per model before approval; trim caps if needed |
 | 27 | Complexity creep: eleven versions, no results | Freeze by Dec 15 or narrow scope; no new arms or comparators |
@@ -64,11 +64,28 @@ with evidence. Add to this list; do not delete from it.
 | 38 | Three high-day families have no low days; two have one high day (200 km) | Open: reported (unit counts, common-family rates); a judge may still ask why a one-day family counts as much as F01 |
 | 39 | The tipping point covers the t interval only; sign-flip wording said "exact" for Monte Carlo runs | Closed v12: labeled |
 | 40 | The parser accepted "35" and true | Closed v12: JSON numbers only (generator, scorer, validator) |
-| 41 | The chosen model's support for temperature 1.0 and 200 tokens is untested | Open: one real engineering request per arm before the freeze |
-| 42 | A conventional classifier recovers 21 of 119 historical hidden extremes, so "IDW misses 120 of 120" does not speak for every conventional method | Open, team decision: `pilot/17_detection_benchmark.py` proposes it as a secondary, flags-only benchmark. Disclose its post hoc origin, its training-population sensitivity and its 15% hidden-day precision |
+| 41 | The chosen model's support for temperature 1.0 and 200 tokens is untested | Partly closed v13: the generator can omit temperature and send effort and thinking settings; the fake provider checks the request body and adds a thinking block the generator must ignore; postflight refuses 1% or more `max_tokens` stops. Still open: one real request per arm |
+| 42 | A conventional classifier recovers 21 of 119 historical hidden extremes, so "IDW misses 120 of 120" does not speak for every conventional method | Open, team decision: `pilot/17_detection_benchmark.py` proposes it as a secondary, flags-only benchmark. Disclose its post hoc origin, its training-population sensitivity (trained on West smoke rows it beats the regression, 9.67% vs 10.21% balanced error; trained on all rows it loses, 10.32% vs 10.14%; v12 text claiming the edge vanishes on matched rows was wrong) and its 15% hidden-day precision |
 | 43 | Q1 is a family-level (generalizing) claim; the finite frame is a different, narrower question | Partly closed: the scorer prints a finite-frame design interval beside the t interval. Explain the difference in one sentence |
 | 44 | A refused confirmatory freeze used to overwrite `analysis_plan.json` before refusing (Claude, v12) | Closed v12: every refusal comes first; end-to-end check |
 | 45 | The scorer accepted a confirmatory manifest with hashes missing (Claude, v12) | Closed v12: fails closed on 15 required hashes |
 | 46 | AI answers far above any plausible reading had no stated policy | Closed v12: kept as given, counted above 1,000 ug/m3 |
 | 47 | Twelve versions and still no AI output; v12 added a benchmark, a supplement path, two intervals and a radius study | Open: these exist to make one decision meeting possible. Freeze by Dec 15; no new arms, comparators or populations after that |
 | 48 | The supplement doubles the review burden: single-site extremes can come from dust, construction, residential burning, an industrial upset or a monitor fault | Open: review rules in `episodes/08_supplement_candidates.py`; P leads |
+
+## Added in v13 (ChatGPT v12 audit, each verified; plus Claude's own findings)
+
+| # | Weakness | Status and evidence |
+|---|---|---|
+| 49 | The review gate kept an episode with `ground_consistent = no` and a non-link source | Closed v13: keep or merge needs `yes` and http(s) links; `09_merge_reviews.py` merges two independent files; e2e negatives. A link check cannot prove a source is true |
+| 50 | The approval gate accepted a partial table, 2026-02-31 and no initials | Closed v13: 19 required rows, each once; real, non-future dates; two different sets of initials. Still a workflow check, not authentication |
+| 51 | The sampler wrote files before refusing a mixed-population registry | Closed v13: refuses first; e2e checks no folder appears |
+| 52 | A site-day could sit in both the primary and the supplement | Closed v13: `--exclude-registry`; the current overlap is zero (automated) |
+| 53 | The finite-frame Taylor interval collapses to zero width when a sampled cell shows no spread | Closed v13: degenerate cells counted; conservative frame bound printed (±9.3 points at 200 km, cap 15; ±10.4 at 150 km), conditional on these families and the recorded answers |
+| 54 | "Assumption-free" was the wrong word for the family Hoeffding interval | Closed v13: "distribution-free, assumes independent families" |
+| 55 | Q1's 5% error rate does not hold under plausible skew (up to 31% false claims) | Open, team decision: v13 PROPOSES the finite frame as the primary interpretation and Q1 as a diagnostic (`PROTOCOL_APPROVAL.md`) |
+| 56 | The generator would send `temperature` to models that refuse it, and 200 output tokens can be eaten by thinking | Closed in code v13 (`--temperature omit`, `--effort`, `--thinking`, API version recorded); open until the real smoke test |
+| 57 | Haiku 4.5's "not sooner than" retirement date (Oct 15, 2026) has passed; it can be deprecated with 60 days' notice | Open: prefer Haiku 5.5, or finish the run well inside any notice period |
+| 58 | Three of ChatGPT's seven review leads and four review rows are Southeast, outside the West primary | Documented in `episodes/review_packet/README.md`: a scope exclusion, not a smoke finding |
+| 59 | The 200 km rebuild was not finished in Claude's sandbox: targets added at 200 km may need NOAA weather files it cannot download, and a run with missing weather would not match a networked rebuild | Open: figures, frame bound and radius check at 200 km are ready; after the decision, rebuild comparator, inputs and prompts on a networked machine in a new folder, then check hashes with `00_download_sources.py` |
+| 60 | No real person has run the e2e test or the self-test | Open: one partner runs both from `requirements.txt` and commits the logs |

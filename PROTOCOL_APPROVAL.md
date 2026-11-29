@@ -8,6 +8,12 @@ confirmatory mode the freeze step, the generator and the scorer all refuse
 unless the status is "approved" and this file still has the frozen hash, so
 edit it only before the confirmatory freeze (v11).
 
+v13: the table must hold every required row exactly once (`protocol_lib.REQUIRED_ROWS`), each
+dated with a real calendar date and followed by that partner's initials (for example
+`2026-12-14 AB`), with different initials for the two partners and no date in the future.
+A date and initials show agreement inside this team's workflow; they are not a signature or
+authentication.
+
 v12: the status line alone no longer passes. `pilot/protocol_lib.py`
 (`check_approval`) reads every row of the table below and refuses the
 confirmatory freeze unless each row has a frozen value and a dated entry
@@ -22,16 +28,18 @@ snapshot, the registry SHA-256 and the sampling seed. Paste the values that
 | Item | Frozen value (fill in) | Abhinav (date, initials) | Pratyush (date, initials) |
 |---|---|---|---|
 | Design configuration (file SHA-256 of pilot/design_config.json: neighbor radius, footprint, thresholds, years) | | | |
+| Primary interpretation (PROPOSED v13: the reviewed historical frame of families is the primary claim, with the conservative frame bound; the Q1 t and sign-flip rule is a generalization diagnostic) | | | |
 | Primary population (region, months, adjudicated eligibility; "eligible, adjudicated regional wildfire-smoke events", not all isolated extremes) | | | |
 | Analysis unit and weighting (family, equal weight; design-weighted within family if strata are oversampled) | | | |
 | Primary contrast and metric (arm_b minus IDW, smoke-supported USG+ miss rate) | | | |
-| Q1 rule (unit t interval and sign-flip test: exact enumeration up to 20 nonzero units, 200,000 Monte Carlo draws above), its stated assumption, and the tipping-point report | | | |
+| Q1 rule, now a generalization diagnostic (unit t interval and sign-flip test: exact enumeration up to 20 nonzero units, 200,000 Monte Carlo draws above), its stated assumption, and the tipping-point report | | | |
 | Q2 (5 and 9 points): descriptive sensitivity only, no claim | | | |
 | Key secondary: ceiling recovery with false alarms, unit counts and missing answers (descriptive) | | | |
 | Guard (20 units, 5 nonzero-net units, no zero spread) | | | |
 | Episode list, low-day footprint rule and family registry (file names and SHA-256) | | | |
+| Localized-extremes supplement: adopt (separate review, excludes primary site-days) or defer, decided before any AI output | | | |
 | Sampling design: strata, caps, seed, inclusion probabilities | | | |
-| Generation: provider, exact dated model snapshot, temperature, max tokens, repeats, order seed | | | |
+| Generation: provider, exact pinned model ID, temperature (or "omit" where the model requires it), effort, thinking mode, max tokens, repeats, order seed | | | |
 | Budget (number of requests, estimated cost) | | | |
 | Prompts (file SHA-256) | | | |
 | Comparator predictions (file SHA-256) | | | |

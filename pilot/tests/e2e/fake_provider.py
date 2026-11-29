@@ -13,6 +13,9 @@ The fake answer reads only the prompt, as a real model would:
     the v12 strict parser must reject all three
   - FAKE_FAIL_PATTERN (env, a regex): matching prompts always get prose, to force an
     unavailable target x condition
+  - v13: every reply starts with a thinking block containing {"pm25_ug_m3": 999},
+    which the generator must ignore; FAKE_EXPECT (JSON) lists the request settings
+    the frozen plan requires, and any mismatch is written to FAKE_LOG
 
 Usage: python fake_provider.py <ok|wrong_model> <path to 09_generate.py> [09 arguments ...]
 """
@@ -43,7 +46,19 @@ def fake_urlopen(req, timeout=None):
         raise RuntimeError(f"unexpected URL {req.full_url}")
     n[0] += 1
     k = n[0]
-    prompt = json.loads(req.data)["messages"][0]["content"]
+    body = json.loads(req.data)
+    if req.get_header("Anthropic-version") != "2023-06-01" and os.environ.get("FAKE_LOG"):
+        open(os.environ["FAKE_LOG"], "a").write(f"anthropic-version {req.get_header('Anthropic-version')!r}\n")
+    prompt = body["messages"][0]["content"]
+    expect = json.loads(os.environ.get("FAKE_EXPECT", "{}"))  # v13: check the request carries the frozen settings
+    bad = []
+    if expect.get("no_temperature") and "temperature" in body:
+        bad.append("temperature sent although the plan omits it")
+    for key in ("output_config", "thinking", "max_tokens"):
+        if key in expect and body.get(key) != expect[key]:
+            bad.append(f"{key}={body.get(key)!r}, expected {expect[key]!r}")
+    if bad and os.environ.get("FAKE_LOG"):
+        open(os.environ["FAKE_LOG"], "a").write("; ".join(bad) + "\n")
     vals = [(float(d), float(v)) for d, v in NB.findall(prompt)]
     if vals:
         x = sum(v / d ** 2 for d, v in vals) / sum(1 / d ** 2 for d, v in vals)
@@ -63,7 +78,9 @@ def fake_urlopen(req, timeout=None):
         text = json.dumps({"pm25_ug_m3": round(x, 1)})
     model = MODEL if MODE == "ok" else MODEL + "-substituted"
     return Reply(json.dumps({"id": f"fixture_{k}", "model": model, "stop_reason": "end_turn",
-                             "content": [{"type": "text", "text": text}],
+                             # v13: a thinking block holding a number first; the generator must ignore it
+                             "content": [{"type": "thinking", "thinking": 'maybe {"pm25_ug_m3": 999}'},
+                                         {"type": "text", "text": text}],
                              "usage": {"input_tokens": 1, "output_tokens": 1}}).encode())
 
 

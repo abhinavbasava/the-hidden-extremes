@@ -104,8 +104,11 @@ def finite_frame_interval(d, mask, y, unit, stratum, N_col="N_cell", n_col="n_ce
     correction (1 - n/N); census cells add nothing. Taylor linearization: z = 1[mask] (y - R_u) / N_u,
     Var(R_u) = sum over cells of N^2 (1 - n/N) s_z^2 / n, and Var(mean) = sum Var(R_u) / U^2.
     Conditional on these families and on the AI's answers: it describes this frame, not future fires,
-    and leaves out repeat-to-repeat AI variation. Normal reference. Returns (low, high, n_cells_with_one_row);
-    a sampled cell (n < N) with a single row has no variance estimate and is counted, not imputed."""
+    and leaves out repeat-to-repeat AI variation. Normal reference, so approximate. Returns (low, high,
+    n_cells_with_one_row, n_degenerate_cells); a sampled cell (n < N) with a single row has no variance
+    estimate and is counted, not imputed. v13 (ChatGPT v12 audit): a sampled cell whose sample shows no
+    spread gives zero estimated variance, which is NOT zero uncertainty (all 15 sampled days can agree while
+    the unsampled ones do not); such cells are counted, and frame_hoeffding_halfwidth() is the bound to use."""
     from scipy import stats
     m = mask.astype(bool)
     w = d[weight_col].astype(float)
@@ -121,7 +124,7 @@ def finite_frame_interval(d, mask, y, unit, stratum, N_col="N_cell", n_col="n_ce
     z = pd.Series(0.0, index=d.index)
     z[rows] = (m[rows] * (yy[rows] - u[rows].map(R))) / u[rows].map(den)
     var_u = pd.Series(0.0, index=keep)
-    single = 0
+    single = degenerate = 0
     for (uu, _), g in d[rows].groupby([u[rows], d.loc[rows, stratum].astype(str)]):
         N, n = float(g[N_col].iloc[0]), float(g[n_col].iloc[0])
         if n >= N:
@@ -129,17 +132,50 @@ def finite_frame_interval(d, mask, y, unit, stratum, N_col="N_cell", n_col="n_ce
         if len(g) < 2:
             single += 1
             continue
-        var_u[uu] += N ** 2 * (1 - n / N) * z[g.index].var(ddof=1) / n
+        v = z[g.index].var(ddof=1)
+        degenerate += int(v <= 1e-15 and m[g.index].any())  # v13: a sampled cell whose sample shows no spread
+        var_u[uu] += N ** 2 * (1 - n / N) * v / n
     se = np.sqrt(var_u.sum()) / len(keep)
     q = stats.norm.ppf(0.5 + level / 2)
-    return (float(R.mean() - q * se), float(R.mean() + q * se), single)
+    return (float(R.mean() - q * se), float(R.mean() + q * se), single, degenerate)
+
+
+def frame_hoeffding_halfwidth(d, mask, unit, stratum, N_col="N_cell", n_col="n_cell", level=0.95, lower=-1.0,
+                              upper=1.0):
+    """v13 (derived independently by ChatGPT in its v12 audit and checked here): a conservative bound for the
+    finite-frame estimate, sum over cells of a_h * (cell sample mean), with a_h = (N_h / N_unit) / U for the
+    U units. Cells are sampled independently without replacement (SRSWOR) from values in [lower, upper];
+    Hoeffding (1963, Theorem 4) covers SRSWOR, so
+        half-width = (upper - lower) * sqrt(log(2 / alpha) / 2 * sum(a_h^2 / n_h)) over non-census cells,
+    which for [-1, 1] is sqrt(2 log(40) sum a_h^2 / n_h). Census cells add nothing. It holds whatever the
+    values are, including a sample that shows no spread (where the Taylor interval collapses to zero), but
+    it is CONDITIONAL: on these units, on the AI's recorded answers (no repeat-to-repeat variation) and on
+    independent sampling within cells; it says nothing about future fires.
+    Returns (half_width, exact) where exact is False if the mask cuts through a cell (a domain estimate; the
+    bound is then an approximation)."""
+    m = mask.astype(bool)
+    rows = d[m]
+    if rows.empty:
+        return (np.nan, False)
+    cells = rows.groupby([rows[unit].astype(str), rows[stratum].astype(str)]).agg(N=(N_col, "first"), n=(n_col, "first"),
+                                                                                 k=(N_col, "size"))
+    U = cells.index.get_level_values(0).nunique()
+    Nu = cells.groupby(level=0).N.transform("sum")
+    a = cells.N / Nu / U
+    samp = cells.n < cells.N
+    s = float(((a[samp] ** 2) / cells.n[samp]).sum())
+    hw = (upper - lower) * np.sqrt(np.log(2 / (1 - level)) / 2 * s)
+    full = d.groupby([d[unit].astype(str), d[stratum].astype(str)]).size()
+    exact = bool((cells.k == full.reindex(cells.index)).all() and (cells.k == cells.n).all())
+    return (float(hw), exact)
 
 
 def hoeffding_interval(x, level=0.95, lower=-1.0, upper=1.0):
-    """Assumption-free reference interval for the mean of independent units bounded in
+    """Distribution-free reference interval for the mean of independent units bounded in
     [lower, upper] (Hoeffding 1963): mean +/- (upper - lower) * sqrt(log(2 / alpha) / (2n)).
-    v12: valid for EVERY distribution of bounded unit differences, needing only independent
-    units. It is conservative (a sufficient width, not a necessary one; betting intervals,
+    v12: valid for every distribution of bounded unit differences. v13 wording (ChatGPT v12
+    audit): it still ASSUMES independent units drawn from the population the claim is about, so
+    it is distribution-free, not assumption-free. It is conservative (a sufficient width, not a necessary one; betting intervals,
     Waudby-Smith and Ramdas 2024, are narrower), and reported beside the t interval so the
     price of the t interval's assumption is visible. Clipped to the possible range."""
     x = np.asarray(x, dtype=float)
@@ -154,9 +190,9 @@ def tipping_point(x, level=0.95, worst=None, max_k=200):
     """How many unseen units with value `worst` would make the t interval include 0?
     v11 sensitivity for Q1. The t interval assumes the family differences are not
     dominated by rare extremes the sample can miss; this reports how fragile a claim is
-    to such units. (v12 correction: Bahadur and Savage 1956 rule out assumption-free
+    to such units. (v12 correction: Bahadur and Savage 1956 rule out distribution-free
     intervals only for unbounded variables; these differences are bounded, so
-    hoeffding_interval() gives an assumption-free, conservative reference.) worst defaults to the most extreme possible value of a
+    hoeffding_interval() gives a distribution-free, conservative reference that still assumes independent units.) worst defaults to the most extreme possible value of a
     miss-rate difference against the sign of the estimate (-1 or +1). Returns 0 if
     the interval already includes 0, None if more than max_k would be needed."""
     x = np.asarray(x, dtype=float)

@@ -26,7 +26,9 @@ Frozen-plan binding (v11, after the ChatGPT v10 audit). With --plan (default
 analysis_plan.json beside this script) the generator checks, BEFORE any request:
   - prompts and inputs match the frozen evaluation manifest
   - every generation setting the plan fixes (provider, model, temperature,
-    max_tokens, repeats, order_seed) matches this command
+    max_tokens, repeats, order_seed, and in v13 effort and thinking) matches this command
+  - v13: only text blocks count as the answer; thinking blocks are ignored, and
+    stop_reason is kept so the validator can refuse runs cut off by max_tokens
   - confirmatory mode only: the plan fixes every setting, this script's SHA-256
     matches the plan, PROTOCOL_APPROVAL.md says "approved" and still has the
     hash the plan froze, the provider is not mock, and every response's
@@ -57,8 +59,19 @@ ap.add_argument("out")
 ap.add_argument("--provider", required=True, choices=["anthropic", "openai", "mock"])
 ap.add_argument("--model", required=True)
 ap.add_argument("--repeats", type=int, default=3)
-ap.add_argument("--temperature", type=float, default=1.0)
+def temp_arg(s):
+    return "omit" if str(s).lower() == "omit" else float(s)
+
+
+# v13: current Claude models (4.6 generation and later, e.g. claude-haiku-5-5) take no temperature and think
+# adaptively by default; thinking counts toward max_tokens. "omit" leaves temperature out of the request.
+ap.add_argument("--temperature", type=temp_arg, default=1.0, help='a number, or "omit" when the model requires it')
 ap.add_argument("--max_tokens", type=int, default=200)
+ap.add_argument("--effort", default="default", choices=["default", "low", "medium", "high", "xhigh", "max"],
+                help="Anthropic output_config.effort; default = the model's own default (not sent)")
+ap.add_argument("--thinking", default="default", choices=["default", "disabled", "adaptive", "between_tools"],
+                help="Anthropic thinking mode; default = not sent. Haiku 5.5 accepts disabled at effort high or "
+                     "below; Sonnet 5.5 and Opus 5.5 reject disabled and take between_tools instead (v13)")
 ap.add_argument("--order-seed", type=int, default=2026)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap.add_argument("--plan", default=os.path.join(HERE, "analysis_plan.json"))
@@ -84,7 +97,8 @@ if CONFIRM or os.path.exists(a.eval_manifest):
         refuse.append("analysis plan changed since the evaluation manifest froze it")
 GEN = plan.get("generation", {})
 for key, val in (("provider", a.provider), ("model", a.model), ("temperature", a.temperature),
-                 ("max_tokens", a.max_tokens), ("repeats", a.repeats), ("order_seed", a.order_seed)):
+                 ("max_tokens", a.max_tokens), ("repeats", a.repeats), ("order_seed", a.order_seed),
+                 ("effort", a.effort), ("thinking", a.thinking)):
     want = GEN.get(key, plan.get(key) if key == "repeats" else None)
     if want is not None and want != val:
         refuse.append(f"--{key.replace('_', '-')} {val!r} differs from the frozen plan ({want!r})")
@@ -118,8 +132,14 @@ if refuse:
     sys.exit("REFUSED before any request:\n  " + "\n  ".join(refuse))
 
 
+# v13: the Anthropic API version is fixed in code (so the frozen generator hash fixes it too) and recorded.
+# 2023-06-01 accepts output_config.effort and thinking; API version 2026-10-21 rejects temperature, top_p and
+# top_k outright, so this generator omits them whenever the plan says "omit".
+ANTHROPIC_VERSION = "2023-06-01"
 manifest = {"provider": a.provider, "model": a.model, "temperature": a.temperature,
             "max_tokens": a.max_tokens, "repeats": a.repeats, "order_seed": a.order_seed,
+            "effort": a.effort, "thinking": a.thinking,
+            "api_version": ANTHROPIC_VERSION if a.provider == "anthropic" else None,
             "prompts_sha256": sha_file(a.prompts), "inputs_sha256": sha_file(a.inputs),
             "script_sha256": sha_file(__file__),
             "is_mock": a.provider == "mock"}
@@ -128,7 +148,8 @@ if os.path.exists(a.out) and not os.path.exists(mpath):
     sys.exit(f"REFUSED: {a.out} exists with no manifest. Start a new output file.")
 if os.path.exists(mpath):
     old = json.load(open(mpath))
-    diff = {k: (old.get(k), v) for k, v in manifest.items() if old.get(k) != v}
+    diff = {k: (old.get(k), v) for k, v in manifest.items()
+            if old.get(k, {"effort": "default", "thinking": "default", "api_version": v}.get(k)) != v}
     if diff:
         sys.exit(f"REFUSED: settings differ from the existing run: {diff}. Use a new output file.")
 else:
@@ -149,18 +170,25 @@ def post(url, headers, body):
 
 def call(prompt, inp, rng):
     if a.provider == "anthropic":
+        body = {"model": a.model, "max_tokens": a.max_tokens, "messages": [{"role": "user", "content": prompt}]}
+        if a.temperature != "omit":
+            body["temperature"] = a.temperature
+        if a.effort != "default":
+            body["output_config"] = {"effort": a.effort}
+        if a.thinking != "default":
+            body["thinking"] = {"type": a.thinking}
         r, n = post("https://api.anthropic.com/v1/messages",
-                    {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
-                    {"model": a.model, "max_tokens": a.max_tokens, "temperature": a.temperature,
-                     "messages": [{"role": "user", "content": prompt}]})
-        return {"raw_response": "".join(b.get("text", "") for b in r.get("content", [])),
+                    {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": ANTHROPIC_VERSION},
+                    body)
+        return {"raw_response": "".join(b.get("text", "") for b in r.get("content", []) if b.get("type", "text") == "text"),
                 "returned_model": r.get("model"), "request_id": r.get("id"), "stop_reason": r.get("stop_reason"),
                 "input_tokens": r.get("usage", {}).get("input_tokens"),
                 "output_tokens": r.get("usage", {}).get("output_tokens"), "attempts": n}
     if a.provider == "openai":
         r, n = post("https://api.openai.com/v1/chat/completions",
                     {"authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
-                    {"model": a.model, "max_completion_tokens": a.max_tokens, "temperature": a.temperature,
+                    {"model": a.model, "max_completion_tokens": a.max_tokens,
+                     **({} if a.temperature == "omit" else {"temperature": a.temperature}),
                      "messages": [{"role": "user", "content": prompt}]})
         ch = r["choices"][0]
         return {"raw_response": ch["message"].get("content") or "", "returned_model": r.get("model"),
@@ -229,7 +257,8 @@ try:
                     "request_index": pos,
                     "ai_pm25_ug_m3": v, "parse_ok": ok, **res,
                     "provider": a.provider, "requested_model": a.model, "temperature": a.temperature,
-                    "max_tokens": a.max_tokens, "prompt_sha256": p["prompt_sha256"],
+                    "max_tokens": a.max_tokens, "effort": a.effort, "thinking": a.thinking,
+                    "prompt_sha256": p["prompt_sha256"],
                     "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                     "is_mock": a.provider == "mock"})
         if len(buf) >= 25:
