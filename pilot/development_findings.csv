@@ -1,0 +1,44 @@
+section,finding,value,definition
+ceiling,eligible smoke-supported USG+ site-days,2586,">= 3 neighbors within 200 km, 2018-2020, West"
+ceiling,hidden extremes,133,every neighbor below 35.5
+ceiling,"IDW misses, all",439,IDW below 35.5
+ceiling,IDW misses that are hidden extremes,133,IDW cannot exceed its highest input
+ceiling,hidden-extreme share of all IDW misses,0.303,
+ceiling,IDW miss rate when some neighbor is at or above 35.5,0.1247,
+severity,hidden extremes with truth >= 40,83,how far above the line the hidden extremes reach
+severity,hidden extremes with truth >= 45,55,how far above the line the hidden extremes reach
+severity,hidden extremes with truth >= 50,36,how far above the line the hidden extremes reach
+severity,hidden extremes with truth >= 55.5,28,how far above the line the hidden extremes reach
+severity,hidden extremes with truth >= 75,10,how far above the line the hidden extremes reach
+severity,hidden extremes with truth >= 100,4,how far above the line the hidden extremes reach
+severity,median truth of hidden extremes,41.9,µg/m³
+years,2018: eligible site-days,726,
+years,2018: hidden extremes,60,
+years,2019: eligible site-days,7,
+years,2019: hidden extremes,2,
+years,2020: eligible site-days,1853,
+years,2020: hidden extremes,71,
+years,share of eligible site-days from 2020,0.7166,the development years are not balanced
+cases,hidden extreme #1,"06-051-0001 2020-10-23: truth 295.2, IDW 18.8, highest neighbor 24.9, nearest 37.7 km",
+cases,hidden extreme #2,"06-051-0001 2020-10-12: truth 208.75, IDW 9.1, highest neighbor 17.2, nearest 37.7 km",
+cases,hidden extreme #3,"53-047-0013 2018-08-24: truth 115.9, IDW 24.6, highest neighbor 35, nearest 155 km",
+cases,hidden extreme #4,"06-051-0001 2020-10-15: truth 105.25, IDW 8.0, highest neighbor 30.6, nearest 37.7 km",
+cases,hidden extreme #5,"08-013-0003 2020-10-16: truth 97.7, IDW 13.9, highest neighbor 21.8, nearest 39.9 km",
+cases,the two largest hidden extremes share one monitor,True,site-days are not independent events
+radius,common targets (eligible at 150 and 200 km),2358,
+radius,"IDW misses on common targets, 150 km",398,
+radius,"IDW misses on common targets, 200 km",402,
+radius,"common targets detected at 150 km, missed at 200 km",4,
+radius,"common targets missed at 150 km, detected at 200 km",0,
+radius,"hidden extremes on common targets, 150 / 200 km",120 / 120,
+radius,site-days added by 200 km,228,
+radius,median nearest-neighbor distance of added site-days (km),90.7,"200 km buys coverage of sparse places, not accuracy"
+screen,excluded share of eligible high site-days,0.0854,"2021-2025, before review"
+screen,excluded share of hidden extremes,0.3746,
+screen,"hidden-extreme prevalence, excluded groups",0.6584,106 of 161
+screen,"hidden-extreme prevalence, kept groups",0.1027,177 of 1724
+screen,"prevalence ratio, excluded / kept",6.41,related by construction (small groups have fewer high neighbors); not a causal claim
+populations,comparator training: smoke-supported USG+ rows,2339,"West 2338, Southeast 1"
+populations,radius rows at 150 km,2358,West only
+populations,in the radius rows but not in training,20,"20 of them are engineering-pilot targets, held out of training"
+populations,in training but not in the radius rows,1,13-303-0001 2019-12-05

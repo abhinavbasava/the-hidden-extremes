@@ -45,6 +45,18 @@ not adjudications.
 - E028 (January 2025, Los Angeles) has the strongest lead: Schollaert et al.
   2025 (*Environ. Sci. Technol. Lett.*) plus the South Coast AQMD response page.
 
+## Look-alikes to rule out (v16, after the Gemini audit)
+
+Mark `surface_smoke_evidence = no` or `unclear`, and say why in `reason`, when the high readings fit one of these
+better than smoke:
+- **Winter inversion without a fire.** November-February readings that build over calm days in a valley, with no
+  active fire upwind on the incident record. Plumes overhead do not make it smoke at the surface.
+- **Dust.** High winds, a collocated PM10 reading several times the PM2.5 reading (dust is mostly coarse
+  particles), or a dust advisory. Check the site's PM10 on AirData if it has one.
+- **Fireworks or local burning.** July 4-5, New Year's Day, or one monitor spiking alone for a few hours.
+- **One instrument only.** If the high reading comes from a single optical monitor (Teledyne T640/T640X) and a
+  collocated filter or beta monitor disagrees, note it (see `portfolio/CASE_STUDY_VALIDATION.md`).
+
 ## Evidence tools and their limits (checked by Claude, Nov 29)
 
 - EPA exceptional-events tools: the HYSPLIT trajectory layer covers
@@ -52,8 +64,15 @@ not adjudications.
 - EPA PM2.5 tiering tool: a flagged record is a lead, not proof of smoke.
 - EPA EMBER: modeled, not observed, and its published runs cover ozone
   (2021-2025). Do not cite it as PM2.5 evidence.
-- Liu et al. (2024, *IJWF*, doi:10.1071/WF23148): an overhead plume does not
-  prove surface smoke, which is why rule 4 asks for ground readings.
+- Liu et al. (2024, *IJWF* 33(10), doi:10.1071/WF23148, "Is the smoke aloft?"): an
+  overhead plume does not prove surface smoke, which is why rule 4 asks for ground
+  readings. The same study found that HMS best matches surface smoke in the Pacific
+  and Mountain regions when only Medium and Heavy plumes count, the rule this project
+  uses.
+- Optional extra surface evidence (v14): corrected PurpleAir sensor data on the
+  AirNow Fire and Smoke Map. EPA's correction (Barkjohn et al. 2022) extends to
+  extreme smoke. Sensors are not regulatory monitors: use them to confirm that
+  smoke reached the ground, never as a reference value.
 
 ## After both files are done
 

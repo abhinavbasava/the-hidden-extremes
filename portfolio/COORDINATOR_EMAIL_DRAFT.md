@@ -1,4 +1,4 @@
-# Email to the chapter advisor (draft, v13)
+# Email to the chapter advisor (draft, v13; question 4 narrowed in v16 after checking the guide)
 
 Send from Abhinav's school account, copy Pratyush. Edit freely; it should
 sound like you. ChatGPT's v12 audit (release gate 4) asked for this now
@@ -25,9 +25,9 @@ confirm four things, or forward this to the state event coordinator?
    times in one CSV file. Does that count as one consolidated dataset?
 3. **Deadlines.** What are the exact upload deadline and time zone for the
    Eastern Regional (February 12 at ECU) and for state (April 15-17)?
-4. **Semifinal.** What can we bring (laptop count, prepared code or
-   templates, notes), may we use AI tools during the semifinal, and how do
-   we submit our work there?
+4. **Semifinal.** The guide says one laptop, AI tools allowed, no internet or
+   electricity provided, and a hotspot allowed. May we bring prepared code,
+   templates or notes, and how do we submit our work there?
 
 Thank you,
 Abhinav Basava and Pratyush

@@ -33,7 +33,9 @@ Merged sheet, per episode:
 
 Refuses: a roster that differs from the official sheet, a blank or invalid
 decision, a missing or impossible date, missing initials, the same initials in
-both files. Writes <out>_disagreements.csv listing every episode to settle.
+both files. Writes <out>_disagreements.csv listing every episode to settle, and (v16) <out>_agreement.csv
+with observed agreement and Cohen's kappa for the decision and the surface-smoke answer, computed before any
+disagreement is settled.
 
 Usage: python 09_merge_reviews.py review_sheet.csv reviewer_A.csv reviewer_B.csv merged_review_sheet.csv
 """
@@ -74,6 +76,23 @@ def load(path, who):
         else:
             inits.add(val)
     return r.set_index("episode_id"), probs, inits
+
+
+def cohen_kappa(a, b):
+    """v16 (Gemini audit): chance-corrected agreement between the two independent reviewers (Cohen 1960).
+    Returns (kappa, observed agreement, chance agreement); kappa is NaN when chance agreement is 1."""
+    a, b = list(a), list(b)
+    n = len(a)
+    if n == 0:
+        return float("nan"), float("nan"), float("nan")
+    cats = sorted(set(a) | set(b))
+    po = sum(x == y for x, y in zip(a, b)) / n
+    pe = sum((a.count(c) / n) * (b.count(c) / n) for c in cats)
+    return ((po - pe) / (1 - pe) if pe < 1 else float("nan")), po, pe
+
+
+def decision_class(d):
+    return "merge" if d.startswith("merge_with:") else d
 
 
 def main():
@@ -129,6 +148,18 @@ def main():
     kept = (sheet.decision == "keep").sum()
     print(f"{len(sheet)} episodes merged: {int((sheet.agreement == 'yes').sum())} agreed ({kept} keep), "
           f"{len(dis)} to settle in {dp}. Kept episodes also need ground_consistent = yes (both reviewers).")
+    # v16: report agreement BEFORE the partners settle anything (chance-corrected, for the portfolio)
+    rows = []
+    for item, fa, fb in (("decision (keep / exclude / merge)",
+                          [decision_class(x) for x in sheet.reviewer_A], [decision_class(x) for x in sheet.reviewer_B]),
+                         ("surface smoke evidence (yes / no / unclear)",
+                          [norm(A.loc[e].surface_smoke_evidence).lower() for e in sheet.episode_id],
+                          [norm(B.loc[e].surface_smoke_evidence).lower() for e in sheet.episode_id])):
+        k, po, pe = cohen_kappa(fa, fb)
+        rows.append({"item": item, "episodes": len(fa), "observed_agreement": po, "chance_agreement": pe,
+                     "cohen_kappa": k})
+        print(f"  {item}: observed agreement {po:.0%}, Cohen's kappa {k:.2f}")
+    pd.DataFrame(rows).to_csv(out.replace(".csv", "_agreement.csv"), index=False)
 
 
 if __name__ == "__main__":

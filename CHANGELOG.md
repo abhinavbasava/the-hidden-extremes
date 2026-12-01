@@ -3,6 +3,39 @@
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
+- **v16 (Dec 1, 2026), after the Gemini audit.** The frame result states a direction only when the three single
+  repeats agree; a zero-width (census) bound is labeled with the generation range beside it. Every miss result
+  carries both methods' false-alarm rates; SEDI joins the scorecard. Sampler refuses IDW values where rounding and
+  EPA truncation would disagree. Cohen's kappa in the review merge. Review packet look-alike rules; semifinal plan
+  corrected (AI allowed, no internet or electricity provided, hotspot allowed); coordinator email narrowed;
+  `portfolio/THEME_COMPLIANCE.md`; comparator asymmetry stated. Gemini's 36 points classified in
+  `research-audits/gemini_v15/NOTE.md`.
+- **v15 (Dec 1, 2026), after the ChatGPT v14 audit and a future-work reading of the literature.**
+  No silent estimator substitution: the scorer stops when the approved known-frame estimator fails;
+  `--accept-estimator-deviation` reports the paired estimator labeled PROTOCOL DEVIATION. Exports name their
+  estimator (`frame_*` = used, `paired_frame_*`, `known_frame_*`). Plan wording corrected and refrozen; new
+  approval row "Integrity rules". Memorization probe: Iris positive control, permutation null, post-cutoff
+  controls, frame stratum, prompt hashes, integrity refusals, INCONCLUSIVE rule; fixed a duplicate-row defect.
+  New `20_development_findings.py` (severity, year imbalance, common-target radius comparison, 6.41x ratio,
+  population reconciliation) and `21_truth_instrument_audit.py` (which instrument made each truth value; the
+  largest development case rests on a T640X reading about twice its collocated filter). Scorer
+  `--truth-classes` sensitivity. `episodes/00_aqs_api_to_csv.py` for post-cutoff 2026 data. Figures lead with
+  30.3% and 8.5% / 37.5% / 6.4x, annotate the validated Spanish Fork case, export PDF and SVG. Docs:
+  `research/FUTURE_WORK_MAP.md`, `research/TOPIC_AUDIT_v15.md`, `portfolio/SOURCE_POPULATIONS.md`,
+  `CASE_STUDY_VALIDATION.md`, `STUDY2_POSTCUTOFF_PLAN.md`, `DECISIONS_DEC15.md`. Corrected Claude's v14
+  equal-weighting wording.
+- **v14 (Nov 30, 2026), after the ChatGPT v13 audit and a topic-by-topic literature search.**
+  Known-frame estimator (PROPOSED primary): the sampler records each cell's exact frame IDW miss count;
+  the scorer subtracts the exact frame IDW rate from the design-weighted AI rate, halving the conservative
+  bound, and refuses the estimator when a frame count disagrees with the sampled IDW calls. Open-high cap
+  (`all` = census of highs). Single-repeat estimates (generation variability). No bound or verdict when
+  the domain cuts sampling cells; bound wording conditions on fixed potential AI answers. Design-weighted
+  forecaster's scorecard (POD, FAR, CSI, Peirce) and the share of answers above the highest neighbor;
+  performance-diagram figure. `19_memorization_probe.py` (Bordt et al. 2024 memorization tests on EPA
+  daily files). `portfolio/make_data_dictionary.py` (examples read from the data). Figure 2: IDW spelled
+  out, ceiling miniature, 30.3% of misses are hidden extremes; figure 1b: why the screen exists.
+  `research/TOPIC_AUDIT_v14.md`; register additions (Considine 2023, Mangussi 2026, Bordt 2024, GeoLLM,
+  anchoring, Roebber 2009 and others). Self-test 31/31, end-to-end 82/82 (26 refusals), 34 unit tests.
 - **v13 (Nov 29, 2026), after the ChatGPT v12 audit.** Review gate: kept or
   merged episodes need `ground_consistent = yes` from both partners and
   http(s) sources; signed reviewer columns; new `episodes/09_merge_reviews.py`

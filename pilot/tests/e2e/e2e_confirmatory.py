@@ -320,6 +320,12 @@ def main():
     mg.to_csv(os.path.join(FX, "review.csv"), index=False)
     dis = pd.read_csv(os.path.join(FX, "merged_disagreements.csv"))
     check(list(dis.episode_id) == ["E026"], "merge lists exactly the one disagreement (E026)")
+    agr = pd.read_csv(os.path.join(FX, "merged_agreement.csv"))  # v16 (Gemini audit): Cohen's kappa
+    n_ep = len(mg)
+    check(len(agr) == 2 and abs(agr.observed_agreement.iloc[0] - (n_ep - 1) / n_ep) < 1e-9
+          and agr.cohen_kappa.iloc[0] <= agr.observed_agreement.iloc[0],
+          f"merge writes agreement before settling: decision agreement {agr.observed_agreement.iloc[0]:.2f}, "
+          f"Cohen's kappa {agr.cohen_kappa.iloc[0]:.2f}")
     run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
          os.path.join(FX, "reg_x"), "--max-km", "200"], E, expect_ok=False, expect=["differ from pilot/design_config"],
         label="NEG 06 refuses a reviewed registry with a radius other than the config")
@@ -434,6 +440,7 @@ def main():
             "Generation": f"anthropic {MODEL}, temperature omitted, effort low, thinking disabled, max tokens 400, "
                           f"3 repeats, order seed 99",
             "Primary interpretation": "finite frame, conservative frame bound; Q1 as a generalization diagnostic",
+            "Primary contrast and metric": "arm_b minus IDW, smoke-supported USG+ miss rate; known-frame estimator",
             "Localized-extremes supplement": "defer",
             "Episode list": f"PRIVATE_registry.csv.gz {smf['registry_sha256']}",
             "Sampling design": f"four strata per family, cap 2, ceiling highs census, seed {SEED}",
@@ -448,6 +455,9 @@ def main():
     open(APPROVAL, "w").write(good_text.replace("2026-11-28 PS |", "2026-02-31 PS |", 1))
     run(frz + good_samp, P, expect_ok=False, expect=["2026-02-31 is not a real calendar date"],
         label="NEG 13 refuses an approval row dated 2026-02-31")
+    open(APPROVAL, "w").write(good_text.replace("known-frame estimator", "paired estimator"))
+    run(frz + good_samp, P, expect_ok=False, expect=["approval row 'Primary contrast and metric' must contain known-frame"],
+        label="NEG 13 refuses a known-frame freeze when the approval row names another estimator (v14)")
     open(APPROVAL, "w").write("\n".join(l for l in good_text.splitlines() if not l.startswith("| Budget")) + "\n")
     run(frz + good_samp, P, expect_ok=False, expect=["0 rows starting 'Budget' (needs exactly 1)"],
         label="NEG 13 refuses an approval table missing a required row")
@@ -570,9 +580,98 @@ def main():
         sm = cells_.n < cells_.N
         s2 += float(((a_[sm] ** 2) / cells_.n[sm]).sum())
     hw = math.sqrt(2 * math.log(40) * s2)
-    check(abs(inf.frame_bound_half_width - hw) < 1e-12 and bool(inf.frame_bound_exact_cells)
-          and abs(inf.frame_bound_low - max(-1, mine - hw)) < 1e-9,
-          f"conservative frame bound matches a hand formula (±{hw:.4f}; exact cells)")
+    # v15 (ChatGPT v14 audit): paired_frame_half_width names the PAIRED bound; frame_* fields describe the
+    # estimator used (v14 exported the used bound beside the paired half-width)
+    check(abs(inf.paired_frame_half_width - hw) < 1e-12 and bool(inf.paired_frame_exact_cells),
+          f"paired conservative frame bound matches a hand formula (±{hw:.4f}; exact cells)")
+    check(abs(inf.frame_bound_half_width - inf.known_frame_half_width) < 1e-12
+          and abs(inf.frame_estimate - inf.known_frame_estimate) < 1e-12
+          and abs((inf.frame_bound_high - inf.frame_bound_low) / 2 - inf.frame_bound_half_width) < 1e-9
+          and not isinstance(inf.protocol_deviation, str),
+          "v15 exports are consistent: frame_estimate, frame_bound and frame_bound_half_width all describe the "
+          "estimator used (known-frame), and no protocol deviation is recorded")
+    # v15 NEG: a broken frame count must stop the scorer, not swap in the paired estimator
+    PK = P + "_kfbroken"
+    shutil.rmtree(PK, ignore_errors=True)
+    shutil.copytree(P, PK)
+    kb = pd.read_csv(os.path.join(PK, "scoring_key.csv"))
+    kb.loc[kb.stratum == "high_ceiling", "cell_idw_miss_rate"] = 0.0  # IDW misses every ceiling high, so 0 is impossible
+    kb.to_csv(os.path.join(PK, "scoring_key.csv"), index=False)
+    em2 = json.load(open(os.path.join(PK, "evaluation_manifest.json")))
+    em2["scoring_key_sha256"] = hashlib.sha256(open(os.path.join(PK, "scoring_key.csv"), "rb").read()).hexdigest()
+    json.dump(em2, open(os.path.join(PK, "evaluation_manifest.json"), "w"), indent=1)
+    sc2 = ["10_score.py", "scoring_key.csv", "gen_e2e.csv", "prompts.jsonl", "scores_dev.csv", "--approval", APPROVAL,
+           "--detector", "detector_predictions.csv", "--comparator", "comparator_predictions.csv"]
+    run(sc2, PK, expect_ok=False, expect=["REFUSED: the approved primary estimator (known_frame_idw) failed"],
+        label="NEG 10 stops when the approved known-frame estimator fails (no silent fallback)")
+    # v15: the same run exercises --truth-classes (two primary site-days marked T640-only)
+    inpk = pd.read_csv(os.path.join(PK, "pilot_inputs.csv"))
+    t640_ids = list(x.index[:2])
+    pd.DataFrame({"site": inpk.site, "date": inpk.date,
+                  "classes": np.where(inpk.target_id.isin(t640_ids), "t640", "filter")}).to_csv(
+        os.path.join(PK, "classes.csv"), index=False)
+    pd.DataFrame({"site": inpk.site, "date": inpk.date, "classes": "filter", "truth_pm25": 1.0}).to_csv(
+        os.path.join(PK, "classes_bad.csv"), index=False)
+    run(sc2 + ["--accept-estimator-deviation", "--truth-classes", "classes_bad.csv"], PK, expect_ok=False,
+        expect=["must carry instrument classes only"], label="NEG 10 refuses a truth-classes file that carries values")
+    out2 = run(sc2 + ["--accept-estimator-deviation", "--truth-classes", "classes.csv"], PK, expect=["PROTOCOL DEVIATION"],
+               label="10 with --accept-estimator-deviation reports the paired estimator, labeled PROTOCOL DEVIATION")
+    i2 = pd.read_csv(os.path.join(PK, "scores_dev_inference.csv")).iloc[0]
+    tcr = pd.read_csv(os.path.join(PK, "scores_dev_inference.csv"))
+    tcr = tcr[tcr.population.astype(str).str.contains("truth-instrument sensitivity")]
+    check(len(tcr) == 1 and "2 T640-only site-days dropped" in str(tcr.guard_reasons.iloc[0])
+          and np.isfinite(tcr.estimate.iloc[0]),
+          f"truth-instrument sensitivity row written ({tcr.guard_reasons.iloc[0] if len(tcr) else 'missing'})")
+    check(i2.frame_estimator_used == "paired" and "PROTOCOL DEVIATION" in str(i2.protocol_deviation)
+          and abs(i2.frame_bound_half_width - hw) < 1e-12 and "PROTOCOL DEVIATION" in out2,
+          "deviation run exports frame_estimator_used = paired, the paired half-width and the deviation text")
+    shutil.rmtree(PK, ignore_errors=True)
+    # v14 known-frame estimator, recomputed from the FULL registry: every frame high site-day's IDW call
+    regf = pd.read_csv(os.path.join(FX, "reg", "PRIVATE_registry.csv.gz"))
+    fr = regf[regf.eligible_row.astype(bool) & (regf.region == "West") & regf.high.astype(bool)]
+    idw_frame = (fr.idw.round(3) < 35.5).astype(float).groupby(fr.family_id).mean()
+    mb = (~(x.arm_b >= 35.5)).astype(float)
+    ai_rate = (mb * x.design_weight).groupby(x.family_id).sum() / x.design_weight.groupby(x.family_id).sum()
+    kf_mine = float((ai_rate - idw_frame.reindex(ai_rate.index)).mean())
+    check(inf.frame_estimator_used == "known_frame_idw" and abs(inf.known_frame_estimate - kf_mine) < 1e-9
+          and abs(inf.known_frame_half_width - hw / 2) < 1e-12 and "known-frame estimator" in out,
+          f"known-frame estimate {inf.known_frame_estimate:+.4f} = recomputation from the full registry {kf_mine:+.4f}; "
+          f"its bound ±{inf.known_frame_half_width:.4f} is exactly half the paired bound ±{hw:.4f}; the verdict uses it")
+    check(abs(inf.frame_bound_low - max(-1, kf_mine - hw / 2)) < 1e-9,
+          "the printed frame bound is the known-frame bound around the known-frame estimate")
+    reps_ = pd.Series(json.loads(inf.single_repeat_estimates)) if isinstance(inf.single_repeat_estimates, str) \
+        else pd.Series(dtype=float)
+    check(len(reps_) == 3 and np.isfinite(reps_).all(), f"single-repeat estimates reported (generation variability: "
+          f"{', '.join(f'{v:+.3f}' for v in reps_)})")
+    # v16 (Gemini audit): a stated direction needs every single repeat on the same side of zero, and every
+    # miss result carries its false-alarm price; the scorecard adds SEDI
+    stated = "AI missed FEWER" in out or "AI missed MORE" in out
+    agree_ = (reps_ < 0).all() if "AI missed FEWER" in out else ((reps_ > 0).all() if "AI missed MORE" in out else True)
+    check((not stated or agree_) and ("direction NOT stated" in out) == (not stated and bool(
+        (inf.frame_bound_high < 0 or inf.frame_bound_low > 0))),
+          f"direction rule: {'stated' if stated else 'not stated'}; single repeats agree = {bool(agree_)}")
+    check("FALSE-ALARM PRICE" in out and np.isfinite(inf.false_alarm_smoke_arm_b)
+          and np.isfinite(inf.false_alarm_smoke_idw),
+          f"false-alarm price printed with the miss result (arm_b {inf.false_alarm_smoke_arm_b:.3f}, "
+          f"IDW {inf.false_alarm_smoke_idw:.3f})")
+    cont = pd.read_csv(os.path.join(P, "scores_e2e_contingency.csv")).set_index("method")
+    h_, f_ = cont.loc["arm_b", "POD"], cont.loc["arm_b", "POFD"]
+    sedi_ = ((np.log(f_) - np.log(h_) - np.log(1 - f_) + np.log(1 - h_)) / (np.log(f_) + np.log(h_) + np.log(1 - f_)
+             + np.log(1 - h_))) if 0 < h_ < 1 and 0 < f_ < 1 else np.nan
+    check("SEDI" in cont.columns and ((np.isnan(sedi_) and np.isnan(cont.loc["arm_b", "SEDI"]))
+                                      or abs(cont.loc["arm_b", "SEDI"] - sedi_) < 1e-12),
+          f"SEDI in the scorecard matches Ferro and Stephenson's formula (arm_b {cont.loc['arm_b', 'SEDI']:.3f})")
+    ci = cont.loc["idw"]
+    pod_i = float((x.design_weight * (x.baseline_idw >= 35.5)).sum() / x.design_weight.sum())
+    check(ci.exceeds_max_neighbor_all == 0 and abs(ci.POD - pod_i) < 1e-12
+          and cont.CSI.between(0, 1).all() and abs(ci.peirce_skill - (ci.POD - ci.POFD)) < 1e-12,
+          f"verification table: IDW never exceeds its highest neighbor; IDW POD {ci.POD:.3f} = weighted recomputation; "
+          f"CSI in [0, 1]; Peirce = POD - POFD")
+    dd = os.path.join(FX, "dictionary.md")
+    out_dd = run([os.path.join(ROOT, "portfolio", "make_data_dictionary.py"), "gen_e2e.csv", "scoring_key.csv",
+                  "pilot_inputs.csv", dd], P, label="the data dictionary builds from the confirmatory files (v14)")
+    check("not present" not in out_dd and "(not in this file)" not in open(dd).read(),
+          "every dictionary field has a real example read from the confirmatory files")
     check(0 <= inf.arm_b_repeat_flag_unstable_share <= 1, f"repeat instability reported "
           f"({inf.arm_b_repeat_flag_unstable_share:.1%} of primary site-days straddle 35.5 across arm_b repeats)")
     rec = pd.read_csv(os.path.join(P, "scores_e2e_recovery.csv"))

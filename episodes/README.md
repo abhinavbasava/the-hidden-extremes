@@ -1,4 +1,4 @@
-# Smoke episode screening and confirmatory registry, v13 (Nov 29, 2026)
+# Smoke episode screening and confirmatory registry, v14 (Nov 30, 2026)
 
 Screening only. These are algorithmic candidates, not confirmed independent
 smoke events, and no AI data has been generated.
@@ -49,6 +49,36 @@ non-ceiling, 1,087 low ceiling. Ledger: of 76 target-eligible high days in
 dropped 1-2 site groups, 58 (76%) are hidden extremes; of 1,419 in kept
 episodes, 141 (10%). These numbers size the decision and the budget; they
 are not the confirmatory sample.
+
+## v16 (after the Gemini audit)
+
+- `09_merge_reviews.py` writes `<out>_agreement.csv`: observed agreement and Cohen's kappa for the decision (keep,
+  exclude, merge) and for surface smoke evidence, computed before disagreements are settled. Test:
+  `tests/test_merge_kappa.py`; the e2e checks it.
+- `07_sample_confirmatory.py` refuses an IDW value in [35.4995, 35.5), where 3-decimal rounding and EPA's one-decimal
+  truncation would disagree (none in 2018-2025).
+- `review_packet/README.md` lists look-alikes to rule out (winter inversion, dust, fireworks, a single optical
+  monitor).
+
+## v15 (after the ChatGPT v14 audit)
+
+- `00_aqs_api_to_csv.py`: converts AQS API daily-data JSON (for 2026, before the published files exist) into
+  the `daily_88101_<year>.csv` layout. The API returns one 24-hour row per pollutant standard and spells event
+  types differently; the script keeps "PM25 24-hour 2012" (the standard the published files keep), maps
+  "No Events" / "Events Included" / "Events Excluded", drops "Concurred Events Excluded" rows and stops on
+  anything unknown. Checked against the live API (test account) and the 2020 file on Dec 1, 2026. Test:
+  `tests/test_aqs_api.py`. Uses: post-cutoff probe controls and the optional Study 2.
+- The 2021-2025 automated frame's truth instruments (`../pilot/21_truth_instrument_audit.py`): 172 of 177
+  hidden extremes rest on filter, beta or other non-T640 instruments; 5 on a T640 alone.
+
+## v14 (after the ChatGPT v13 audit)
+
+- **Frame IDW counts.** `07_sample_confirmatory.py` refuses an eligible row without IDW, writes
+  `idw_miss_N` per cell and `cell_idw_miss_rate` per sampled row (IDW rounded to 3 decimals, as in the
+  scoring key). The scorer's known-frame estimator uses them.
+- **Open-high cap.** `--open-high-cap K` caps high cells that are not ceiling cells separately from
+  `--cap`; `--open-high-cap all` takes every eligible high site-day (a census). Ceiling highs are always
+  a census. The manifest records the choice.
 
 ## v13 (after the ChatGPT v12 audit)
 

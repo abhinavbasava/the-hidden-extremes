@@ -129,6 +129,8 @@ ap.add_argument("--temperature", type=lambda s: "omit" if str(s).lower() == "omi
 ap.add_argument("--max-tokens", type=int, default=None)
 ap.add_argument("--effort", default=None, choices=["default", "low", "medium", "high", "xhigh", "max"],
                 help="v13: Anthropic output_config.effort, or default (not sent)")
+ap.add_argument("--frame-estimator", default="known_frame_idw", choices=["known_frame_idw", "paired"],
+                help="v14: estimator behind the FRAME RESULT (PROPOSED: known_frame_idw)")
 ap.add_argument("--thinking", default=None, choices=["default", "disabled", "adaptive", "between_tools"],
                 help="v13: Anthropic thinking mode, or default (not sent)")
 ap.add_argument("--order-seed", type=int, default=None)
@@ -141,6 +143,7 @@ ap.add_argument("--population", choices=["primary", "supplement"], default="prim
 ap.add_argument("--reuse-collocated", action="store_true",
                 help="reuse collocated_disagreement.csv instead of rereading the 2018-2020 archives (recorded)")
 a = ap.parse_args()
+INFERENCE_FRAME_EST = a.frame_estimator  # v14
 from protocol_lib import check_approval, config_sha, load_config, parse_approval  # noqa: E402
 from protocol_lib import sha as psha  # noqa: E402
 CFG = load_config()
@@ -183,6 +186,8 @@ if a.mode == "confirmatory":
         "Design configuration": config_sha(), "Prompts": psha(a.prompts), "Comparator predictions": psha(a.comparator),
         "Generation": a.model, "Episode list": SAMPLE.get("registry_sha256"),
         "Sampling design": f"seed {SAMPLE.get('seed')}",
+        # v14: the open-high cap ("all" = census of every eligible high site-day) is part of the design
+        **({"Primary contrast and metric": "known-frame"} if INFERENCE_FRAME_EST == "known_frame_idw" else {}),
         "Secondary detection benchmark": psha(a.detector) if a.detector else "drop",
         "Neighbor radius decision": f"{CFG['neighbor_max_km']:g} km"})
     if probs:
@@ -251,7 +256,7 @@ INFERENCE = {"analysis_unit": "cluster", "confirmatory_unit": "family_id",
                          "structures; +/-9-point means carried by 10% of families are reachable only when the "
                          "effect is concentrated where it has the most room. With no true difference the rule "
                          "shows equivalence only 2.8% (5 pts) / 17.3% (9 pts) of the time"),
-             "assumption_free_reference": ("v12: Hoeffding's 95% half-width for a mean of n independent values "
+             "distribution_free_reference": ("v12 (key renamed v15; it was 'assumption_free_reference'): Hoeffding's 95% half-width for a mean of n independent values "
                                            "in [-1, 1] is 2 x sqrt(log(40) / (2n)): +/-0.579 for 22 families, "
                                            "+/-0.659 for 17. It is valid for every bounded distribution and "
                                            "conservative (sufficient, not necessary: betting intervals are "
@@ -278,14 +283,61 @@ INFERENCE["radius_sensitivity_role"] = ("common-support subset of the frozen-rad
 # v13 (ChatGPT v12 audit, adopted as a PROPOSAL for the team's approval row "Primary interpretation")
 INFERENCE["primary_interpretation"] = "finite_frame"
 INFERENCE["primary_interpretation_text"] = (
-    "PROPOSED v13: the primary claim describes the reviewed historical frame: the family-weighted difference in "
-    "smoke-supported USG+ miss rates (arm_b minus IDW) across these families, with the conservative frame bound "
-    "(bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, values in [-1, 1], valid whatever the values; "
-    "about ±9.3 points at 200 km and cap 15 on the pre-review sizing frame, ±10.4 at 150 km). It conditions on "
-    "these families and on the recorded AI answers. The Q1 t and sign-flip rule becomes a generalization "
+    "PROPOSED v13, wording corrected v15: the primary claim describes the reviewed historical frame: the "
+    "family-weighted difference in smoke-supported USG+ miss rates (arm_b minus IDW) across these families, "
+    "with a conservative frame bound (bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, valid "
+    "whatever the values). With the v14 known-frame estimator the sampled outcome lies in [0, 1] (about "
+    "±4.65 points at 200 km and cap 15 on the pre-review sizing frame; ±2.62 at open-high cap 30; no "
+    "high-day sampling error under a census of highs); the paired estimator's outcome lies in [-1, 1] "
+    "(about ±9.3 points). It conditions on these families and on fixed potential AI answers under the "
+    "frozen generation settings (one realization per site-day; v13 said 'recorded answers', which was loose). "
+    "Equal family weighting means each reviewed event counts once; it does not by itself justify "
+    "generalizing to future fires. The Q1 t and sign-flip rule becomes a generalization "
     "diagnostic: 16_rare_effect_stress.py shows false claims up to 31% when effects are concentrated, so it never "
     "carries a 5% guarantee. Reported beside both: the Taylor finite-frame interval (approximate; zero-spread "
     "cells counted), the per-family table and the share of site-days whose arm_b repeats straddle 35.5")
+# v14 (ChatGPT v13 audit, PROPOSED for the approval row "Primary contrast and metric"): the known-frame
+# estimator. 06_build_registry.py computes IDW for every frame site-day, so the frame IDW miss rate is exact;
+# only the AI miss rate is estimated from the sample. Same estimand, a sampled outcome in [0, 1] instead of
+# [-1, 1], so the conservative bound halves (about ±4.65 points at 200 km and cap 15; ±2.62 at open-high cap
+# 30; zero sampling error under a census of highs). The paired estimator stays as the supporting analysis.
+INFERENCE["frame_estimator"] = INFERENCE_FRAME_EST
+INFERENCE["frame_estimator_text"] = (
+    "PROPOSED v14: known_frame_idw = design-weighted arm_b miss rate minus the exact frame IDW miss rate "
+    "(cell_idw_miss_rate from 07_sample_confirmatory.py, the same rounded IDW the scoring key holds). v15: if any "
+    "cell's frame count disagrees with the sampled IDW calls, or a census cell does not reproduce its frame "
+    "rate, the scorer STOPS; only with --accept-estimator-deviation does it report the paired estimator, "
+    "labeled PROTOCOL DEVIATION in the verdict and the inference table (v14 fell back automatically, which "
+    "let an unapproved estimator carry the primary result; ChatGPT v14 audit). The bound covers "
+    "sampling only; generation variability is reported as the range of single-repeat estimates and the repeat "
+    "straddle share; generalization to other fires is the Q1 diagnostic.")
+# v15 (ChatGPT v14 audit and Claude's instrument check), PROPOSED for the team's approval
+INFERENCE["truth_instrument_sensitivity"] = (
+    "PROPOSED v15, descriptive: the primary contrast recomputed without site-days whose truth rests on a "
+    "Teledyne T640/T640X alone (10_score.py --truth-classes, from 21_truth_instrument_audit.py). EPA found large "
+    "positive and negative T640 artifacts in smoke (Long et al. 2023); at the development case site (06-051-0001) "
+    "the collocated filter read 0.54 x the T640X on smoky days. In the 2021-2025 automated frame 5 of 177 hidden "
+    "extremes rest on a T640 alone")
+INFERENCE["memorization_probe_consequence"] = (
+    "PROPOSED v15: 19_memorization_probe.py runs before generation with the frozen model settings. If it finds "
+    "verbatim recall (main-group matches above the permutation null), the poster says so, the named arms' "
+    "identifier effect is labeled 'may reflect recall', and the masked arm_b contrast is shown beside the "
+    "primary contrast. An INCONCLUSIVE probe or a failed Iris positive control is reported as such")
+# v16 (Gemini audit), PROPOSED for the "Integrity rules" approval row
+INFERENCE["direction_rule"] = (
+    "PROPOSED v16: the frame result states a direction (AI misses FEWER or MORE) only if the frame bound excludes "
+    "zero AND all three single-repeat estimates lie on that side of zero. Under a census of highs the sampling "
+    "bound has zero width, so generation variability is the only uncertainty left in the frame; a direction the "
+    "repeats disagree on is printed as not stated")
+INFERENCE["false_alarm_price"] = (
+    "PROPOSED v16: every miss-rate result is printed with the false-alarm rates of arm_b and IDW on the same "
+    "families' smoke-supported days below the line (unit-weighted; missing-answer bounds in the recovery table), "
+    "because a method that over-predicts lowers its miss rate for free. The scorecard adds SEDI (Ferro and "
+    "Stephenson 2011) beside POD, FAR, CSI and the Peirce score")
+INFERENCE["threshold_rule"] = (
+    "v16: a value is USG+ when it is at least 35.5. EPA's AQI rules (40 CFR 58 App. G 3.4) truncate PM2.5 to one "
+    "decimal before comparing; on the 0.1 grid that equals comparing the raw value. The sampler refuses any IDW in "
+    "[35.4995, 35.5), where 3-decimal rounding would disagree; none exists in the 2018-2025 data")
 # v12 (ChatGPT v11 audit): confirmatory mode must switch the ACTIVE unit and eligibility column the
 # scorer reads; v11 only stored them under separate "confirmatory_" keys, so they never took effect.
 if a.mode == "confirmatory":
