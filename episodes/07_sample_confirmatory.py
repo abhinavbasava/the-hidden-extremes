@@ -1,0 +1,125 @@
+"""Step 7: stratified confirmatory sample from the registry (PROPOSED, v11). PRIVATE output.
+
+Adapted from the sampler ChatGPT proposed in its v10 audit (proposed_sampling.py),
+with these changes:
+  - reads the registry from 06_build_registry.py and its eligible_row column, so
+    the neighbor, plume and year rules live in one place
+  - refuses an AUTOMATED_PRE_ADJUDICATION registry unless --sizing-only, and
+    then labels every output SIZING (a budget estimate, never the sample)
+  - target IDs are a random permutation; ChatGPT's scaffold numbered them in
+    family order (they never reach the model, but sorted IDs show strata to
+    anyone reading the files)
+  - writes a manifest: registry SHA-256, seed, caps, cell table, request count
+
+Design (ChatGPT's four strata, per family): high or below the line, crossed
+with ceiling (every eligible neighbor below 35.5) or not. Ceiling highs are a
+census by default, because they are the cases IDW cannot flag. Every other cell
+is a simple random sample of at most --cap rows without replacement. Each row
+carries N_cell, n_cell, inclusion_probability = n/N and design_weight = N/n;
+10_score.py uses design_weight for weighted within-family rates.
+
+Usage: python 07_sample_confirmatory.py <registry_dir> <out_dir> --cap 20 --seed <seed>
+           [--ceiling-high-cap K] [--sizing-only] [--arms 5 --repeats 3]
+Choose caps and seed BEFORE any model output and record them in PROTOCOL_APPROVAL.md.
+"""
+import argparse
+import hashlib
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
+from protocol_lib import config_sha, load_config  # noqa: E402  (v12: one design configuration)
+
+YEARS = load_config()["confirmatory_years"]
+
+REQ = {"site", "date", "family_id", "episode_id", "region", "truth_pm25", "high", "ceiling",
+       "eligible_row", "adjudication_source", "n_neighbors"}
+
+
+def sample(reg, cap, seed, ceiling_high_cap=None):
+    if cap < 1 or (ceiling_high_cap is not None and ceiling_high_cap < 1):
+        raise ValueError("caps must be positive")
+    missing = REQ - set(reg.columns)
+    if missing:
+        raise ValueError(f"registry lacks columns {sorted(missing)}")
+    if reg.duplicated(["site", "date"]).any():
+        raise ValueError("a site-date appears twice; resolve overlapping footprints first")
+    f = reg[reg.eligible_row.astype(bool) & (reg.region == "West")].copy()
+    if f.empty:
+        raise ValueError("no eligible West rows")
+    for c in ("site", "date", "family_id", "episode_id"):
+        if f[c].isna().any() or f[c].astype(str).str.strip().eq("").any():
+            raise ValueError(f"blank {c}")
+    if (f.groupby("episode_id").family_id.nunique() > 1).any():
+        raise ValueError("an episode is assigned to more than one family")
+    if not f.date.astype(str).str[:4].astype(int).isin(YEARS).all():
+        raise ValueError(f"rows outside the confirmatory years {YEARS}")
+    f = f.sort_values(["family_id", "high", "ceiling", "site", "date"]).reset_index(drop=True)
+    rng = np.random.default_rng(seed)
+    out, cells = [], []
+    for (fam, high, ceil), g in f.groupby(["family_id", "high", "ceiling"], sort=True):
+        N = len(g)
+        lim = ceiling_high_cap if (high and ceil) else cap
+        n = N if lim is None else min(N, lim)
+        pick = g.iloc[np.sort(rng.choice(N, n, replace=False))].copy()
+        pick["N_cell"], pick["n_cell"] = N, n
+        pick["inclusion_probability"], pick["design_weight"] = n / N, N / n
+        out.append(pick)
+        cells.append({"family_id": fam, "high": bool(high), "ceiling": bool(ceil), "N": N, "n": n})
+    s = pd.concat(out, ignore_index=True)
+    s["target_id"] = [f"C{i:05d}" for i in rng.permutation(len(s)) + 1]
+    return s.sort_values("target_id").reset_index(drop=True), pd.DataFrame(cells)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("registry_dir")
+    ap.add_argument("out_dir")
+    ap.add_argument("--cap", type=int, required=True)
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--ceiling-high-cap", type=int, default=None)
+    ap.add_argument("--sizing-only", action="store_true")
+    ap.add_argument("--arms", type=int, default=5)
+    ap.add_argument("--repeats", type=int, default=3)
+    a = ap.parse_args()
+    rp = os.path.join(a.registry_dir, "PRIVATE_registry.csv.gz")
+    reg = pd.read_csv(rp)
+    auto = (reg.adjudication_source != "human").any()
+    if auto and not a.sizing_only:
+        sys.exit("REFUSED: the registry is AUTOMATED_PRE_ADJUDICATION. Finish the human review and rebuild it, "
+                 "or pass --sizing-only for a labeled budget estimate.")
+    # v13 (ChatGPT v12 audit): every refusal before any file is written
+    pops = sorted(reg.population.unique()) if "population" in reg else ["primary"]
+    if len(pops) != 1:
+        sys.exit(f"REFUSED: the registry mixes populations {pops}; sample each separately")
+    s, cells = sample(reg, a.cap, a.seed, a.ceiling_high_cap)
+    os.makedirs(a.out_dir, exist_ok=True)
+    tag = "SIZING_" if a.sizing_only else "PRIVATE_"
+    sp = os.path.join(a.out_dir, f"{tag}sample.csv")
+    s.to_csv(sp, index=False)
+    cp = os.path.join(a.out_dir, f"{tag}cells.csv")
+    cells.to_csv(cp, index=False)
+    n_req = len(s) * a.arms * a.repeats
+    by = s.groupby(["high", "ceiling"]).agg(rows=("site", "size"), families=("family_id", "nunique"))
+    man = {"label": "SIZING ONLY, pre-adjudication" if a.sizing_only else "confirmatory sample",
+           "population": pops[0],
+           "registry_sha256": hashlib.sha256(open(rp, "rb").read()).hexdigest(), "seed": a.seed, "cap": a.cap,
+           "design_config_sha256": config_sha(),
+           "sample_sha256": hashlib.sha256(open(sp, "rb").read()).hexdigest(),  # v12: binds sample to inputs
+           "cells_sha256": hashlib.sha256(open(cp, "rb").read()).hexdigest(),
+           "ceiling_high_cap": a.ceiling_high_cap, "rows": len(s), "families": int(s.family_id.nunique()),
+           "families_with_high": int(s[s.high].family_id.nunique()),
+           "planned_requests": n_req, "arms": a.arms, "repeats": a.repeats}
+    json.dump(man, open(os.path.join(a.out_dir, f"{tag}manifest.json"), "w"), indent=2)
+    print(by.to_string())
+    print(f"\n{man['label']}: {len(s)} site-days, {man['families']} families "
+          f"({man['families_with_high']} with a high day), {n_req} planned AI requests "
+          f"({a.arms} arms x {a.repeats} repeats). Outputs hold reference values: never give them to a model.")
+
+
+if __name__ == "__main__":
+    main()

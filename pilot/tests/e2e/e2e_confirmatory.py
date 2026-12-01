@@ -1,0 +1,616 @@
+"""End-to-end synthetic confirmatory test. v12 release gate (ChatGPT v11 audit:
+"a successful synthetic confirmatory run, beginning with a reviewed registry
+and ending with a family-weighted result").
+
+What it does, offline, in a temporary copy of the repository:
+  1. builds a synthetic world: 13 Oregon monitors on a line 25 km apart plus one
+     isolated monitor, 2018-2025 daily PM2.5, NOAA-HMS-style plume shapefiles,
+     one weather station with ISD-Lite hourly files, candidate smoke episodes
+     and their high site-days
+  2. runs the REAL pipeline: 05 review sheet -> 06 registry (human review,
+     including a merge and an exclusion) -> 07 sampler -> 07_context bridge
+     -> 08 prompts -> 12 comparator -> 13 confirmatory freeze (signed approval
+     rows) -> 09 generator (fake HTTP endpoint, tests/e2e/fake_provider.py)
+     -> validator postflight -> 10 scorer
+  3. recomputes the primary estimate from the raw files with its own code
+     (strict parser, family-level design-weighted Hajek rates) and checks it
+     against the scorer, then hand-checks one family
+  4. runs the negative cases; each must be refused with the expected reason
+
+Nothing here touches real EPA data or calls a model. Run from anywhere:
+    python pilot/tests/e2e/e2e_confirmatory.py [--keep]
+Exit code 0 means every check passed. About 7 minutes alone (the scorer bootstraps twice).
+"""
+import argparse
+import gzip
+import hashlib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+from shapely.geometry import box
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+MODEL = "claude-fixture-5-5"  # v13: a dateless ID from the 4.6 generation on is a pinned snapshot
+SEED = 11
+CHECKS = []
+
+
+def sha(p):
+    return hashlib.sha256(open(p, "rb").read()).hexdigest()
+
+
+def check(ok, what):
+    CHECKS.append((bool(ok), what))
+    print(("  PASS  " if ok else "  FAIL  ") + what, flush=True)
+    return ok
+
+
+def run(cmd, cwd, expect_ok=True, expect=(), label=None, env=None):
+    e = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "ANTHROPIC_API_KEY": "fixture-not-a-key", **(env or {})}
+    p = subprocess.run([sys.executable] + cmd, cwd=cwd, capture_output=True, text=True, env=e)
+    out = p.stdout + p.stderr
+    ok = (p.returncode == 0) == expect_ok and all(x in out for x in expect)
+    check(ok, label or " ".join(cmd)[:110])
+    if not ok:
+        print("    ---- output ----\n    " + out[-3000:].replace("\n", "\n    "))
+    return out
+
+
+# ---------------------------------------------------------------- fixture
+LAT0, LON0, STEP = 42.30, -121.50, 25.0
+R = 6371.0
+
+
+def build_fixture(fx):
+    os.makedirs(os.path.join(fx, "cache"), exist_ok=True)
+    dlat = STEP / (R * math.pi / 180)
+    sites = [{"site": f"41-900-{i:04d}", "site_name": f"Fixture Line {chr(65 + i)}", "lat": LAT0 + i * dlat,
+              "lon": LON0} for i in range(13)]
+    dlon = math.degrees(2 * math.asin(math.sin(145 / (2 * R)) / math.cos(math.radians(LAT0))))
+    sites.append({"site": "41-900-0099", "site_name": "Fixture Isolated", "lat": LAT0, "lon": LON0 + dlon})
+    S = pd.DataFrame(sites).assign(state="Oregon", region="West", n_instruments=1)
+    pats = [{0}, {0, 5, 6}, {3}, {2, 3, 9}]
+    rng = np.random.default_rng(2027)
+
+    def day(date, highs):
+        v = rng.uniform(8, 30, len(S)).round(1)
+        for i in highs:
+            v[i] = round(float(rng.uniform(40, 110)), 1)
+        return S.assign(date=date, pm25=v)
+
+    # confirmatory years: 24 one-family episodes, plus a 2-day episode, a screen reject,
+    # a review exclusion, a merge and an overlapping footprint
+    conf = [f"{y}-{md}" for y in range(2021, 2026) for md in ("07-10", "07-28", "08-15", "09-03", "09-21")]
+    ep_days, light_north = {}, set()
+    for f in range(24):
+        ep_days[f"E{f + 1:03d}"] = [(conf[f], pats[f % 4])]
+        if f % 5 == 4:
+            light_north.add(conf[f])
+    ep_days["E001"].append(("2021-07-11", pats[0]))
+    ep_days["E025"] = [(conf[24], {0, 5})]          # 2 high sites: the screen rejects it
+    ep_days["E026"] = [("2025-09-22", {0})]          # eligible, excluded at review
+    ep_days["E027"] = [("2021-08-16", {0})]          # eligible, merged into E003 at review
+    ep_days["E028"] = [(conf[3], {11})]              # same day as E004: overlapping footprints
+    frames, emap = {}, []
+    for e, days in ep_days.items():
+        for date, highs in days:
+            if date not in frames:
+                frames[date] = day(date, highs)
+            else:  # second episode on a date: add its highs to the same day
+                d = frames[date]
+                for i in highs:
+                    d.loc[i, "pm25"] = round(float(rng.uniform(40, 110)), 1)
+            for i in highs:
+                emap.append({"episode_id": e, "date": date, "i": i})
+    sd = pd.concat(frames.values(), ignore_index=True)
+    train = [f"{y}-{md}" for y in (2018, 2019, 2020)
+             for md in ("06-15", "07-05", "07-20", "08-01", "08-12", "08-25", "09-05", "09-18", "10-02", "10-15")]
+    tr = pd.concat([day(d, pats[k % 4]) for k, d in enumerate(train)], ignore_index=True)
+    light_north |= {d for k, d in enumerate(train) if k % 5 == 4}
+    cols = ["site", "date", "pm25", "n_instruments", "state", "site_name", "lat", "lon", "region"]
+    sd[cols].to_csv(os.path.join(fx, "site_days_2021_2025.csv"), index=False)
+    tr[cols].to_csv(os.path.join(fx, "site_days_2018_2020.csv"), index=False)
+
+    # HMS: Medium south of 43.6 N; north of it Medium, or Light on the "light_north" dates
+    tmp = os.path.join(fx, "_shp")
+    for date in sorted(set(sd.date) | set(tr.date)):
+        north = "Light" if date in light_north else "Medium"
+        g = gpd.GeoDataFrame({"Density": ["Medium", north]},
+                             geometry=[box(-123.5, 41.5, -118.5, 43.6), box(-123.5, 43.6, -118.5, 45.5)], crs=4326)
+        os.makedirs(tmp, exist_ok=True)
+        stem = f"hms_smoke{date.replace('-', '')}"
+        g.to_file(os.path.join(tmp, stem + ".shp"))
+        with zipfile.ZipFile(os.path.join(fx, "cache", stem + ".zip"), "w") as z:
+            for ext in (".shp", ".shx", ".dbf", ".prj", ".cpg"):
+                pth = os.path.join(tmp, stem + ext)
+                if os.path.exists(pth):
+                    z.write(pth, stem + ext)
+        shutil.rmtree(tmp)
+    dens = lambda date, lat: 2 if lat < 43.6 or date not in light_north else 1  # noqa: E731
+
+    # one weather station, ISD-Lite hourly files for 2018-2025
+    pd.DataFrame([{"USAF": "999001", "WBAN": "99999", "STATION NAME": "FIXTURE STATION", "CTRY": "US",
+                   "STATE": "OR", "ICAO": "", "LAT": "+43.000", "LON": "-121.450", "ELEV(M)": "+1000.0",
+                   "BEGIN": "20150101", "END": "20261231"}]).to_csv(os.path.join(fx, "isd-history.csv"),
+                                                                     index=False, quoting=1)
+    for y in range(2018, 2026):
+        t = pd.date_range(f"{y}-01-01", f"{y}-12-31 23:00", freq="h")
+        lines = [f"{x.year} {x.month:02d} {x.day:02d} {x.hour:02d} {int(150 + 80 * math.sin(2 * math.pi * x.hour / 24))}"
+                 f" 60 10130 270 25 0 0 -9999" for x in t]
+        with gzip.open(os.path.join(fx, "cache", f"isdlite_999001-99999-{y}.gz"), "wt") as fh:
+            fh.write("\n".join(lines) + "\n")
+
+    # candidate episodes (the screen's output) and the map of their high site-days
+    em = pd.DataFrame(emap).merge(S.reset_index().rename(columns={"index": "i"}), on="i")
+    em = em.merge(sd[["site", "date", "pm25"]], on=["site", "date"])
+    em["hms_density"] = [dens(d, la) for d, la in zip(em.date, em.lat)]
+    em["hms_note"] = ""
+    em[["site", "date", "pm25", "n_instruments", "state", "site_name", "lat", "lon", "region", "hms_density",
+        "hms_note", "episode_id"]].to_csv(os.path.join(fx, "site_days_episode.csv"), index=False)
+    rows = []
+    for e, g in em.groupby("episode_id"):
+        n = g.site.nunique()
+        fam = {"E027": "F27", "E028": "F28", "E025": "F25", "E026": "F26"}.get(e, f"F{int(e[1:]):02d}")
+        pk = g.loc[g.pm25.idxmax()]
+        rows.append({"episode_id": e, "start": g.date.min(), "end": g.date.max(), "days": g.date.nunique(),
+                     "region": "West", "states": "Oregon", "n_sites": n, "n_site_days": len(g),
+                     "peak_pm25": pk.pm25, "peak_site": pk.site_name, "peak_date": pk.date,
+                     "share_med_heavy_plume": round(float((g.hms_density >= 2).mean()), 2), "share_any_plume": 1.0,
+                     "center_lat": round(g.lat.mean(), 2), "center_lon": round(g.lon.mean(), 2),
+                     "winter_flag": False, "holiday_flag": False, "smoke_evidence": "strong",
+                     "single_site": n == 1, "long_merge": False, "near_other": 0,
+                     "eligible": e != "E025", "needs_review": False, "family_id": fam})
+    pd.DataFrame(rows).to_csv(os.path.join(fx, "candidates.csv"), index=False)
+    return sd, tr
+
+
+def fill_review(blank, out, mutate=None):
+    rv = pd.read_csv(blank, dtype=str).fillna("")
+    for i, r in rv.iterrows():
+        e = r.episode_id
+        dec = {"E026": "exclude", "E027": "merge_with:E003"}.get(e, "keep")
+        a_, b_ = dec, dec
+        if e == "E026":
+            a_, b_ = "exclude", "keep"
+        rv.loc[i, ["source_fires", "ground_consistent", "decision", "decision_reason", "reviewer_A", "reviewer_B",
+                   "agreement"]] = ["fixture fire", "yes", dec, f"fixture: {dec}", a_, b_,
+                                    "yes" if a_ == b_ else "no"]
+        rv.loc[i, "source_urls"] = "" if dec == "exclude" else "https://example.org/fixture-incident"
+        rv.loc[i, "resolved_note"] = "2026-11-28 fixture: no incident record, settled exclude" if a_ != b_ else ""
+        rv.loc[i, ["reviewer_A_signed", "reviewer_B_signed"]] = ["2026-11-28 AB", "2026-11-28 PS"]
+    if mutate:
+        mutate(rv)
+    rv.to_csv(out, index=False)
+
+
+def fill_approval(path, values, status="approved"):
+    t = open(path).read()
+    t = re.sub(r"\*\*Status:\*\*[^\n]*", f"**Status:** {status} (synthetic fixture only)", t)
+    out = []
+    for line in t.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("| ") and len(cells) == 4 and cells[0] not in ("Item",) and not set(cells[0]) <= set("-: "):
+            v = next((val for pre, val in values.items() if cells[0].startswith(pre)), "as in analysis_plan.json")
+            line = f"| {cells[0]} | {v} | 2026-11-28 AB | 2026-11-28 PS |"
+        out.append(line)
+    open(path, "w").write("\n".join(out) + "\n")
+
+
+# ---------------------------------------------------------------- independent recomputation
+def strict(text):
+    try:
+        v = json.loads(re.search(r"\{.*\}", str(text), re.S).group(0))["pm25_ug_m3"]
+    except Exception:
+        return None
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+        return None
+    return float(v)
+
+
+def recompute(P):
+    key = pd.read_csv(os.path.join(P, "scoring_key.csv"))
+    inp = pd.read_csv(os.path.join(P, "pilot_inputs.csv"))
+    gen = pd.read_csv(os.path.join(P, "gen_e2e.csv"))
+    gen["v"] = gen.raw_response.map(strict)
+    med = (gen.groupby(["target_id", "generation_condition"]).v
+           .apply(lambda s: s.dropna().median() if s.notna().sum() >= 2 else np.nan).unstack())
+    d = key.merge(inp[["target_id", "region"]], on="target_id").set_index("target_id").join(med)
+    pm = d.adjudicated_wildfire & (d.region == "West") & (d.truth_pm25 >= 35.5) & d.hms_plume.isin(["Medium", "Heavy"])
+    x = d[pm]
+    miss_b = (~(x.arm_b >= 35.5)).astype(float)  # unavailable (NaN) counts as a miss on a high day
+    miss_i = (~(x.baseline_idw >= 35.5)).astype(float)
+    w = x.design_weight
+    per = ((miss_b - miss_i) * w).groupby(x.family_id).sum() / w.groupby(x.family_id).sum()
+    return per, x, gen
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--keep", action="store_true", help="keep the temporary folder")
+    a = ap.parse_args()
+    T = tempfile.mkdtemp(prefix="e2e_confirmatory_")
+    print(f"working copy: {T}")
+    P, E, FX = os.path.join(T, "pilot"), os.path.join(T, "episodes"), os.path.join(T, "fx")
+    os.makedirs(os.path.join(P, "tests", "e2e"))
+    os.makedirs(E)
+    for f in os.listdir(os.path.join(ROOT, "pilot")):
+        if f.endswith(".py") or f in ("design_config.json", "collocated_disagreement.csv", "raw_sources_manifest.csv",
+                                      "inference_simulation.csv", "inference_simulation_q2_rule.csv", "analysis_plan.json",
+                                      "rare_effect_stress.csv"):
+            shutil.copy2(os.path.join(ROOT, "pilot", f), P)
+    shutil.copy2(os.path.join(ROOT, "pilot", "tests", "e2e", "fake_provider.py"), os.path.join(P, "tests", "e2e"))
+    for f in os.listdir(os.path.join(ROOT, "episodes")):
+        if f.endswith(".py"):
+            shutil.copy2(os.path.join(ROOT, "episodes", f), E)
+    shutil.copy2(os.path.join(ROOT, "PROTOCOL_APPROVAL.md"), T)
+    APPROVAL = os.path.join(T, "PROTOCOL_APPROVAL.md")
+
+    print("\n[1] synthetic fixture")
+    sd, tr = build_fixture(FX)
+    print(f"  {len(sd)} site-days 2021-2025, {len(tr)} site-days 2018-2020, "
+          f"{len(os.listdir(os.path.join(FX, 'cache')))} cached HMS/ISD files")
+
+    print("\n[2] review sheet and registry")
+    reg_args = [os.path.join(FX, "site_days_2021_2025.csv"), os.path.join(FX, "candidates.csv"),
+                os.path.join(FX, "site_days_episode.csv")]
+    run(["05_review_sheet.py", os.path.join(FX, "candidates.csv"), os.path.join(FX, "review_blank.csv")], E,
+        label="05 writes the blank review sheet")
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review_blank.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg_x")], E, expect_ok=False, expect=["review decisions are blank"],
+        label="NEG 06 refuses a blank review without --automated")
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review_blank.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg_auto"), "--automated"], E, label="06 --automated writes a labeled sizing registry")
+
+    def bad(rv):
+        rv.loc[rv.episode_id == "E005", ["decision", "reviewer_A", "reviewer_B"]] = "include"  # the v11 word
+        rv.loc[rv.episode_id == "E006", ["reviewer_B"]] = "exclude"  # agreement still says yes
+    fill_review(os.path.join(FX, "review_blank.csv"), os.path.join(FX, "review_bad.csv"), bad)
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review_bad.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg_x")], E, expect_ok=False,
+        expect=["E005: decision 'include' is not keep", "E006: agreement says 'yes'"],
+        label="NEG 06 refuses 'include' and an agreement that contradicts the two reviewers")
+    def weak(rv):  # v13 gate: kept without consistent ground evidence, a non-link source, one person signing twice
+        rv.loc[rv.episode_id == "E007", "ground_consistent"] = "no"
+        rv.loc[rv.episode_id == "E008", "source_urls"] = "not a URL"
+        rv.loc[rv.episode_id == "E009", "reviewer_B_signed"] = "2026-11-28 AB"
+        rv.loc[rv.episode_id == "E010", "reviewer_A_signed"] = "2026-02-31 AB"
+    fill_review(os.path.join(FX, "review_blank.csv"), os.path.join(FX, "review_weak.csv"), weak)
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review_weak.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg_x")], E, expect_ok=False,
+        expect=["E007: kept or merged while ground_consistent is 'no'", "E008: source_urls must be http(s) links",
+                "E009: reviewer_A_signed and reviewer_B_signed carry the same initials",
+                "E010: reviewer_A_signed 2026-02-31 is not a real calendar date"],
+        label="NEG 06 refuses weak evidence, a non-link source, one initials twice and an impossible date")
+    # v13: the real review path: two independent files, merged by 09_merge_reviews.py
+    blank = pd.read_csv(os.path.join(FX, "review_blank.csv"), dtype=str)
+    for who, ini in (("A", "AB"), ("B", "PS")):
+        rows = []
+        for e in blank.episode_id:
+            dec = {"E026": "exclude" if who == "A" else "keep", "E027": "merge_with:E003"}.get(e, "keep")
+            rows.append({"episode_id": e, "independent_decision": dec, "reason": f"fixture reviewer {who}: {dec}",
+                         "source_1_url": "https://example.org/fixture-incident", "source_2_url": "",
+                         "surface_smoke_evidence": "yes", "alternative_sources_checked": "none found",
+                         "proposed_family": "", "review_date": "2026-11-28", "initials": ini})
+        pd.DataFrame(rows).to_csv(os.path.join(FX, f"reviewer_{who}.csv"), index=False)
+    bad_b = pd.read_csv(os.path.join(FX, "reviewer_B.csv"), dtype=str)
+    bad_b.loc[0, "review_date"] = "2026-13-01"
+    bad_b.to_csv(os.path.join(FX, "reviewer_B_bad.csv"), index=False)
+    run(["09_merge_reviews.py", os.path.join(FX, "review_blank.csv"), os.path.join(FX, "reviewer_A.csv"),
+         os.path.join(FX, "reviewer_B_bad.csv"), os.path.join(FX, "merged_x.csv")], E, expect_ok=False,
+        expect=["not a real calendar date"], label="NEG 09_merge_reviews refuses an impossible review date")
+    run(["09_merge_reviews.py", os.path.join(FX, "review_blank.csv"), os.path.join(FX, "reviewer_A.csv"),
+         os.path.join(FX, "reviewer_B.csv"), os.path.join(FX, "merged.csv")], E,
+        expect=["1 to settle"], label="09_merge_reviews merges two independent reviews and lists the disagreement")
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "merged.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg_x")], E, expect_ok=False, expect=["E026: decision ''"],
+        label="NEG 06 refuses the merged sheet until the disagreement is settled in writing")
+    mg = pd.read_csv(os.path.join(FX, "merged.csv"), dtype=str).fillna("")
+    mg.loc[mg.episode_id == "E026", ["decision", "resolved_note"]] = ["exclude",
+                                                                      "2026-11-28 fixture: no incident record, settled exclude"]
+    mg.to_csv(os.path.join(FX, "review.csv"), index=False)
+    dis = pd.read_csv(os.path.join(FX, "merged_disagreements.csv"))
+    check(list(dis.episode_id) == ["E026"], "merge lists exactly the one disagreement (E026)")
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg_x"), "--max-km", "200"], E, expect_ok=False, expect=["differ from pilot/design_config"],
+        label="NEG 06 refuses a reviewed registry with a radius other than the config")
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "reg")], E, label="06 builds the reviewed registry")
+    reg = pd.read_csv(os.path.join(FX, "reg", "PRIVATE_registry.csv.gz"))
+    man = json.load(open(os.path.join(FX, "reg", "registry_manifest.json")))
+    check(not reg.episode_id.isin(["E026", "E027", "E025"]).any(), "registry: excluded, merged-away and rejected IDs absent")
+    m27 = reg[reg.date == "2021-08-16"]
+    check(len(m27) and (m27.episode_id == "E003").all() and (m27.family_id == "F03").all(),
+          "registry: E027 rows carry E003 and family F03 after the merge")
+    check(man.get("merges") == {"E027": "E003"} and man["source"] == "human", "registry manifest records the merge")
+    # v13 (ChatGPT v12 audit): a reviewed supplement must name the primary registry, and a site-day
+    # already in the primary never enters the supplement
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "supp_x"), "--population", "supplement"], E, expect_ok=False, expect=["--exclude-registry"],
+        label="NEG 06 refuses a reviewed supplement without --exclude-registry")
+    os.makedirs(os.path.join(FX, "other_pop"), exist_ok=True)
+    taken = reg[["site", "date"]].head(2)
+    taken.to_csv(os.path.join(FX, "other_pop", "PRIVATE_registry.csv.gz"), index=False, compression="gzip")
+    run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
+         os.path.join(FX, "supp"), "--population", "supplement", "--exclude-registry", os.path.join(FX, "other_pop")],
+        E, label="06 builds a supplement registry that excludes the other population's site-days")
+    sup = pd.read_csv(os.path.join(FX, "supp", "PRIVATE_registry.csv.gz"))
+    sman = json.load(open(os.path.join(FX, "supp", "registry_manifest.json")))
+    clash = sup.merge(taken, on=["site", "date"]).shape[0]
+    check(clash == 0 and sman["site_dates_removed_as_other_population"] == 2 and len(sup) == len(reg) - 2
+          and (sup.population == "supplement").all() and sman["excluded_registry_sha256"],
+          "supplement: the 2 site-days already in the other registry are dropped, logged and hash-bound")
+    ex = pd.read_csv(os.path.join(FX, "reg", "registry_exclusions.csv")).set_index("step").rows
+    check(ex.filter(like="two or more footprints").iloc[0] >= 1, "registry: overlapping footprints counted")
+    iso = reg[reg.site == "41-900-0099"]
+    check(len(iso) and (iso.n_neighbors < 3).all() and not iso.eligible_row.any(),
+          "registry: the isolated monitor (2 neighbors) is in the footprint but not eligible")
+    north_light = reg[(reg.lat >= 43.6) & (reg.hms_density == 1)]
+    check(len(north_light) and not north_light.eligible_row.any(), "registry: Light-plume rows are not eligible")
+    fam11 = reg[(reg.date == "2021-09-03") & (reg.site == "41-900-0011")]
+    check(len(fam11) == 1 and fam11.episode_id.iloc[0] == "E028", "registry: overlap goes to the nearest episode high")
+
+    print("\n[3] sampler")
+    run(["07_sample_confirmatory.py", os.path.join(FX, "reg_auto"), os.path.join(FX, "samp_x"), "--cap", "3",
+         "--seed", str(SEED)], E, expect_ok=False, expect=["AUTOMATED_PRE_ADJUDICATION"],
+        label="NEG sampler refuses an automated registry without --sizing-only")
+    run(["07_sample_confirmatory.py", os.path.join(FX, "reg_auto"), os.path.join(FX, "sizing"), "--cap", "3",
+         "--seed", str(SEED), "--sizing-only"], E, label="sampler writes a SIZING sample")
+    # v13 (ChatGPT v12 audit): a mixed-population registry is refused before any file is written
+    os.makedirs(os.path.join(FX, "reg_mixed"), exist_ok=True)
+    mixed = pd.read_csv(os.path.join(FX, "reg", "PRIVATE_registry.csv.gz"))
+    mixed.loc[mixed.index[:3], "population"] = "supplement"
+    mixed.to_csv(os.path.join(FX, "reg_mixed", "PRIVATE_registry.csv.gz"), index=False)
+    run(["07_sample_confirmatory.py", os.path.join(FX, "reg_mixed"), os.path.join(FX, "samp_mixed"), "--cap", "2",
+         "--seed", str(SEED)], E, expect_ok=False, expect=["mixes populations"],
+        label="NEG sampler refuses a mixed-population registry")
+    check(not os.path.exists(os.path.join(FX, "samp_mixed")), "the refused sampler wrote no output folder or file")
+    run(["07_sample_confirmatory.py", os.path.join(FX, "reg"), os.path.join(FX, "sample"), "--cap", "2",
+         "--seed", str(SEED)], E, label="sampler writes the PRIVATE confirmatory sample")
+    samp = pd.read_csv(os.path.join(FX, "sample", "PRIVATE_sample.csv"))
+    check(samp[samp.high & samp.ceiling].design_weight.eq(1).all(), "sample: ceiling highs are a census (weight 1)")
+    check((samp.design_weight > 1).any(), "sample: some strata are subsampled (weights above 1)")
+    print(f"  {len(samp)} targets, {samp.family_id.nunique()} families, weights "
+          f"{samp.design_weight.min():.2f}-{samp.design_weight.max():.2f}")
+
+    print("\n[4] confirmatory inputs, prompts, comparator")
+    ctx_args = [os.path.join(FX, "site_days_2021_2025.csv"), os.path.join(FX, "isd-history.csv"),
+                os.path.join(FX, "cache")]
+    tam = samp.copy()
+    tam.loc[0, "idw"] += 1.0
+    tam.to_csv(os.path.join(FX, "sample_tampered.csv"), index=False)
+    run(["07_context.py", os.path.join(FX, "sample_tampered.csv"), *ctx_args, os.path.join(FX, "ctx_x")], P,
+        expect_ok=False, expect=["neighbors differ from the registry"],
+        label="NEG 07_context refuses a sample whose IDW no longer matches the registry")
+    run(["07_context.py", os.path.join(FX, "sizing", "SIZING_sample.csv"), *ctx_args, os.path.join(FX, "ctx_x")], P,
+        expect_ok=False, expect=["not adjudicated"], label="NEG 07_context refuses a SIZING sample")
+    run(["07_context.py", os.path.join(FX, "sample", "PRIVATE_sample.csv"), *ctx_args, P], P,
+        label="07_context builds confirmatory inputs, key and manifest")
+    inp, key = pd.read_csv(os.path.join(P, "pilot_inputs.csv")), pd.read_csv(os.path.join(P, "scoring_key.csv"))
+    em = json.load(open(os.path.join(P, "evaluation_manifest.json")))
+    leak = {"truth_pm25", "family_id", "episode_id", "design_weight", "high", "ceiling", "adjudicated_wildfire",
+            "stratum", "baseline_idw", "idw", "max_neighbor"} & set(inp.columns)
+    check(not leak, f"inputs carry no truth, family, stratum or weight fields {sorted(leak) or ''}")
+    check({"family_id", "design_weight", "adjudicated_wildfire", "episode_id"} <= set(key.columns),
+          "scoring key carries family, episode, eligibility and design weight")
+    check(em["kind"] == "confirmatory" and em["design_config_sha256"] == sha(os.path.join(P, "design_config.json")),
+          "evaluation manifest: kind confirmatory, design-config hash recorded")
+    run(["08_prompts.py", "pilot_inputs.csv", "prompts.jsonl"], P, label="08 writes prompts (masking asserts pass)")
+    run(["12_contextual_comparator.py", os.path.join(FX, "site_days_2018_2020.csv"), os.path.join(FX, "isd-history.csv"),
+         os.path.join(FX, "cache"), "pilot_inputs.csv", ".", "--years", "2018", "2019", "2020",
+         "--final-train-years", "2018", "2019", "2020"], P, label="12 fits the comparator and stamps the config")
+    run(["17_detection_benchmark.py", "comparator_training.csv", "pilot_inputs.csv", "."], P,
+        label="17 fits the proposed detection benchmark and writes frozen flags")
+    run(["validate_v5.py", ".", "--n-targets", str(len(samp)), "--years", "2021", "2022", "2023", "2024", "2025"], P,
+        expect=["PREFLIGHT PASS"], label="validator preflight on the confirmatory inputs")
+
+    print("\n[5] confirmatory freeze and approval")
+    frz = ["13_freeze_plan.py", "unused_daily.csv", "--comparator", "comparator_predictions.csv", "--reuse-collocated",
+           "--mode", "confirmatory", "--provider", "anthropic", "--model", MODEL, "--temperature", "omit",
+           "--effort", "low", "--thinking", "disabled", "--max-tokens", "400", "--order-seed", "99",
+           "--approval", APPROVAL, "--detector", "detector_predictions.csv"]
+    good_samp = ["--sample-manifest", os.path.join(FX, "sample", "PRIVATE_manifest.json")]
+    run(frz + ["--sample-manifest", os.path.join(FX, "sizing", "SIZING_manifest.json")], P, expect_ok=False,
+        expect=["pre-adjudication sizing run"], label="NEG 13 refuses a SIZING sample")
+    run(frz + good_samp, P, expect_ok=False, expect=["not 'approved'", "needs 'YYYY-MM-DD INITIALS'"],
+        label="NEG 13 refuses the unsigned approval record")
+    alias = list(frz)
+    alias[alias.index(MODEL)] = "claude-fixture-4-5"
+    run(alias + good_samp, P, expect_ok=False, expect=["is an alias, not a pinned model ID"],
+        label="NEG 13 refuses a pre-4.6 dateless model name (an alias that can move)")
+    smf = json.load(open(os.path.join(FX, "sample", "PRIVATE_manifest.json")))
+    vals = {"Design configuration": sha(os.path.join(P, "design_config.json")),
+            "Prompts": "0" * 64,  # stale on purpose
+            "Comparator predictions": sha(os.path.join(P, "comparator_predictions.csv")),
+            "Generation": f"anthropic {MODEL}, temperature omitted, effort low, thinking disabled, max tokens 400, "
+                          f"3 repeats, order seed 99",
+            "Primary interpretation": "finite frame, conservative frame bound; Q1 as a generalization diagnostic",
+            "Localized-extremes supplement": "defer",
+            "Episode list": f"PRIVATE_registry.csv.gz {smf['registry_sha256']}",
+            "Sampling design": f"four strata per family, cap 2, ceiling highs census, seed {SEED}",
+            "Secondary detection benchmark": f"adopt; {sha(os.path.join(P, 'detector_predictions.csv'))}",
+            "Neighbor radius decision": "150 km (no common-target sensitivity needed)"}
+    fill_approval(APPROVAL, vals)
+    run(frz + good_samp, P, expect_ok=False, expect=["approval row 'Prompts' must contain"],
+        label="NEG 13 refuses an approval row whose hash differs from the file being frozen")
+    vals["Prompts"] = sha(os.path.join(P, "prompts.jsonl"))
+    fill_approval(APPROVAL, vals)
+    good_text = open(APPROVAL).read()
+    open(APPROVAL, "w").write(good_text.replace("2026-11-28 PS |", "2026-02-31 PS |", 1))
+    run(frz + good_samp, P, expect_ok=False, expect=["2026-02-31 is not a real calendar date"],
+        label="NEG 13 refuses an approval row dated 2026-02-31")
+    open(APPROVAL, "w").write("\n".join(l for l in good_text.splitlines() if not l.startswith("| Budget")) + "\n")
+    run(frz + good_samp, P, expect_ok=False, expect=["0 rows starting 'Budget' (needs exactly 1)"],
+        label="NEG 13 refuses an approval table missing a required row")
+    open(APPROVAL, "w").write(good_text)
+    eng = os.path.join(FX, "engineering_manifest.json")
+    shutil.copy2(os.path.join(ROOT, "pilot", "evaluation_manifest.json"), eng)
+    before = sha(os.path.join(P, "analysis_plan.json")) if os.path.exists(os.path.join(P, "analysis_plan.json")) else None
+    run(frz + good_samp + ["--eval-manifest", eng], P, expect_ok=False,
+        expect=["not built from a confirmatory sample"], label="NEG 13 refuses engineering-pilot inputs in confirmatory mode")
+    after = sha(os.path.join(P, "analysis_plan.json")) if os.path.exists(os.path.join(P, "analysis_plan.json")) else None
+    check(before == after, "a refused freeze leaves analysis_plan.json untouched")
+    run(frz + good_samp, P, label="13 confirmatory freeze succeeds with signed, matching rows")
+    plan = json.load(open(os.path.join(P, "analysis_plan.json")))
+    check(plan["mode"] == "confirmatory" and plan["inference"]["analysis_unit"] == "family_id"
+          and plan["primary_population"]["eligibility_column"] == "adjudicated_wildfire"
+          and plan["primary_population"]["years"] == [2021, 2022, 2023, 2024, 2025],
+          "plan activates family_id, adjudicated_wildfire and 2021-2025")
+    check(plan["generation"]["model"] == MODEL and plan["approval"]["record_sha256"] == sha(APPROVAL),
+          "plan freezes the snapshot and the approval record hash")
+
+    print("\n[6] generation")
+    gen_cmd = ["prompts.jsonl", "pilot_inputs.csv", "gen_e2e.csv", "--provider", "anthropic", "--model", MODEL,
+               "--repeats", "3", "--temperature", "omit", "--effort", "low", "--thinking", "disabled",
+               "--max_tokens", "400", "--order-seed", "99"]
+    mock = list(gen_cmd)
+    mock[mock.index("anthropic")] = "mock"
+    run(["09_generate.py", *mock[:2], "gen_mock_x.csv", *mock[3:]], P, expect_ok=False,
+        expect=["mock provider in a confirmatory run"], label="NEG 09 refuses the mock provider in confirmatory mode")
+    run(["tests/e2e/fake_provider.py", "wrong_model", "09_generate.py", "prompts.jsonl", "pilot_inputs.csv",
+         "gen_wrong_x.csv", *gen_cmd[3:]], P, expect_ok=False, expect=["not the frozen snapshot"],
+        label="NEG 09 stops when the provider returns a different model")
+    good_approval = open(APPROVAL).read()
+    open(APPROVAL, "a").write("\nedited after the freeze\n")
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *gen_cmd], P, expect_ok=False,
+        expect=["edited since the plan froze it"], label="NEG 09 refuses an approval record edited after the freeze")
+    open(APPROVAL, "w").write(good_approval)
+    cfgp = os.path.join(P, "design_config.json")
+    good_cfg = open(cfgp).read()
+    open(cfgp, "w").write(good_cfg.replace('"neighbor_max_km": 150', '"neighbor_max_km": 200'))
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *gen_cmd], P, expect_ok=False,
+        expect=["design_config.json changed"], label="NEG 09 refuses a design config changed after the inputs")
+    open(cfgp, "w").write(good_cfg)
+    for f in ("gen_wrong_x.csv", "gen_wrong_x.csv.manifest.json", "gen_e2e.csv", "gen_e2e.csv.manifest.json"):
+        if os.path.exists(os.path.join(P, f)):
+            os.remove(os.path.join(P, f))
+    # force every identified answer for one census ceiling high to fail, so "unavailable" is exercised
+    # and for one below-line day, so the false-alarm bounds must open up
+    first = samp[samp.high & samp.ceiling & (samp.hms_density >= 2)].sort_values(["date", "site"]).iloc[0]
+    low1 = samp[~samp.high & (samp.hms_density >= 2)].sort_values(["date", "site"]).iloc[0]
+    pat = lambda r: re.escape(f'"{r.site_name}" in Oregon') + r"[^\n]*" + re.escape(f"on {r.date}.")  # noqa: E731
+    fake_log = os.path.join(FX, "fake_provider_mismatch.log")
+    fail_env = {"FAKE_FAIL_PATTERN": f"{pat(first)}|{pat(low1)}", "FAKE_LOG": fake_log,
+                "FAKE_EXPECT": json.dumps({"no_temperature": True, "output_config": {"effort": "low"},
+                                           "thinking": {"type": "disabled"}, "max_tokens": 400})}
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *gen_cmd], P, label="09 runs the full grid",
+        env=fail_env)
+    g = pd.read_csv(os.path.join(P, "gen_e2e.csv"))
+    check(len(g) == len(samp) * 5 * 3, f"generation grid complete ({len(g)} rows)")
+    check(not os.path.exists(fake_log), "every request omitted temperature and carried effort low, thinking disabled "
+          "and max_tokens 400" + ("" if not os.path.exists(fake_log) else f": {open(fake_log).read()[:200]}"))
+    check(not (pd.to_numeric(g.ai_pm25_ug_m3, errors="coerce") == 999).any(),
+          "the number inside every thinking block was ignored (text blocks only)")
+    junk = g.raw_response.str.contains('"41"|true|about 40', regex=True)
+    check(junk.any() and (~g.parse_ok[junk]).all(), f"strict parser rejects {int(junk.sum())} string/true/prose answers")
+    run(["validate_v5.py", ".", "--run", "gen_e2e.csv", "--n-targets", str(len(samp)), "--years", "2021", "2022",
+         "2023", "2024", "2025"], P, expect=["POSTFLIGHT PASS"], label="validator postflight on the run")
+
+    print("\n[7] scoring")
+    sc = ["10_score.py", "scoring_key.csv", "gen_e2e.csv", "prompts.jsonl", "scores_e2e.csv", "--approval", APPROVAL]
+    run(sc + ["--detector", "detector_predictions.csv"], P, expect_ok=False, expect=["requires --comparator"],
+        label="NEG 10 refuses confirmatory scoring without the comparator")
+    run(sc + ["--comparator", "comparator_predictions.csv"], P, expect_ok=False, expect=["pass --detector"],
+        label="NEG 10 refuses to drop a frozen detector benchmark")
+    sc += ["--detector", "detector_predictions.csv"]
+    run(sc + ["--comparator", "comparator_predictions.csv", "--allow-mock"], P, expect_ok=False,
+        expect=["--allow-mock is refused"], label="NEG 10 refuses --allow-mock in confirmatory mode")
+    out = run(sc + ["--comparator", "comparator_predictions.csv"], P, expect=["PRIMARY VERDICT: FRAME RESULT (primary"],
+              label="10 scores the confirmatory run and leads with the frame result")
+    s = pd.read_csv(os.path.join(P, "scores_e2e.csv"))
+    est = s[(s.population == "primary") & (s.comparison == "PRIMARY arm_b - idw") & (s.metric == "miss_usg_smoke")]
+    per, x, gen = recompute(P)
+    mine = float(per.mean())
+    check(len(est) == 1 and abs(est.estimate.iloc[0] - mine) < 6e-5,
+          f"primary estimate: scorer {est.estimate.iloc[0]:.4f} = independent recomputation {mine:.4f} "
+          f"({len(per)} families, {len(x)} smoke-supported USG+ site-days)")
+    units = pd.read_csv(os.path.join(P, "scores_e2e_units.csv"))
+    check(set(units.family_id.astype(str)) >= set(per.index.astype(str)), "units table lists every primary family")
+    # hand check: the family with the most primary rows, written out
+    # the family whose primary rows carry the largest design weight (most rows on ties), so weights matter
+    fam = x.groupby("family_id").agg(w=("design_weight", "max"), n=("design_weight", "size")).sort_values(
+        ["w", "n"], ascending=False).index[0]
+    xf = x[x.family_id == fam]
+    num_b = sum(w * (0 if (b == b and b >= 35.5) else 1) for w, b in zip(xf.design_weight, xf.arm_b))
+    num_i = sum(w * (0 if i >= 35.5 else 1) for w, i in zip(xf.design_weight, xf.baseline_idw))
+    W = float(xf.design_weight.sum())
+    print(f"  hand check {fam}: {len(xf)} rows, weights {xf.design_weight.round(3).tolist()}; arm_b weighted misses "
+          f"{num_b:.3f}/{W:.3f} = {num_b / W:.4f}; IDW {num_i:.3f}/{W:.3f} = {num_i / W:.4f}; "
+          f"difference {(num_b - num_i) / W:.4f}")
+    check(abs((num_b - num_i) / W - per[fam]) < 1e-12, f"hand check of {fam} matches the vectorised rate")
+    # finite-frame design interval, recomputed as a stratified mean with known cell sizes
+    inf = pd.read_csv(os.path.join(P, "scores_e2e_inference.csv")).iloc[0]
+    yv = (~(x.arm_b >= 35.5)).astype(float) - (~(x.baseline_idw >= 35.5)).astype(float)
+    var = 0.0
+    for fam_, g in x.assign(y=yv).groupby("family_id"):
+        Nf = g.groupby("stratum").N_cell.first().sum()
+        for _, h in g.groupby("stratum"):
+            N_, n_ = float(h.N_cell.iloc[0]), float(h.n_cell.iloc[0])
+            if n_ < N_ and len(h) >= 2:
+                var += (N_ / Nf) ** 2 * (1 - n_ / N_) * h.y.var(ddof=1) / n_
+    half = 1.959963984540054 * math.sqrt(var) / len(per)
+    check(half > 0 and abs(inf.finite_frame_ci95_low - (mine - half)) < 1e-9
+          and abs(inf.finite_frame_ci95_high - (mine + half)) < 1e-9,
+          f"finite-frame design interval matches a hand stratified-variance formula (+/-{half:.4f}; t interval "
+          f"+/-{(inf.t_ci95_high - inf.t_ci95_low) / 2:.4f}; Hoeffding +/-{(inf.hoeffding_ci95_high - inf.hoeffding_ci95_low) / 2:.4f})")
+    # v13 conservative frame bound: sqrt(2 log 40 sum a^2 / n) over sampled cells, a = (N_h / N_family) / U
+    s2 = 0.0
+    for fam_, g_ in x.groupby("family_id"):
+        cells_ = g_.groupby("stratum").agg(N=("N_cell", "first"), n=("n_cell", "first"))
+        a_ = cells_.N / cells_.N.sum() / len(per)
+        sm = cells_.n < cells_.N
+        s2 += float(((a_[sm] ** 2) / cells_.n[sm]).sum())
+    hw = math.sqrt(2 * math.log(40) * s2)
+    check(abs(inf.frame_bound_half_width - hw) < 1e-12 and bool(inf.frame_bound_exact_cells)
+          and abs(inf.frame_bound_low - max(-1, mine - hw)) < 1e-9,
+          f"conservative frame bound matches a hand formula (±{hw:.4f}; exact cells)")
+    check(0 <= inf.arm_b_repeat_flag_unstable_share <= 1, f"repeat instability reported "
+          f"({inf.arm_b_repeat_flag_unstable_share:.1%} of primary site-days straddle 35.5 across arm_b repeats)")
+    rec = pd.read_csv(os.path.join(P, "scores_e2e_recovery.csv"))
+    rb = rec[rec.method == "arm_b"].iloc[0] if "method" in rec else rec.iloc[0]
+    cells = ["both_detect", "method_recovers", "method_loses", "both_miss", "unavailable_on_smoke_usg"]
+    check(int(sum(rb[c] for c in cells)) == int(rb.smoke_usg_days) == len(x),
+          f"recovery matrix: five cells add to the {len(x)} smoke-supported USG+ site-days")
+    check(rb.unavailable_on_smoke_usg >= 1, "recovery matrix: the forced unavailable high day is its own category")
+    lo, cc, hi = rb.false_alarm_rate_lower, rb.false_alarm_rate_complete_case, rb.false_alarm_rate_upper
+    check(lo <= cc + 1e-12 and cc <= hi + 1e-12 and hi > lo, f"weighted false-alarm bounds bracket the complete-case rate "
+          f"({lo:.3f} <= {cc:.3f} <= {hi:.3f})")
+    check(rec.method.str.startswith("logit_detector").sum() == 1, "recovery matrix includes the detector (flags only)")
+    # radius-sensitivity code path: a scratch copy whose plan asks for a 60 km common-target view
+    P2 = os.path.join(T, "pilot_radius")
+    shutil.copytree(P, P2)
+    shutil.copy2(os.path.join(P, "tests", "e2e", "fake_provider.py"), os.path.join(P2, "tests", "e2e"))
+    pl = json.load(open(os.path.join(P2, "analysis_plan.json")))
+    pl["inference"]["radius_sensitivity_km"] = 60
+    json.dump(pl, open(os.path.join(P2, "analysis_plan.json"), "w"), indent=2)
+    em2 = json.load(open(os.path.join(P2, "evaluation_manifest.json")))
+    em2["analysis_plan_sha256"] = sha(os.path.join(P2, "analysis_plan.json"))  # test-only re-freeze
+    json.dump(em2, open(os.path.join(P2, "evaluation_manifest.json"), "w"), indent=2)
+    run(sc + ["--comparator", "comparator_predictions.csv"], P2,
+        label="10 runs the radius-sensitivity view (scratch copy, plan re-frozen for the test)")
+    inf2 = pd.read_csv(os.path.join(P2, "scores_e2e_inference.csv"))
+    rs = inf2[inf2.population.str.contains("within 60 km")]
+    check(len(rs) == 1 and 0 < rs.units.iloc[0] < len(per), f"radius sensitivity row: {int(rs.units.iloc[0]) if len(rs) else 0} "
+          f"of {len(per)} families keep a smoke-supported USG+ target with >= 3 neighbors within 60 km")
+    print("\n" + "\n".join(line for line in out.splitlines() if line.startswith(("PRIMARY", "Q1", "Q2"))))
+
+    n_fail = sum(not ok for ok, _ in CHECKS)
+    print(f"\n{len(CHECKS) - n_fail}/{len(CHECKS)} end-to-end checks passed" + ("" if not n_fail else f"; {n_fail} FAILED"))
+    if not a.keep and not n_fail:
+        shutil.rmtree(T)
+    else:
+        print(f"kept {T}")
+    sys.exit(1 if n_fail else 0)
+
+
+if __name__ == "__main__":
+    main()

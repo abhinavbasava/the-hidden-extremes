@@ -1,0 +1,5 @@
+method,high,low,miss,false_alarm,balanced_error,hidden_high,hidden_low,hidden_recovered,hidden_false_alarm
+logistic,2338,7401,169,896,0.0966743622026894,119,6132,21,117
+neighbor_max,2338,7401,119,1269,0.11118075968047691,119,6132,0,0
+idw_flag,2338,7401,396,384,0.11063020753328018,119,6132,0,0
+frozen_style_regression,2338,7401,310,519,0.10135880881701764,119,6132,0,1

@@ -28,3 +28,13 @@ Use separate branches for proposed changes. Run relevant tests before opening a 
 Update PROJECT_STATUS.md and CHANGELOG.md whenever major project milestones or decisions change.
 
 Never commit API keys, passwords, or private credentials.
+
+## Repository rules added in v9
+
+1. Read `PROJECT_STATUS.md`, then `pilot/README.md`, before changing anything.
+2. Keep the pipeline. Fix it in place; do not start a new project.
+3. Never give a generating process or session the scoring key, the reference values, or `pilot/scoring_key.csv`.
+4. Run `python pilot/11_selftest.py` before every commit that touches `pilot/`. Do not commit if it fails.
+5. Change the analysis plan only through `pilot/13_freeze_plan.py`, before any confirmatory generation, with the reason in its change log.
+6. Each new version replaces the previous one on `main` (old versions stay in history and tags); record it in `CHANGELOG.md`.
+

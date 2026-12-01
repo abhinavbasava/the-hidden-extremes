@@ -1,0 +1,16 @@
+{
+  "source":"AUTOMATED_PRE_ADJUDICATION",
+  "foot_km":150.0,
+  "neighbor_km":[
+    10,
+    200.0
+  ],
+  "min_neighbors":3,
+  "families_with_eligible_high":22,
+  "inputs_sha256":{
+    "site_days.csv.gz":"0f397d68aad78c66f2103e716c2b4aef85abae2cc4f56d3ee3c69f3c9c1aacac",
+    "candidate_smoke_episodes_v2.csv":"38a84b50a4c48097ab8759ef967dc8d2962c1c7d55efcc1089a0569c471cd865",
+    "site_days_episode.csv.gz":"dddbad010d917a59481ae7ccf2b019a4d880e782c93cbd408dc864a92951d32a",
+    "review_sheet.csv":"cd1f86c056811eca7ca53ff3d8a393edf4c13b3e3f1b8482518271612fa311f1"
+  }
+}

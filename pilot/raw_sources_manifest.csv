@@ -1,0 +1,7 @@
+file,url,sha256,role
+daily_88101_2018.zip,https://aqs.epa.gov/aqsweb/airdata/daily_88101_2018.zip,a82e60b1bd486ebd23adacedd4f1822a41cda0985194b3a21898e135cdf468e5,archive as downloaded
+daily_88101_2018.csv,extracted from https://aqs.epa.gov/aqsweb/airdata/daily_88101_2018.zip,e764c1175ec19b86d2f09e6da28299ac0ccf2894d2042b86134e3ee833117f18,extracted CSV read by 01_site_days.py and 13_freeze_plan.py
+daily_88101_2019.zip,https://aqs.epa.gov/aqsweb/airdata/daily_88101_2019.zip,88b9b0b1bbd0c7545ffc07959a5ecbd4c6fbe951c67ea648cef70cafe956af53,archive as downloaded
+daily_88101_2019.csv,extracted from https://aqs.epa.gov/aqsweb/airdata/daily_88101_2019.zip,44fc8f23d9f7b4ce7bce059db65266b3ef6f17851302d91904aa8dc857f95e3e,extracted CSV read by 01_site_days.py and 13_freeze_plan.py
+daily_88101_2020.zip,https://aqs.epa.gov/aqsweb/airdata/daily_88101_2020.zip,18283fe4ffceb53e3091a7fa7de57a2d5b925ce3d56a08d3518021e00212a3ec,archive as downloaded
+daily_88101_2020.csv,extracted from https://aqs.epa.gov/aqsweb/airdata/daily_88101_2020.zip,3e156cb5c1b693cea059f5db3978e28bd01601d7a740b939b6eeb88bf6b31f6a,extracted CSV read by 01_site_days.py and 13_freeze_plan.py

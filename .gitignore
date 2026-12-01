@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# The Hidden Extremes (project-specific)
+cache/
+train_cache/
+gen_mock.csv*
+scores_mock*
+generations.csv*
+*.key
+
+# v11: registry and sample outputs hold reference values
+PRIVATE_*
+SIZING_sample.csv

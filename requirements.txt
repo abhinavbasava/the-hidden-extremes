@@ -1,0 +1,15 @@
+# Tested with Python 3.13. Versions are the ones the v12 self-test and end-to-end test ran on.
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+geopandas==1.2.0
+shapely==2.2.0
+pyogrio==0.13.0
+timezonefinder==9.2.0
+# v12: figures, the proposed detection benchmark and the test suites
+matplotlib==3.11.2
+scikit-learn==1.9.1
+pytest==9.1.1
+# Only for real generation (09_generate.py); keys stay in environment variables.
+# anthropic
+# openai

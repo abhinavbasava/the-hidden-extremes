@@ -1,0 +1,21 @@
+{
+  "source":"AUTOMATED_PRE_ADJUDICATION",
+  "population":"supplement",
+  "foot_km":150,
+  "neighbor_km":[
+    10,
+    150.0
+  ],
+  "min_neighbors":3,
+  "design_config_sha256":"29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
+  "merges":{
+
+  },
+  "families_with_eligible_high":34,
+  "inputs_sha256":{
+    "site_days.csv.gz":"0f397d68aad78c66f2103e716c2b4aef85abae2cc4f56d3ee3c69f3c9c1aacac",
+    "supplement_candidates.csv":"239c9d1e63e3de0b11fc55329a9ef0e9d623356af0d19e099e0bdd36bd0ee372",
+    "site_days_episode.csv.gz":"dddbad010d917a59481ae7ccf2b019a4d880e782c93cbd408dc864a92951d32a",
+    "supplement_review_sheet.csv":"f70a29243bffdce0698e1422d5f1a2b38ce26b2830bf485f3ca6f7ff46d6a024"
+  }
+}

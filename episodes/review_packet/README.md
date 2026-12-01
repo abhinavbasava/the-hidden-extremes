@@ -1,0 +1,74 @@
+# Independent review packet (v13)
+
+ChatGPT built these two files in its v12 audit (Nov 29, 2026). Claude checked
+them against `episodes/review_sheet.csv`: same 56 episode IDs, same order, no
+decision filled in, and the two files are identical before anyone starts.
+
+| File | Who fills it |
+|---|---|
+| `primary_reviewer_A.csv` | Abhinav, alone |
+| `primary_reviewer_B.csv` | Pratyush, alone |
+
+## Rules
+
+1. Each partner reviews all 56 candidates. Do not split them 28 and 28.
+2. Do not open the other partner's file, and do not look at any AI output,
+   until both files are finished.
+3. Per row, fill: `independent_decision` (`keep`, `exclude` or
+   `merge_with:E0NN`), `reason` (your own words), `source_1_url`,
+   `source_2_url` (links you actually read), `surface_smoke_evidence`
+   (`yes`, `no` or `unclear`), `alternative_sources_checked` (dust,
+   prescribed fire, fireworks, industry, a faulty monitor), `proposed_family`
+   (blank unless you think the family is wrong; say why in `reason`),
+   `review_date` (YYYY-MM-DD) and `initials`.
+4. `surface_smoke_evidence = yes` means ground monitors rose and fell with
+   the plume at the peak, the start, the end and the far edges of the
+   episode. A news story about one city does not confirm a seven-state family.
+5. Lack of evidence is not evidence of absence. Mark `unclear` rather than
+   guess. An episode can be kept only when BOTH partners answer `yes`.
+6. Never change a decision after seeing AI results.
+
+## What the leads are and are not
+
+Seven rows carry a `source_lead`. They are starting points for a search,
+not adjudications.
+
+- Three of the seven leads (E007, E011, E021) point to **Southeast**
+  episodes. The packet has four Southeast rows in all (`region` column). The
+  registry builder keeps West episodes only, so none of the four enters the
+  primary study. `06_build_registry.py` still needs a decision on every row,
+  so for these four write `exclude`, `surface_smoke_evidence = unclear` and
+  the reason "outside the West primary population (not adjudicated)". That is
+  a scope decision, not a smoke finding; do not cite it as one.
+- E001's lead is NOAA's national August 2021 summary: regional context only.
+  It says nothing about individual monitors or the September dates.
+- E028 (January 2025, Los Angeles) has the strongest lead: Schollaert et al.
+  2025 (*Environ. Sci. Technol. Lett.*) plus the South Coast AQMD response page.
+
+## Evidence tools and their limits (checked by Claude, Nov 29)
+
+- EPA exceptional-events tools: the HYSPLIT trajectory layer covers
+  2023-2025 only, so 2021-2022 episodes need other evidence.
+- EPA PM2.5 tiering tool: a flagged record is a lead, not proof of smoke.
+- EPA EMBER: modeled, not observed, and its published runs cover ozone
+  (2021-2025). Do not cite it as PM2.5 evidence.
+- Liu et al. (2024, *IJWF*, doi:10.1071/WF23148): an overhead plume does not
+  prove surface smoke, which is why rule 4 asks for ground readings.
+
+## After both files are done
+
+```
+cd episodes
+python 09_merge_reviews.py review_sheet.csv review_packet/primary_reviewer_A.csv \
+       review_packet/primary_reviewer_B.csv merged_review_sheet.csv
+```
+
+The merge refuses a missing row, a blank reason, an impossible date or the
+same initials in both files. It writes `merged_review_sheet_disagreements.csv`.
+Settle each disagreement together, in writing: fill `decision` and a dated
+`resolved_note` in the merged sheet. `06_build_registry.py` refuses the sheet
+until every disagreement is settled, every kept or merged episode has
+`ground_consistent = yes`, and every source is an http(s) link.
+
+The supplement (83 candidates, `supplement_review_sheet.csv`) follows the same
+rules, but only if the team adopts it before the freeze.

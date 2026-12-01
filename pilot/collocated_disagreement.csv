@@ -1,0 +1,12 @@
+subset,weighting,ordered_pairs_A_usg,site_days,clusters,B_misses,instrument_miss_rate
+all collocated USG+ (A >= 35.5),ordered pair,1914,761,233,318,0.16614420062695925
+"West, July-October (bound context)",ordered pair,1034,423,88,120,0.11605415860735009
+"West, July-October, each region x date counts equally",cluster,1034,423,88,120,0.21517092554973685
+"West, July-October, same method code (closest to QA precision pairs)",ordered pair,267,138,56,23,0.08614232209737828
+"West, July-October, different method codes",ordered pair,767,344,84,97,0.12646675358539766
+"West, May-October",ordered pair,1047,431,94,125,0.11938872970391595
+"West, all months",ordered pair,1892,750,225,312,0.1649048625792812
+Southeast,ordered pair,22,11,8,6,0.2727272727272727
+"West, July-October, smoke-supported (Medium/Heavy HMS over the site)",ordered pair,851,332,61,71,0.08343125734430082
+"West, all months, smoke-supported",ordered pair,942,367,74,76,0.08067940552016985
+pair median 35.5-55.4 (near the line),ordered pair,1174,424,182,118,0.10051107325383304

@@ -1,0 +1,78 @@
+# Changelog
+
+Each version replaces the previous one on `main`; tags keep every version.
+Details live in `pilot/README.md` ("Changes from ...").
+
+- **v13 (Nov 29, 2026), after the ChatGPT v12 audit.** Review gate: kept or
+  merged episodes need `ground_consistent = yes` from both partners and
+  http(s) sources; signed reviewer columns; new `episodes/09_merge_reviews.py`
+  merges two independent review files (ChatGPT's packet in
+  `episodes/review_packet/`). Approval gate: all 19 rows exactly once, real
+  non-future dates, two different sets of initials. The sampler refuses
+  before writing; a reviewed supplement must exclude the primary's
+  site-days (`--exclude-registry`). Scorer: FRAME RESULT first, with
+  ChatGPT's conservative frame bound, degenerate-cell count and the arm_b
+  repeat-straddle share; Q1 relabeled a generalization diagnostic; the
+  finite frame PROPOSED as the primary interpretation. Generator and freeze:
+  `--temperature omit`, `--effort`, `--thinking` (including
+  `between_tools`), API version recorded, pinned-model check that accepts
+  dateless IDs from the 4.6 generation on; fake provider checks the request
+  body and sends a thinking block the generator must ignore; postflight
+  refuses 1% or more `max_tokens` stops. 200 km figure set via
+  `18_radius_validation.py --rows`. Datasheet and coordinator email drafts.
+  Corrected Claude's v12 detector wording and "assumption-free" Hoeffding
+  label. Self-test 31/31, end-to-end 75/75 with 25 refusals, 27 unit tests.
+- **v12 (Nov 29, 2026), after the ChatGPT v11 audit.** The confirmatory
+  path runs end to end on synthetic data (`pilot/tests/e2e/`), with negative
+  cases for every gate. Fixed ChatGPT's four P0 defects: confirmatory mode
+  activates the family unit and adjudication filter; the sampler output
+  enters `07_context.py` through a bridge; one `design_config.json` drives
+  every stage; the approval gate needs dated, matching rows from both
+  partners. Strict review validation (Claude's v11 "include" bug), strict
+  JSON-number parsing, weighted and labeled false-alarm bounds, an
+  unavailable category, hash chain from registry to key, fail-closed
+  scoring, refusals before any file write. Stress test rebuilt on the real
+  sampled structure with a calibrated control and risk-dependent effects.
+  New: Hoeffding and finite-frame intervals, radius validation, footprint
+  sensitivity, a localized-extremes supplement path, a proposed
+  class-balanced logistic detection benchmark, figures redrawn. Corrected
+  Claude's v11 claims about the rubric label, Hoeffding and Bahadur-Savage.
+  Self-test 31/31 (it caught a v12 scorer crash, fixed); end-to-end 58/58
+  with 17 refusals; 25 unit tests. Logs in `pilot/test_logs/`.
+- **v11 (Nov 29, 2026), after the ChatGPT v10 audit.** Q1 states its
+  assumption and prints a tipping point; Q2 becomes a descriptive sensitivity;
+  `16_rare_effect_stress.py` tests rare-family mixtures with real family sizes
+  and noise. Ceiling recovery is a key secondary. Design weights,
+  family-clustered episode intervals and false-alarm bounds are in the
+  scorer. The plan fixes generation settings and the approval hash, and the
+  freeze step, generator and scorer enforce them in confirmatory mode.
+  Proposed registry builder, exclusion ledger and stratified sampler (from
+  ChatGPT's scaffold) with tests. Sizing runs show only 17 families eligible
+  under the 150 km rule (22 at 200 km): a team decision. Added a regenerable
+  hidden-extreme figure and screen figure, a research register with
+  verification status, a weakness register, a semifinal practice plan and a
+  data dictionary draft. Self-test 31/31.
+- **v10 (Nov 28, 2026), after the ChatGPT v9 audit.** EPA source data
+  rebuilt without the original T640/T640X streams (method 236/238), one vote
+  per instrument, QC count files; every dependent file rerun (pilot 39 of 50
+  targets new, comparator, episodes 56 eligible / 27 families, plan). Q1 now
+  needs the exact sign-flip test as well as the t interval. Q2 now uses a 98%
+  studentized bootstrap: the corrected simulation (calibrated so the true gap
+  sits at the bound) showed the v9 90% t rule falsely claiming equivalence in
+  up to 18% of runs. Recovery matrix, self-hash and approval gate in the
+  scorer; `PROTOCOL_APPROVAL.md`; instrument table with smoke-supported
+  subsets; the v9 claim that 9 points is stricter than instrument
+  disagreement withdrawn. Self-test 26/26.
+- **v9 (Nov 26, 2026), after the ChatGPT v8 audit.** Instrument table
+  corrected (raw and corrected T640X streams are one instrument: 12.6%, not
+  8.9%); unit t interval chosen by a coverage simulation; scorer bound to the
+  frozen plan (unit, method, guard, eligibility), full-precision verdicts,
+  blank-unit and prompt/input hash refusals, discordance and zero-spread
+  guard, leave-one-unit-out flag; IDW ceiling diagnostic; primary population
+  proposal revised to West, adjudicated wildfire smoke, any month; repo-root
+  files added.
+- **v8 (Nov 26).** Primary population enforced; Q2 at 5 and 9 points;
+  inference guard; comparator sensitivity script; raw EPA hashes.
+- **v7 (Nov 25).** Bootstrap multiplicity fix; reworked comparator;
+  analysis plan frozen.
+- v3-v6: earlier pilot builds (superseded).

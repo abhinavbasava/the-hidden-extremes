@@ -1,0 +1,4 @@
+footprint_km,neighbor_radius_km,eligible_high,eligible_low,low_all_neighbors_below_35_5,families_with_high,families_with_low,families_with_both
+100,200,1724,1321,362,22,17,16
+150,200,1724,2333,1087,22,20,19
+200,200,1724,3417,1891,22,22,21

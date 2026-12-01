@@ -1,0 +1,13 @@
+figure,item,value,source
+fig2,neighbor radius (km),200.0,pilot/radius_rows_smoke_usg.csv
+fig2,smoke-supported USG+ site-days,2586,pilot/radius_rows_smoke_usg.csv
+fig2,hidden extremes (all neighbors below 35.5),133,pilot/radius_rows_smoke_usg.csv
+fig2,hidden extremes IDW missed,133,pilot/radius_rows_smoke_usg.csv
+fig2,"IDW miss rate, hidden extremes",1.0,pilot/radius_rows_smoke_usg.csv
+fig2,days with a neighbor at or above 35.5,2453,pilot/radius_rows_smoke_usg.csv
+fig2,"of those, IDW missed",306,pilot/radius_rows_smoke_usg.csv
+fig2,"IDW miss rate, a neighbor at USG+",0.1247,pilot/radius_rows_smoke_usg.csv
+fig1b,"Regional events retained (3+ high sites, strong plume): hidden extremes / target-eligible high days",177/1724,episodes/sizing_200km/exclusion_ledger.csv
+fig1b,Small groups excluded (1-2 high sites): hidden extremes / target-eligible high days,96/142,episodes/sizing_200km/exclusion_ledger.csv
+fig1b,Partial plume evidence excluded (plume over < 50% of highs): hidden extremes / target-eligible high days,10/19,episodes/sizing_200km/exclusion_ledger.csv
+fig1b,hidden extremes in excluded groups / all three groups,106/283,episodes/sizing_200km/exclusion_ledger.csv

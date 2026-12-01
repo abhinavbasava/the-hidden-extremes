@@ -1,0 +1,32 @@
+AUTOMATED candidate counts, not adjudicated or neighbor-QC eligible:
+7 {'episodes': 46, 'families': 17, 'candidate_high_site_days': 1966, 'families_ge10': 13, 'families_ge5': 16, 'largest_share': 0.4811800610376399}
+6 {'episodes': 49, 'families': 20, 'candidate_high_site_days': 1980, 'families_ge10': 13, 'families_ge5': 17, 'largest_share': 0.4777777777777778}
+5 {'episodes': 52, 'families': 23, 'candidate_high_site_days': 2040, 'families_ge10': 15, 'families_ge5': 19, 'largest_share': 0.46372549019607845}
+Human decisions recorded: 0 of 59
+
+Historical eligible high counts by broad region-date:
+             size  sum      mean
+count_band                      
+(0.0, 1.0]     31   28  0.903226
+(1.0, 3.0]     34   24  0.705882
+(3.0, 10.0]   228   81  0.355263
+(10.0, inf]  2053  259  0.126157
+Equal region-date miss rate: 0.4314138493355867
+
+ all
+         size  sum      mean
+ceiling                     
+False    2224  270  0.121403
+True      122  122  1.000000
+
+ West May-Oct
+         size  sum      mean
+ceiling                     
+False    1990  250  0.125628
+True      116  116  1.000000
+
+Illustrative small-cluster counterexample, not project performance:
+17 {'all_zero': 0.16677181699666563, 'exact_percentile_95_coverage': 0.8110839671615001, 'false_equivalence_at_5pt': 0.16677181699666563}
+20 {'all_zero': 0.12157665459056922, 'exact_percentile_95_coverage': 0.8760372560004647, 'false_equivalence_at_5pt': 0.12157665459056922}
+23 {'all_zero': 0.08862938119652493, 'exact_percentile_95_coverage': 0.905597983326248, 'false_equivalence_at_5pt': 0.08862938119652493}
+30 {'all_zero': 0.04239115827521618, 'exact_percentile_95_coverage': 0.9498252224868622, 'false_equivalence_at_5pt': 0.04239115827521618}

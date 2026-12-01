@@ -1,0 +1,6 @@
+file,rows_in_states,rows_after_duration_event_completeness,rows_dropped_t640_original_236_238,poc_days_with_2plus_rows,poc_days_with_conflicting_values,site_days
+daily_88101_2021.csv,276329,150606,21207,0,0,108328
+daily_88101_2022.csv,296292,160854,25865,0,0,112552
+daily_88101_2023.csv,301699,162834,17274,0,0,120216
+daily_88101_2024.csv,293522,158596,2402,0,0,128234
+daily_88101_2025.csv,281093,152595,1741,0,0,122943

@@ -1,0 +1,226 @@
+{
+  "thresholds": {
+    "usg": 35.5,
+    "unhealthy": 55.5
+  },
+  "primary_population": {
+    "regions": [
+      "West"
+    ],
+    "months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "eligibility_column": null,
+    "confirmatory_eligibility_column": "adjudicated_wildfire",
+    "season_sensitivities": {
+      "May-October": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "July-October": [
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "status": "PROPOSED: confirm or change by Dec 15",
+    "years": [
+      2020
+    ]
+  },
+  "inference": {
+    "analysis_unit": "cluster",
+    "confirmatory_unit": "family_id",
+    "estimand": "mean over units of the within-unit paired miss-rate difference (arm_b minus IDW)",
+    "primary_method": "unit_t",
+    "q1_rule": "detectable only if the primary interval excludes 0 AND the sign-flip randomization test over units gives p < 0.05 (v10; a t test alone can pass with very few nonzero units). The sign-flip p is exact by full enumeration for 20 or fewer nonzero units and Monte Carlo (200,000 flips, observed pattern counted) above that",
+    "q2_method": "bootstrap_t",
+    "q2_interval_level": 0.98,
+    "q2_basis": "15_inference_simulation.py, v10: with the true gap exactly AT a bound and AI missing on the same days as IDW plus a few more, a 90% t interval falsely showed equivalence in up to 17.6% of runs (5 points) and 18.6% (9 points). Of nine method x level rules, only the 98% studentized bootstrap kept both at or below 5% (2.4% and 3.2%). Cost: with no true difference it shows equivalence in about 3% of runs at 5 points and 17% at 9 points, so a 'not shown' Q2 is the expected outcome and is not evidence of a gap",
+    "q1_basis": "15_inference_simulation.py, v10: worst false-positive rate of the Q1 rule with no true difference 4.0% (t interval plus sign-flip)",
+    "q1_assumption": "v12: the 5% error rate assumes family differences are not dominated by rare, extreme families the sample can miss. These differences lie in [-1, 1], so distribution-free intervals exist (Hoeffding 1963; Romano and Wolf 2000; Waudby-Smith and Ramdas 2024; they still assume independent families, v13 wording) and the scorer prints the conservative Hoeffding interval beside the t interval; Bahadur and Savage (1956) concerns unbounded variables only (v12 correction of the v11 text). 16_rare_effect_stress.py v12 (real weights and IDW outcomes of the 200 km sizing sample, 22 families, families resampled) found, for mean-zero mixtures: false claims 3-14% when the rare effect is independent of risk or proportional to it; 31% when a large benefit sits only in the families IDW never catches (every one of those false claims says AI misses MORE); false claims that AI misses FEWER days at most 5.8%; symmetric control 0.9-4.1%. Reported with every Q1 claim: the per-family dot plot, the leave-one-out range, the tipping point and the Hoeffding interval",
+    "q1_tipping_point": "number of unseen units at the most extreme possible difference (-1 or +1), and at the most extreme observed opposite-sign difference, that would put 0 back in the 95% interval; printed with the verdict",
+    "q2_role": "v11: DESCRIPTIVE SENSITIVITY ONLY, never a headline or confirmatory claim. v12 stress test: with the true mean exactly at a bound, false equivalence 0.2-5.3% across effect structures; +/-9-point means carried by 10% of families are reachable only when the effect is concentrated where it has the most room. With no true difference the rule shows equivalence only 2.8% (5 pts) / 17.3% (9 pts) of the time",
+    "assumption_free_reference": "v12: Hoeffding's 95% half-width for a mean of n independent values in [-1, 1] is 2 x sqrt(log(40) / (2n)): +/-0.579 for 22 families, +/-0.659 for 17. It is valid for every bounded distribution and conservative (sufficient, not necessary: betting intervals are narrower). The scorer reports it with the primary estimate so the price of the t interval's assumption is visible",
+    "q1_tipping_point_scope": "v12: the tipping point re-runs the t interval only, not the sign-flip test or the guard, and it is an illustration, not a bound on unseen events",
+    "sensitivity_methods": [
+      "percentile_bootstrap",
+      "bootstrap-t (15_inference_simulation.py)"
+    ],
+    "sensitivity_estimands": [
+      "episode_id, equal weight",
+      "site-day pooled"
+    ],
+    "sensitivity_units": [
+      "episode_id"
+    ],
+    "sensitivity_units_interval": "v11: mean over episodes; interval clustered on the confirmatory unit (family), t on families - 1 df, because episodes in one family share a smoke event",
+    "guard": {
+      "min_units": 20,
+      "min_discordant_units": 5,
+      "max_share_empty_bootstrap_draws": 0.05
+    },
+    "influence": "leave-one-unit-out; FRAGILE flag if dropping one unit changes Q1 or Q2",
+    "basis": "15_inference_simulation.py coverage study; Cameron and Miller (2015); MacKinnon, Nielsen and Webb (2023)",
+    "radius_sensitivity_km": null,
+    "radius_sensitivity_role": "common-support subset of the frozen-radius run (targets with >= 3 neighbors within 150 km); both methods keep the inputs they saw; not a 150 km re-estimation, which would need new AI requests",
+    "primary_interpretation": "finite_frame",
+    "primary_interpretation_text": "PROPOSED v13: the primary claim describes the reviewed historical frame: the family-weighted difference in smoke-supported USG+ miss rates (arm_b minus IDW) across these families, with the conservative frame bound (bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, values in [-1, 1], valid whatever the values; about \u00b19.3 points at 200 km and cap 15 on the pre-review sizing frame, \u00b110.4 at 150 km). It conditions on these families and on the recorded AI answers. The Q1 t and sign-flip rule becomes a generalization diagnostic: 16_rare_effect_stress.py shows false claims up to 31% when effects are concentrated, so it never carries a 5% guarantee. Reported beside both: the Taylor finite-frame interval (approximate; zero-spread cells counted), the per-family table and the share of site-days whose arm_b repeats straddle 35.5",
+    "simulation_sha256": "9cb0f47d57739b66aca1ed27ad318ddb209216e7f8c63a7503dba603039d56d7",
+    "rare_effect_stress_sha256": "d3aba5e81b739649d09fb3a298c460c93cbfd8bb61b7b07dc6850ec62d3e20e5"
+  },
+  "ceiling_diagnostic": "exploratory, input-known: misses and false alarms split by whether every neighbor reads below 35.5 (IDW cannot flag those days) or at least one reads at or above it",
+  "threshold_rounding": "raw daily means compared with 35.5; EPA's one-decimal truncation cannot change this call, because trunc(x) >= 35.5 exactly when x >= 35.5",
+  "primary": {
+    "contrast": "arm_b - idw",
+    "metric": "miss_usg_smoke",
+    "hypothesis": "directional: AI misses more",
+    "difference_test": "two-sided 95% unit t interval excludes 0 and sign-flip p < 0.05 (see inference.q1_rule)",
+    "equivalence_test": "DESCRIPTIVE SENSITIVITY ONLY (inference.q2_role): whether the 98% studentized (bootstrap-t) unit interval sits inside +/-bound, for each of [5, 9] points. No error-rate guarantee: rare extreme families can defeat it",
+    "also_reported": "ratio of miss rates (condition / IDW)"
+  },
+  "key_secondary": [
+    {
+      "contrast": "arm_n_masked - idw",
+      "why": "identical information (fair test)"
+    },
+    {
+      "contrast": "arm_b - ctx_reg",
+      "why": "AI vs conventional model with similar information"
+    },
+    {
+      "contrast": "ceiling recovery, every arm",
+      "definition": "smoke-supported USG+ site-days whose eligible neighbors ALL read below 35.5: share each method flags (unit-weighted, missing answers count as misses), with the false-alarm rate on smoke-supported below-line days in the same stratum (bounds: missing answers counted as quiet, then as alarms), the units contributing, and unavailable counts",
+      "why": "IDW cannot flag these days by construction (120/120 missed in 2018-2020); the question is whether AI can, and at what false-alarm cost (v11, after the ChatGPT v10 audit)",
+      "inference": "descriptive with denominators and unit counts; no hypothesis test"
+    }
+  ],
+  "multiplicity": "one confirmatory test (the primary contrast, Q1). Key secondaries are reported with unadjusted intervals labeled as such; Q2 and everything exploratory make no claims",
+  "exploratory": [
+    "arm_a - idw",
+    "environment effect",
+    "identifier effect",
+    "INTERACTION",
+    "ctx_reg - idw",
+    "failure analysis",
+    "compression slope",
+    "all secondary metrics",
+    "everything in the all-regions-and-months view"
+  ],
+  "equivalence_margins": [
+    0.05,
+    0.09
+  ],
+  "equivalence_margin_basis": {
+    "5": "stricter bound: about a 29% relative increase on IDW's historical site-day miss rate (17.0%, v10 rebuild)",
+    "9": "pre-declared tolerance, fixed before any AI output and not derived from data. Instrument disagreement is context only: West July-October 0.1161, smoke-supported subsets 0.0834 (July-October) and 0.0807 (all months), cluster-weighted 0.2152. No safety or measurement-noise claim"
+  },
+  "weighting": "equal weight per unit (pilot: region x date; confirmatory: adjudicated smoke-event family)",
+  "bootstrap": {
+    "draws": 2000,
+    "seed": 2026,
+    "resample": "units with replacement, each draw relabeled",
+    "role": "sensitivity interval and the empty-draw/zero-spread guard; not the primary interval"
+  },
+  "mode": "engineering_pilot",
+  "population": "primary",
+  "population_role": "primary: the only population with a Q1 verdict",
+  "design_config": {
+    "version": "v12",
+    "status": "PROPOSED: the team sets neighbor_max_km (150 now; 200 recommended pending 18_radius_validation.py) before any AI output, then rebuilds every stage",
+    "neighbor_min_km": 10,
+    "neighbor_max_km": 150,
+    "neighbors_k": 5,
+    "min_neighbors": 3,
+    "footprint_km": 150,
+    "weather_max_km": 50,
+    "weather_min_hours": 18,
+    "usg_threshold": 35.5,
+    "confirmatory_region": "West",
+    "confirmatory_years": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "engineering_years": [
+      2020
+    ],
+    "development_years": [
+      2018,
+      2019,
+      2020
+    ]
+  },
+  "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
+  "design_notes": {
+    "radius": "the neighbor radius sets which monitors a method may use; if 200 km, this is a sparse-network stress design, not an optimal interpolation distance (pilot/radius_validation.csv)",
+    "footprint": "the footprint (150 km of a same-day episode high) sets which below-line days enter; those days are a conditional comparison set near an event, not ordinary clean days, and the false-alarm rates depend on it (episodes/footprint_sensitivity.csv)",
+    "outcome": "total measured PM2.5 under smoke-supported conditions, not wildfire-attributed PM2.5"
+  },
+  "sample": null,
+  "collocated_table": "reused from file",
+  "repeats": 3,
+  "generation": {
+    "provider": null,
+    "model": null,
+    "temperature": null,
+    "max_tokens": null,
+    "order_seed": null,
+    "repeats": 3,
+    "effort": null,
+    "thinking": null,
+    "settings_note": "v13: Claude 4.7 and later models (Haiku 5.5 included) accept only the default temperature and API version 2026-10-21 rejects the parameter, so it is omitted (\"omit\"); the generator sends anthropic-version 2023-06-01. Haiku 5.5 thinks adaptively by default (default effort medium) and thinking counts toward max_tokens; thinking disabled is accepted at effort high or below. The engineering smoke test (one request per arm) must show text answers, no max_tokens stops and the returned model ID before the freeze",
+    "generator_sha256": "478a1b16db38eb47e4e44b20aead1b14af92630c3e92c6bac2174914ff7dd810",
+    "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
+    "tools": "none (no browsing, retrieval or code execution)",
+    "retries": "network failures: 3 tries, then the run stops and resumes later; an answer that does not parse is kept as a result and never retried",
+    "returned_model_policy": "confirmatory: the run stops if the returned model differs from the snapshot",
+    "status": "NOT FIXED: engineering pilot only; choose an exact dated snapshot before the confirmatory freeze"
+  },
+  "approval": {
+    "status": "not approved",
+    "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
+    "record_sha256": "772a1e3af2f11cb0e1e0f4d9895a5615eed9be0d95fb74669581a95568616d3b",
+    "note": "a hash proves a file did not change; only the dated approval record shows who agreed"
+  },
+  "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",
+  "missing_values": "unavailable on a USG+ day = miss; on a below-line day reported separately",
+  "out_of_range_policy": "v12: any finite JSON number >= 0 is the model's answer and is kept as given; values above 1,000 ug/m3 are counted and listed by the scorer, never edited; strings, booleans, negatives and prose do not parse (unavailable)",
+  "negative_readings": "EPA values kept as measured (may be slightly negative); AI values must be >= 0 to parse",
+  "validation_language": "the 2018-2020 comparator results are model-selection validation, not an independent test",
+  "comparator": {
+    "selected_variant": "ctx_unweighted_smearing",
+    "selection_rule": "lowest pooled leave-one-year-out balanced error on smoke-supported days (0.5 miss rate + 0.5 false-alarm rate, Medium/Heavy HMS); ties -> lower population MAE",
+    "lowest_mae_variant": "ctx_ipw_median",
+    "final_train_years": [
+      "2018",
+      "2019"
+    ],
+    "validation_years": [
+      "2018",
+      "2019",
+      "2020"
+    ],
+    "disclosure": "unweighted fit on a sample enriched for USG+ and smoky days: deliberate; it shifts estimates upward, trading calibration for detection",
+    "sensitivity_sha256": "44491b7a1f3a9583d11dc127e87cfb6dc6c8af075330f6707a00af77261c1050",
+    "design_config_sha256": "not stamped (built before v12 with 10-150 km and 3 neighbors, the same rule as design_config.json v12)"
+  }
+}

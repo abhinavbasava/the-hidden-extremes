@@ -1,0 +1,88 @@
+{
+  "selected_variant": "ctx_unweighted_smearing",
+  "lowest_mae_variant": "ctx_ipw_median",
+  "selection_rule": "lowest pooled leave-one-year-out balanced error on smoke-supported days (0.5 miss rate + 0.5 false-alarm rate, Medium/Heavy HMS); ties -> lower population MAE",
+  "excluded_target_site_days": 50,
+  "final_train_years": [
+    "2018",
+    "2019"
+  ],
+  "validation_years": [
+    "2018",
+    "2019",
+    "2020"
+  ],
+  "model": {
+    "beta": [
+      -0.11661020615567474,
+      0.8201662073930858,
+      0.14861968565787992,
+      -0.0010510918455243921,
+      0.07172679501487808,
+      0.005024142801848376,
+      0.051071857362164866,
+      -6.591949208711867e-17,
+      0.0013698698743773482,
+      0.0014728159959950086,
+      -0.006942559895618788,
+      -0.10923774298489487,
+      0.003313977000653616,
+      0.03601457148523365,
+      0.04732589031576245,
+      0.05116377817547151,
+      0.06216708440598215
+    ],
+    "smear": 1.0865500046569974,
+    "means": {
+      "temp_mean_f": 64.74458925750395,
+      "dewpoint_f": 44.34386453599179,
+      "wind_mean_kt": 4.878781484900435
+    },
+    "weighting": "unweighted"
+  },
+  "back_transform": "smearing",
+  "features": [
+    "intercept",
+    "log_idw",
+    "log_max_nb",
+    "log_near_km",
+    "plume_light",
+    "plume_medium",
+    "plume_heavy",
+    "plume_unavailable",
+    "temp_mean_f",
+    "dewpoint_f",
+    "wind_mean_kt",
+    "precip_in",
+    "precip_missing",
+    "weather_missing",
+    "month_sin",
+    "month_cos",
+    "west"
+  ],
+  "sampling": {
+    "2018": {
+      "usg_all": 1440,
+      "below_smoke_all": 3284,
+      "below_other_all": 92200,
+      "below_other_sampled": 2000,
+      "below_other_weight": 46.1
+    },
+    "2019": {
+      "usg_all": 235,
+      "below_smoke_all": 808,
+      "below_other_all": 98510,
+      "below_other_sampled": 2000,
+      "below_other_weight": 49.255
+    },
+    "2020": {
+      "usg_all": 2314,
+      "below_smoke_all": 5568,
+      "below_other_all": 94599,
+      "below_other_sampled": 2000,
+      "below_other_weight": 47.2995
+    }
+  },
+  "n_train_final": 7991,
+  "seed": 2026
+}

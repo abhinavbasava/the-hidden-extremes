@@ -1,0 +1,744 @@
+"""Step 10: validate the run, then score every AI condition and both conventional methods.
+
+Threshold: 35.5 ug/m3, where the 24-hour PM2.5 AQI enters "Unhealthy for
+Sensitive Groups" (USG). Days at or above it are USG+ days. They are NOT
+"Hazardous", a separate AQI category starting at 225.5. Secondary: 55.5.
+
+PRIMARY OUTCOME (practical): arm_b minus IDW in miss rate on smoke-supported
+USG+ days (truth >= 35.5 under a Medium/Heavy HMS plume). Directional
+hypothesis (AI misses MORE), two-sided intervals. Two SEPARATE questions,
+answered independently (both can be true at once):
+  Q1 difference   does the 95% unit t interval exclude 0 AND is the
+                  sign-flip p < 0.05? (v10)  -> "detectably more" / "detectably
+                  fewer" / "not established" / "no difference detected"
+  Q2 equivalence  is the unit t interval at the plan's q2_interval_level inside
+                  +/-bound? Reported at EACH bound in analysis_plan.json (5 and 9
+                  points); never a safety claim. v10: the level comes from the
+                  plan, chosen by 15_inference_simulation.py so that the worst
+                  false-equivalence rate AT the bound stays <= 5%; a 90%
+                  interval reached 17% when AI and IDW miss on the same days.
+The ratio of miss rates (condition / IDW) is printed beside the difference.
+"Not detected" is never reported as "AI matches IDW".
+
+PRIMARY POPULATION: the regions, months and eligibility column in
+analysis_plan.json (proposed in v9: West, adjudicated wildfire smoke, all months). Primary and key secondary contrasts are
+computed on that population; a second, labelled "all regions and months" view
+covers everything and is exploratory.
+INFERENCE (v9, after the ChatGPT v8 audit): the estimand is the mean over
+analysis units of the within-unit paired difference in miss rate. The unit,
+the interval method, the guard and any eligibility column come from the frozen
+plan, never from the command line. Verdicts use full-precision values.
+The guard withholds Q1/Q2 ("DESCRIPTIVE ONLY") when too few units contribute,
+too few units show any AI-IDW difference, too many bootstrap draws are empty,
+or the spread is zero (a degenerate [x, x] interval). Leave-one-unit-out
+estimates flag a verdict that hinges on one unit.
+CEILING DIAGNOSTIC (v9, exploratory, input-known): IDW is a positive-weight
+average, so it can never exceed its largest neighbor. Misses and false alarms
+are reported separately for targets whose neighbors all read below 35.5 and
+targets with at least one neighbor at or above it (<out>_ceiling.csv).
+
+KEY SECONDARY: FAIR arm_n_masked - idw (identical information); arm_b -
+ctx_reg (AI vs a conventional model with similar information). EXPLORATORY
+(labelled as such, no claims without replication): arm_a - idw; environment
+effect; identifier effect; INTERACTION (arm_b - arm_n) - (arm_b_masked -
+arm_n_masked), i.e. does context help differently when the model knows the
+real place and date. Neither the identifier effect nor the interaction proves
+memorization; they show reliance on identity, whatever the mechanism.
+
+Weighting: every analysis unit (region x date in the pilot; an adjudicated
+smoke-event family in the confirmatory study) counts equally, so one big smoky
+period cannot dominate. A site-day (pooled) view of the primary population is
+always printed beside it as a sensitivity check; v8's --weighting switch is gone.
+
+Bootstrap: clusters resampled with replacement; every sampled occurrence gets
+its own temporary cluster label, so a cluster drawn twice counts twice (v6 lost
+this multiplicity and gave intervals that were too narrow; fixed in v7 after the
+ChatGPT audit). A runtime check enforces it on every draw.
+
+Validation (refuses to score if any check fails):
+  - evaluation manifest: scoring key, analysis plan, comparator predictions,
+    inputs and prompts unchanged since they were frozen; the run manifest's
+    input and prompt hashes match them
+  - every row has a non-missing analysis-unit ID (and eligibility flag, if the
+    plan names one)
+  - run manifest present; repeats from the manifest; exact key set
+  - one provider / requested model / temperature / returned model
+  - prompt hashes match; every value re-parses from the raw response
+  - no mock rows unless --allow-mock
+
+Per target x condition: AVAILABLE only if >= 2 of the repeats parse; value =
+MEDIAN of valid repeats. Unavailable on a USG+ day counts as a miss; on a
+below-line day it is reported, never counted as correct.
+
+Also reported: compression slope (OLS slope of log estimate on log truth; < 1
+means extremes get squeezed toward ordinary values) and a failure analysis by
+severity, neighbor distance, neighbor disagreement and region
+(<out>_failures.csv).
+
+Usage: python 10_score.py scoring_key.csv generations.csv prompts.jsonl scores.csv
+           [--inputs pilot_inputs.csv] [--comparator comparator_predictions.csv]
+           [--allow-mock]
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+import re
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # our own folder (works under python -I)
+from bootstrap_lib import (bootstrap_t_interval, cluster_rate, clustered_mean_interval,  # noqa: E402
+                           finite_frame_interval, frame_hoeffding_halfwidth, hoeffding_interval, inference_guard, leave_one_out, resample_clusters, sign_flip_p,
+                           t_interval, tipping_point, unit_differences)
+
+ap = argparse.ArgumentParser()
+ap.add_argument("key")
+ap.add_argument("generations")
+ap.add_argument("prompts")
+ap.add_argument("out")
+ap.add_argument("--inputs", default="pilot_inputs.csv")
+ap.add_argument("--comparator", default=None)
+ap.add_argument("--detector", default=None, help="v12: frozen detector_predictions.csv (secondary, flags only)")
+ap.add_argument("--eval-manifest", default="evaluation_manifest.json")
+ap.add_argument("--plan", default="analysis_plan.json")
+ap.add_argument("--allow-mock", action="store_true")
+ap.add_argument("--approval", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                                                   "PROTOCOL_APPROVAL.md"))
+a = ap.parse_args()
+USG, UNH, B = 35.5, 55.5, 2000
+
+
+def sha(p):
+    return hashlib.sha256(open(p, "rb").read()).hexdigest()
+
+
+def reparse(text):
+    try:
+        v = json.loads(re.search(r"\{.*\}", str(text), re.S).group(0))["pm25_ug_m3"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)):  # v12: a JSON number, not true or "35"
+            return None
+        v = float(v)
+        return v if math.isfinite(v) and v >= 0 else None
+    except Exception:
+        return None
+
+
+# ---------- validation ----------
+problems = []
+if not os.path.exists(a.eval_manifest):
+    sys.exit(f"REFUSED: no evaluation manifest at {a.eval_manifest}")
+em = json.load(open(a.eval_manifest))
+if em["scoring_key_sha256"] != sha(a.key):
+    problems.append("scoring key changed since the evaluation manifest froze it")
+if "analysis_plan_sha256" not in em or not os.path.exists(a.plan) or em["analysis_plan_sha256"] != sha(a.plan):
+    problems.append("analysis plan missing or changed since it was frozen (run 13_freeze_plan.py before generation)")
+if a.comparator and em.get("comparator_predictions_sha256") != sha(a.comparator):
+    problems.append("comparator predictions changed since they were frozen")
+if a.detector and em.get("detector_predictions_sha256") != sha(a.detector):
+    problems.append("detector predictions missing from the manifest or changed since they were frozen (v12)")
+if em.get("detector_predictions_sha256") and not a.detector:
+    problems.append("the plan froze detector predictions; pass --detector (v12)")
+if em.get("inputs_sha256") != sha(a.inputs):
+    problems.append("model inputs changed since the evaluation manifest froze them")
+if "prompts_sha256" not in em or em["prompts_sha256"] != sha(a.prompts):
+    problems.append("prompts missing from the evaluation manifest or changed since freeze (rerun 13 after 08)")
+_here = os.path.dirname(os.path.abspath(__file__))
+for f, k in ((os.path.abspath(__file__), "scorer_sha256"), (os.path.join(_here, "bootstrap_lib.py"), "bootstrap_lib_sha256"),
+             (os.path.join(_here, "protocol_lib.py"), "protocol_lib_sha256"),
+             (os.path.join(_here, "validate_v5.py"), "validator_sha256")):
+    if k in em and (not os.path.exists(f) or em[k] != sha(f)):
+        problems.append(f"{os.path.basename(f)} missing or changed since the plan was frozen (the frozen code must score)")
+plan = json.load(open(a.plan)) if os.path.exists(a.plan) else {}
+CONFIRM = plan.get("mode") == "confirmatory"
+if CONFIRM and plan.get("approval", {}).get("status") != "approved":
+    problems.append("confirmatory plan lacks a dated approval by both partners (PROTOCOL_APPROVAL.md)")
+if CONFIRM and (not os.path.exists(a.approval)
+                or plan.get("approval", {}).get("record_sha256") != sha(a.approval)):
+    problems.append("PROTOCOL_APPROVAL.md missing or changed since the plan froze its hash (v11)")
+if CONFIRM and not a.comparator:
+    problems.append("confirmatory scoring requires --comparator (the frozen contextual regression) (v11)")
+_cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "design_config.json")
+for _k in ("design_config_sha256", "design_config_frozen_sha256"):
+    if em.get(_k) and (not os.path.exists(_cfg_path) or em[_k] != sha(_cfg_path)):
+        problems.append(f"design_config.json changed since {_k} was recorded (radius, footprint or neighbor rule) (v12)")
+if CONFIRM and not em.get("design_config_sha256"):
+    problems.append("confirmatory inputs carry no design_config_sha256 (rebuild with 07_context.py)")
+if em.get("population", "primary") != plan.get("population", "primary"):
+    problems.append("the plan and the inputs describe different populations (v12)")
+if CONFIRM:  # v12: fail closed when a hash the confirmatory chain depends on is absent
+    need_h = ["scoring_key_sha256", "inputs_sha256", "prompts_sha256", "analysis_plan_sha256",
+              "comparator_predictions_sha256", "scorer_sha256", "bootstrap_lib_sha256", "generator_sha256",
+              "protocol_lib_sha256", "validator_sha256", "design_config_sha256", "design_config_frozen_sha256",
+              "approval_sha256", "sample_manifest_sha256", "targets_sha256"]
+    absent = [k for k in need_h if not em.get(k)]
+    if absent:
+        problems.append(f"the evaluation manifest lacks {absent} (v12: confirmatory scoring fails closed)")
+if CONFIRM:  # v12 contract (ChatGPT v11 audit): the ACTIVE unit and filter must be the confirmatory ones
+    if plan.get("inference", {}).get("analysis_unit") != "family_id":
+        problems.append("confirmatory plan's active analysis unit is not family_id")
+    if plan.get("primary_population", {}).get("eligibility_column") != "adjudicated_wildfire":
+        problems.append("confirmatory plan's active eligibility column is not adjudicated_wildfire")
+    if em.get("kind") != "confirmatory":
+        problems.append("the evaluation manifest was not written from a confirmatory sample (07_context.py)")
+    if a.allow_mock:
+        problems.append("--allow-mock is refused in confirmatory mode")
+MARGINS = plan.get("equivalence_margins", [])
+POP = plan.get("primary_population", {"regions": [], "months": []})
+INF = plan.get("inference", {})
+UNIT = INF.get("analysis_unit", "cluster")
+METHOD = INF.get("primary_method", "percentile_bootstrap")
+Q2L = float(INF.get("q2_interval_level", 0.90))  # two-sided level of the Q2 equivalence interval
+Q2M = INF.get("q2_method", "unit_t")  # v10 plan: bootstrap_t at 0.98 (simulation-calibrated)
+
+
+def q2_interval(x):
+    return bootstrap_t_interval(x, Q2L) if Q2M == "bootstrap_t" else t_interval(x, Q2L)
+GUARD = INF.get("guard", {"min_units": 20, "min_discordant_units": 5, "max_share_empty_bootstrap_draws": 0.05})
+ELIG = POP.get("eligibility_column")
+key = pd.read_csv(a.key)
+if UNIT not in key or key[UNIT].isna().any() or (key[UNIT].astype(str).str.strip() == "").any():
+    problems.append(f"analysis unit '{UNIT}' missing or blank for some targets in the scoring key")
+if ELIG and (ELIG not in key or not key[ELIG].isin([True, False]).all()):
+    problems.append(f"eligibility column '{ELIG}' missing or not boolean in the scoring key")
+if CONFIRM:
+    need_cols = ["family_id", "episode_id", "adjudicated_wildfire", "design_weight", "truth_pm25", "baseline_idw"]
+    miss_k = [c for c in need_cols if c not in key]
+    if miss_k:
+        problems.append(f"confirmatory scoring key lacks {miss_k}")
+    else:
+        if not key.target_id.is_unique:
+            problems.append("duplicate target IDs in the scoring key")
+        wts = pd.to_numeric(key.design_weight, errors="coerce")
+        if not (np.isfinite(wts).all() and (wts >= 1).all()):
+            problems.append("design weights must be finite and at least 1")
+        if not (np.isfinite(key.truth_pm25).all() and np.isfinite(key.baseline_idw).all()):
+            problems.append("non-finite truth or IDW in the scoring key")
+        if (key.groupby("episode_id").family_id.nunique() > 1).any():
+            problems.append("an episode belongs to more than one family in the scoring key")
+    if a.comparator:
+        cp_ = pd.read_csv(a.comparator)
+        if (set(cp_.target_id) != set(key.target_id) or cp_.target_id.duplicated().any()
+                or not np.isfinite(pd.to_numeric(cp_.ctx_reg, errors="coerce")).all()):
+            problems.append("comparator predictions must give exactly one finite value per target")
+gen = pd.read_csv(a.generations)
+prm = pd.DataFrame([json.loads(x) for x in open(a.prompts)])
+mpath = a.generations + ".manifest.json"
+if not os.path.exists(mpath):
+    sys.exit(f"REFUSED: no run manifest at {mpath}")
+man = json.load(open(mpath))
+cols = ["target_id", "generation_condition", "repeat"]
+expected = {(t, c, r) for t, c in zip(prm.target_id, prm.generation_condition)
+            for r in range(1, man["repeats"] + 1)}
+got = list(gen[cols].itertuples(index=False, name=None))
+if len(got) != len(set(got)):
+    problems.append("duplicate target x condition x repeat rows")
+if set(got) != expected:
+    problems.append(f"key set mismatch: {len(expected - set(got))} missing, {len(set(got) - expected)} unexpected")
+if set(key.target_id) != set(prm.target_id):
+    problems.append("scoring key targets differ from prompt targets")
+if plan.get("repeats") and man.get("repeats") != plan["repeats"]:
+    problems.append(f"run used {man.get('repeats')} repeats; the frozen plan requires {plan['repeats']}")
+for mk, frozen in [("prompts_sha256", em.get("prompts_sha256")), ("inputs_sha256", em.get("inputs_sha256"))]:
+    if man.get(mk) != frozen:
+        problems.append(f"run manifest {mk} does not match the frozen evaluation manifest")
+for col, mk in [("provider", "provider"), ("requested_model", "model"), ("temperature", "temperature")]:
+    if gen[col].nunique() != 1 or gen[col].iloc[0] != man[mk]:
+        problems.append(f"{col} differs from the manifest or varies across rows")
+GEN = plan.get("generation", {})
+for gk, mk in [("provider", "provider"), ("model", "model"), ("temperature", "temperature"),
+               ("max_tokens", "max_tokens"), ("order_seed", "order_seed"), ("effort", "effort"), ("thinking", "thinking")]:
+    if GEN.get(gk) is not None and man.get(mk, "default" if mk in ("effort", "thinking") else None) != GEN[gk]:
+        problems.append(f"run {mk} = {man.get(mk)!r}; the frozen plan requires {GEN[gk]!r} (v11)")
+    if CONFIRM and GEN.get(gk) is None:
+        problems.append(f"confirmatory plan does not fix generation.{gk} (v11)")
+if CONFIRM and (gen.returned_model.astype(str) != gen.requested_model.astype(str)).any():
+    problems.append("returned model differs from the requested snapshot on some rows (v11)")
+if gen.returned_model.nunique() != 1:
+    problems.append(f"more than one returned model: {gen.returned_model.unique().tolist()}")
+h = gen.merge(prm[["target_id", "generation_condition", "prompt_sha256"]],
+              on=["target_id", "generation_condition"], how="left", suffixes=("", "_expected"))
+if (h.prompt_sha256 != h.prompt_sha256_expected).any():
+    problems.append("prompt hashes do not match prompts.jsonl")
+rp = gen.raw_response.map(reparse)
+bad = (rp.notna() != gen.parse_ok) | (gen.parse_ok & ~np.isclose(rp.fillna(-1), gen.ai_pm25_ug_m3.fillna(-1)))
+if bad.any():
+    problems.append(f"{int(bad.sum())} rows where the stored value disagrees with the raw response")
+if gen.is_mock.any() and (CONFIRM or not a.allow_mock):
+    problems.append("mock rows present (use --allow-mock only to test code)")
+if problems:
+    sys.exit("REFUSED:\n  " + "\n  ".join(problems))
+if gen.is_mock.any():
+    print("WARNING: MOCK RUN. These numbers test the code, not any AI model.\n")
+gen["ai_pm25_ug_m3"] = rp
+# v12 out-of-range policy: every finite value >= 0 is kept as the model's answer; values above 1,000
+# ug/m3 (beyond any daily EPA reading in the study frame) are counted and listed, never edited
+OOR = gen[gen.ai_pm25_ug_m3 > 1000]
+
+
+# ---------- assemble one value per target x method ----------
+def collapse(g):
+    v = g.ai_pm25_ug_m3.dropna()
+    return v.median() if len(v) >= 2 else np.nan
+
+
+est = gen.groupby(["target_id", "generation_condition"]).apply(collapse, include_groups=False).unstack()
+spread = gen.dropna(subset=["ai_pm25_ug_m3"]).groupby(["generation_condition", "target_id"]).ai_pm25_ug_m3.std()
+df = key.set_index("target_id").join(est).rename(columns={"baseline_idw": "idw"})
+if a.comparator:
+    df = df.join(pd.read_csv(a.comparator).set_index("target_id")[["ctx_reg"]])
+if a.detector:
+    dp_ = pd.read_csv(a.detector)
+    if set(dp_.target_id) != set(df.index) or dp_.target_id.duplicated().any():
+        sys.exit("REFUSED: detector predictions must give exactly one flag per target")
+    df = df.join(dp_.set_index("target_id")[["det_flag"]])
+inp = pd.read_csv(a.inputs).set_index("target_id")
+nb_vals = inp.context_json.map(lambda s: [n["pm25"] for n in json.loads(s)["neighbors"]])
+df["neighbor_cv"] = nb_vals.map(lambda v: float(np.std(v) / np.mean(v)) if np.mean(v) > 0 else 0.0)
+df["region"] = inp.region
+df["month"] = pd.to_datetime(inp.date).dt.month
+df["max_neighbor"] = nb_vals.map(max)
+df = df.reset_index()
+df["pilot_cluster"] = df["cluster"] if "cluster" in df else np.nan
+df["cluster"] = df[UNIT].astype(str)  # every rate and resample below uses the plan's unit
+df["smoke"] = df.hms_plume.isin(["Medium", "Heavy"])
+order = ["arm_a", "arm_n", "arm_n_masked", "arm_b", "arm_b_masked", "ctx_reg", "idw"]
+conds = [c for c in order if c in df]
+
+
+def wrate(d, mask, x, w="unit"):
+    """Rate of x among rows in mask; unit weighting averages per-unit rates.
+    v11: rows carry design weights (N/n) when the sampler oversampled a stratum."""
+    if not mask.any():
+        return np.nan
+    wt = d["design_weight"] if "design_weight" in d else None
+    if w == "pooled":
+        return float(x[mask].mean()) if wt is None else float((x[mask] * wt[mask]).sum() / wt[mask].sum())
+    return cluster_rate(d, mask, x, wt)
+
+
+def metrics(d, c, w="unit"):
+    v, t = d[c], d.truth_pm25
+    usg, low, unh = t >= USG, t < USG, t >= UNH
+    flag, avail = (v >= USG).astype(float), v.notna()
+    ok = avail & (t > 0)
+    lv, lt = np.log1p(v[ok]), np.log1p(t[ok])
+    # v12 (ChatGPT v11 audit): coverage uses the same unit and design weighting as every rate; the
+    # compression slope is a design-weighted least-squares fit (row weights, not unit-equalized)
+    dw = d["design_weight"][ok] if "design_weight" in d else None
+    slope = (float(np.polyfit(lt, lv, 1, w=None if dw is None else np.sqrt(dw))[0])
+             if ok.sum() >= 5 and lt.std() > 0 else np.nan)
+    return {"coverage": wrate(d, pd.Series(True, index=d.index), avail.astype(float), w),
+            "miss_usg": 1 - wrate(d, usg, flag, w),
+            "miss_usg_smoke": 1 - wrate(d, usg & d.smoke, flag, w),
+            "miss_usg_available": 1 - wrate(d, usg & avail, flag, w),
+            "false_alarm": wrate(d, low & avail, flag, w),
+            "false_alarm_all_targets": wrate(d, low, flag, w),
+            "false_alarm_smoke": wrate(d, low & d.smoke & avail, flag, w),
+            "unavailable_on_low_days": int((low & ~avail).sum()),
+            "miss_unhealthy": 1 - wrate(d, unh, (v >= UNH).astype(float), w),
+            "median_ratio_usg": float((v / t)[usg & avail].median()) if (usg & avail).any() else np.nan,
+            "compression_slope": slope,
+            "mae": wrate(d, avail, (v - t).abs(), w)}
+
+
+CONTRASTS = {
+    "PRIMARY arm_b - idw": [(1, "arm_b"), (-1, "idw")],
+    "KEY FAIR arm_n_masked - idw": [(1, "arm_n_masked"), (-1, "idw")],
+    "KEY arm_b - ctx_reg": [(1, "arm_b"), (-1, "ctx_reg")],
+    "exploratory: ctx_reg - idw": [(1, "ctx_reg"), (-1, "idw")],
+    "exploratory: arm_a - idw": [(1, "arm_a"), (-1, "idw")],
+    "exploratory: environment effect": [(.5, "arm_b"), (-.5, "arm_n"), (.5, "arm_b_masked"), (-.5, "arm_n_masked")],
+    "exploratory: identifier effect": [(.5, "arm_b"), (-.5, "arm_b_masked"), (.5, "arm_n"), (-.5, "arm_n_masked")],
+    "exploratory: INTERACTION": [(1, "arm_b"), (-1, "arm_n"), (-1, "arm_b_masked"), (1, "arm_n_masked")],
+}
+skipped = [k for k, v in CONTRASTS.items() if not all(c in conds for _, c in v)]
+CONTRASTS = {k: v for k, v in CONTRASTS.items() if k not in skipped}
+if any(k.startswith("KEY") for k in skipped):
+    print(f"WARNING: key secondary contrast(s) not computed: {[k for k in skipped if k.startswith('KEY')]}"
+          " (pass --comparator for arm_b - ctx_reg)\n")
+DIFF_METRICS = ["miss_usg_smoke", "miss_usg", "false_alarm", "mae", "compression_slope"]
+
+
+def contrast(ms, terms, k):
+    return sum(w * ms[c][k] for w, c in terms)
+
+
+PRIM = "PRIMARY arm_b - idw"
+
+
+def score_view(d, label, w="unit"):
+    """Point estimates and unit-bootstrap intervals for one population."""
+    rng = np.random.default_rng(2026)
+    groups = {k: g for k, g in d.groupby("cluster")}
+    clusters = list(groups)
+    boot = []
+    for _ in range(B):
+        s = resample_clusters(groups, clusters, rng)
+        ms = {c: metrics(s, c, w) for c in conds}
+        row = {(c, k): v for c in conds for k, v in ms[c].items()}
+        for name, terms in CONTRASTS.items():
+            for k in DIFF_METRICS:
+                row[(name, k)] = contrast(ms, terms, k)
+        boot.append(row)
+    boot = pd.DataFrame(boot)
+    point = {c: metrics(d, c, w) for c in conds}
+    rows = []
+    for c in conds:
+        for k, v in point[c].items():
+            lo, hi = (np.nan, np.nan) if k == "unavailable_on_low_days" else np.nanpercentile(boot[(c, k)], [2.5, 97.5])
+            rows.append({"population": label, "comparison": c, "metric": k, "estimate": v,
+                         "ci95_low": lo, "ci95_high": hi})
+    for name, terms in CONTRASTS.items():
+        for k in DIFF_METRICS:
+            b = boot[(name, k)]
+            lo, hi = np.nanpercentile(b, [2.5, 97.5])
+            lo90, hi90 = np.nanpercentile(b, [5, 95])
+            rows.append({"population": label, "comparison": name, "metric": k, "estimate": contrast(point, terms, k),
+                         "ci95_low": lo, "ci95_high": hi, "ci90_low": lo90, "ci90_high": hi90})
+    den = boot[("idw", "miss_usg_smoke")]
+    ratio_b = (boot[("arm_b", "miss_usg_smoke")] / den).where(den > 0)
+    undefined = float(ratio_b.isna().mean())
+    ratio_pt = point["arm_b"]["miss_usg_smoke"] / point["idw"]["miss_usg_smoke"] if point["idw"]["miss_usg_smoke"] else np.nan
+    rlo, rhi = (np.nanpercentile(ratio_b, [2.5, 97.5]) if undefined < 0.05 else (np.nan, np.nan))
+    rows.append({"population": label, "comparison": "ratio arm_b / idw (descriptive)", "metric": "miss_usg_smoke",
+                 "estimate": ratio_pt, "ci95_low": rlo, "ci95_high": rhi, "undefined_draws": undefined})
+    return rows, boot, len(clusters)
+
+
+eligible = df.region.isin(POP["regions"]) & df.month.isin(POP["months"])
+if ELIG:
+    eligible &= df[ELIG].astype(bool)
+dprim = df[eligible]
+if dprim.empty:
+    sys.exit("STOP: the primary population is empty (check regions, months and the eligibility column)")
+rows_p, boot_p, n_cl_p = score_view(dprim, "primary")
+rows_s, _, _ = score_view(dprim, "primary, site-day weighted (sensitivity)", "pooled")
+rows_a, _, n_cl_a = score_view(df, "all regions and months (exploratory)")
+full = pd.DataFrame(rows_p + rows_s + rows_a)  # full precision: every verdict below reads this
+full["interval_method"] = "percentile_bootstrap"
+
+# ---------- verdict (primary population, full precision) ----------
+pm = (dprim.truth_pm25 >= USG) & dprim.smoke
+det_b = (dprim.arm_b >= USG).astype(float) if "arm_b" in dprim else None
+det_i = (dprim.idw >= USG).astype(float)
+WT = dprim["design_weight"] if "design_weight" in dprim else None
+d_u = unit_differences(dprim, pm, 1 - det_b, 1 - det_i, weight=WT) if det_b is not None else pd.Series(dtype=float)
+boot_prim = boot_p[(PRIM, "miss_usg_smoke")].values
+sel = (full.population == "primary") & (full.comparison == PRIM) & (full.metric == "miss_usg_smoke")
+pr = full[sel].iloc[0]
+t95, t90, tq2 = t_interval(d_u.values, 0.95), t_interval(d_u.values, 0.90), q2_interval(d_u.values)
+ints = {"unit_t": (t95, t90, tq2),
+        "percentile_bootstrap": ((pr.ci95_low, pr.ci95_high), (pr.ci90_low, pr.ci90_high), (pr.ci90_low, pr.ci90_high))}
+(lo, hi), (lo90, hi90), (lo_q2, hi_q2) = ints[METHOD]
+p_flip = sign_flip_p(d_u.values)
+recov = int(((det_b == 1) & (det_i == 0) & pm).sum()) if det_b is not None else 0
+loss = int(((det_b == 0) & (det_i == 1) & pm).sum()) if det_b is not None else 0
+any_dis = int(((det_b != det_i) & pm).groupby(dprim.cluster).any().sum()) if det_b is not None else 0
+ok, why = inference_guard(d_u.values, boot_prim, GUARD["min_units"], GUARD["min_discordant_units"],
+                          GUARD["max_share_empty_bootstrap_draws"])
+SUPPLEMENT = plan.get("population") == "supplement" or em.get("population") == "supplement"
+if SUPPLEMENT:  # v12: the localized-extremes supplement is descriptive by design
+    ok, why = False, list(why) + ["SUPPLEMENT population: descriptive by design, no Q1 or Q2 verdict"]
+# the published primary interval is the plan's method (v10: scores.csv used to show the bootstrap)
+full.loc[sel, ["boot_ci95_low", "boot_ci95_high", "boot_ci90_low", "boot_ci90_high"]] = \
+    [pr.ci95_low, pr.ci95_high, pr.ci90_low, pr.ci90_high]
+full.loc[sel, ["ci95_low", "ci95_high", "ci90_low", "ci90_high", "interval_method"]] = [lo, hi, lo90, hi90, METHOD]
+full.loc[sel, ["q2_ci_low", "q2_ci_high", "q2_level", "q2_method"]] = \
+    [lo_q2, hi_q2, Q2L if METHOD == "unit_t" else 0.90, Q2M if METHOD == "unit_t" else "percentile_bootstrap"]
+full.loc[sel, "sign_flip_p"] = p_flip
+full.round(4).to_csv(a.out, index=False)
+out = full.round(3)
+
+
+def q1_of(l, h, p):
+    if l > 0 and p < 0.05:
+        return "detectably MORE misses than IDW"
+    if h < 0 and p < 0.05:
+        return "detectably FEWER misses than IDW"
+    if (l > 0 or h < 0) and p >= 0.05:
+        return f"not established (interval excludes 0 but sign-flip p = {p:.3f})"
+    return "no difference detected (not proof of equality)"
+
+
+def q2_of(l90, h90):
+    return {m: (-m < l90 and h90 < m) for m in MARGINS}
+
+
+# ---------- v13: the finite frame (ChatGPT v12 audit; PROPOSED as the primary interpretation) ----------
+HAS_CELLS = {"N_cell", "n_cell", "design_weight", "stratum"} <= set(dprim.columns) and det_b is not None
+FF = (finite_frame_interval(dprim, pm, ((1 - det_b) - (1 - det_i)).values, "cluster", "stratum") if HAS_CELLS
+      else (np.nan, np.nan, 0, 0))
+FHW = frame_hoeffding_halfwidth(dprim, pm, "cluster", "stratum") if HAS_CELLS else (np.nan, False)
+PRIMARY_FRAME = INF.get("primary_interpretation", "family_generalization") == "finite_frame"
+est_ = float(d_u.mean()) if len(d_u) else np.nan
+if np.isfinite(FHW[0]):
+    flo, fhi = max(-1.0, est_ - FHW[0]), min(1.0, est_ + FHW[0])
+    fdir = "FEWER" if fhi < 0 else ("MORE" if flo > 0 else None)
+    frame_txt = (f"FRAME RESULT ({'primary' if PRIMARY_FRAME else 'secondary'}{', SUPPLEMENT' if SUPPLEMENT else ''}): "
+                 f"across these {len(d_u)} families, arm_b minus IDW = {est_:+.3f} in the smoke-supported USG+ miss "
+                 f"rate; conservative frame bound [{flo:+.3f}, {fhi:+.3f}] "
+                 f"({'exact cells' if FHW[1] else 'approximate: the domain cuts through cells'}; conditional on these "
+                 f"families and on the recorded AI answers; says nothing about future fires) -> "
+                 + (f"AI missed {fdir} smoke-supported USG+ site-days than IDW in this frame" if fdir
+                    else "no difference shown for this frame (not proof of equality)"))
+else:
+    flo = fhi = np.nan
+    frame_txt = "FRAME RESULT: n/a (this scoring key has no sampling cells, as in the engineering pilot)"
+# repeat-to-repeat variation the frame bound leaves out: arm_b repeats on both sides of 35.5
+_rep = gen[gen.generation_condition == "arm_b"].dropna(subset=["ai_pm25_ug_m3"])
+_unstable = (_rep.assign(f=_rep.ai_pm25_ug_m3 >= USG).groupby("target_id").f.nunique() > 1)
+_pm_ids = set(dprim.loc[pm, "target_id"])
+UNSTABLE = float(_unstable[_unstable.index.isin(_pm_ids)].mean()) if _unstable.index.isin(_pm_ids).any() else np.nan
+
+if not ok:
+    verdict = "DESCRIPTIVE ONLY: " + "; ".join(why) + ". Q1/Q2 not stated."
+    if recov == 0 and loss == 0:
+        verdict += (f" Observation: AI and IDW made the same call on every one of the {int(pm.sum())} "
+                    f"smoke-supported USG+ days ({len(d_u)} units).")
+    elif len(d_u) and (np.abs(d_u.values) < 1e-12).all():
+        verdict += (f" Observation: net differences are zero, but AI recovered {recov} days IDW missed and "
+                    f"lost {loss} days IDW caught; they cancel within units.")
+else:
+    q2 = q2_of(lo_q2, hi_q2)
+    verdict = (f"Q1 difference: {q1_of(lo, hi, p_flip)} (assumes no rare, extreme units missing from the sample; "
+               f"see plan inference.q1_assumption) | Q2 equivalence, DESCRIPTIVE SENSITIVITY ONLY "
+               f"({Q2L:.0%} {Q2M} interval) "
+               + "; ".join(f"within +/-{m * 100:.0f} points: {'yes' if v else 'not shown'}" for m, v in q2.items())
+               + f" | method: {METHOD}, sign-flip p = {p_flip:.3f}")
+    vals = d_u.values
+    f1 = f2 = 0
+    for i in range(len(vals)):
+        rest = np.delete(vals, i)
+        # v12: the guard is re-run too; losing a verdict is a change (ChatGPT v11 audit)
+        g_ok = (len(rest) >= GUARD["min_units"] and int((np.abs(rest) > 1e-12).sum()) >= GUARD["min_discordant_units"]
+                and np.std(rest, ddof=1) > 1e-12)
+        l_, h_ = t_interval(rest, 0.95)
+        f1 += (not g_ok) or q1_of(l_, h_, sign_flip_p(rest)) != q1_of(*t95, p_flip)
+        f2 += (not g_ok) or q2_of(*q2_interval(rest)) != q2_of(*tq2)
+    if f1 or f2:
+        verdict += f" | FRAGILE: dropping one unit changes Q1 ({f1} units) or Q2 ({f2} units)"
+    if lo > 0 or hi < 0:  # v11: how many unseen opposite-sign units would erase the Q1 interval?
+        k_worst = tipping_point(vals, 0.95)
+        opp = vals[vals < 0] if lo > 0 else vals[vals > 0]
+        k_obs = tipping_point(vals, 0.95, worst=float(opp.min() if lo > 0 else opp.max())) if len(opp) else None
+        verdict += (f" | TIPPING POINT (illustration, t interval only): {k_worst} unseen unit(s) at the most "
+                    f"extreme possible difference, or "
+                    f"{k_obs if k_obs is not None else 'n/a (no opposite-sign unit observed)'} at the most extreme "
+                    f"observed opposite difference, would put 0 back in the 95% interval")
+verdict = (frame_txt + " | GENERALIZATION DIAGNOSTIC (Q1, assumption-dependent): " + verdict if PRIMARY_FRAME
+           else verdict + " | " + frame_txt)
+infl = leave_one_out(d_u.values)
+tp_worst = tipping_point(d_u.values, 0.95) if len(d_u) >= 2 else None
+inference_rows = [{"population": "primary", "comparison": PRIM, "metric": "miss_usg_smoke",
+                   "estimate": float(d_u.mean()) if len(d_u) else np.nan, "units": len(d_u),
+                   "units_nonzero_net": int((np.abs(d_u) > 1e-12).sum()), "units_any_disagreement": any_dis,
+                   "ai_recovers_days": recov, "ai_loses_days": loss, "sign_flip_p": p_flip,
+                   "t_ci95": t95, "t_ci90": t90, "q2_ci": tq2, "q2_level": Q2L, "q2_method": Q2M,
+                   "bootstrap_ci95": (pr.ci95_low, pr.ci95_high), "bootstrap_ci90": (pr.ci90_low, pr.ci90_high),
+                   "loo_min": float(infl.min()) if len(infl) else np.nan,
+                   "loo_max": float(infl.max()) if len(infl) else np.nan, "primary_method": METHOD,
+                   "tipping_point_units_at_worst": tp_worst,
+                   # v12-v13: distribution-free (any bounded distribution) but assumes independent units; conservative
+                   "hoeffding_ci95": hoeffding_interval(d_u.values, 0.95) if len(d_u) else (np.nan, np.nan),
+                   # v12: describes THIS frame of families (day sampling only, with FPC); confirmatory keys only
+                   "finite_frame_ci95": FF[:2], "finite_frame_single_row_cells": FF[2],
+                   # v13: zero sample spread in a sampled cell is not zero uncertainty; the bound below is
+                   "finite_frame_degenerate_cells": FF[3],
+                   "frame_bound": (flo, fhi), "frame_bound_half_width": FHW[0], "frame_bound_exact_cells": FHW[1],
+                   "arm_b_repeat_flag_unstable_share": UNSTABLE,
+                   "primary_interpretation": "finite_frame" if PRIMARY_FRAME else "family_generalization",
+                   "guard_ok": ok, "guard_reasons": " | ".join(why)}]
+for wname, months in POP.get("season_sensitivities", {}).items():  # point estimate + unit t interval
+    sub = dprim[dprim.month.isin(months)]
+    psub = (sub.truth_pm25 >= USG) & sub.smoke
+    du = unit_differences(sub, psub, 1 - (sub.arm_b >= USG).astype(float), 1 - (sub.idw >= USG).astype(float),
+                          weight=sub["design_weight"] if "design_weight" in sub else None)
+    inference_rows.append({"population": f"primary, {wname} only (season sensitivity)", "comparison": PRIM,
+                           "metric": "miss_usg_smoke", "estimate": float(du.mean()) if len(du) else np.nan,
+                           "units": len(du), "units_nonzero_net": int((du != 0).sum()),
+                           "sign_flip_p": sign_flip_p(du.values),
+                           "t_ci95": t_interval(du.values, 0.95), "t_ci90": t_interval(du.values, 0.90),
+                           "primary_method": "unit_t (sensitivity)"})
+RS = INF.get("radius_sensitivity_km")  # v12: common-target sensitivity when the frozen radius is wider
+if RS:
+    n_in = inp.context_json.map(lambda s: sum(n["km"] <= RS for n in json.loads(s)["neighbors"]))
+    sub = dprim[dprim.target_id.map(n_in).values >= 3]
+    psub = (sub.truth_pm25 >= USG) & sub.smoke
+    du = unit_differences(sub, psub, 1 - (sub.arm_b >= USG).astype(float), 1 - (sub.idw >= USG).astype(float),
+                          weight=sub["design_weight"] if "design_weight" in sub else None)
+    inference_rows.append({"population": (f"primary, common-support subset: targets with >= 3 neighbors within "
+                                          f"{RS:g} km (both methods used the frozen-radius inputs; not a {RS:g} km "
+                                          f"re-estimation)"),
+                           "comparison": PRIM, "metric": "miss_usg_smoke",
+                           "estimate": float(du.mean()) if len(du) else np.nan, "units": len(du),
+                           "units_nonzero_net": int((du != 0).sum()), "sign_flip_p": sign_flip_p(du.values),
+                           "t_ci95": t_interval(du.values, 0.95), "t_ci90": t_interval(du.values, 0.90),
+                           "primary_method": "unit_t (sensitivity; AI and IDW both saw the frozen-radius neighbors)"})
+for ucol in INF.get("sensitivity_units", []):  # e.g. episode_id in the confirmatory key
+    if ucol not in key:
+        inference_rows.append({"population": f"primary, unit = {ucol} (sensitivity)", "comparison": PRIM,
+                               "guard_reasons": f"column {ucol} not in this scoring key"})
+        continue
+    du = unit_differences(dprim.assign(cluster=dprim[ucol].astype(str)), pm, 1 - det_b, 1 - det_i, weight=WT)
+    # v11: episodes nest in families; the interval clusters on the plan's unit (ChatGPT v10 audit)
+    fam_of = dprim[pm].groupby(dprim.loc[pm, ucol].astype(str))[UNIT].agg(lambda s: s.astype(str).unique().tolist())
+    multi = int((fam_of.map(len) > 1).sum())
+    fam = fam_of.map(lambda v: v[0]).reindex(du.index)
+    inference_rows.append({"population": f"primary, unit = {ucol} (sensitivity)", "comparison": PRIM,
+                           "metric": "miss_usg_smoke", "estimate": float(du.mean()), "units": len(du),
+                           "clusters": int(fam.nunique()),
+                           "t_ci95": clustered_mean_interval(du.values, fam.values, 0.95),
+                           "t_ci90": clustered_mean_interval(du.values, fam.values, 0.90),
+                           "primary_method": f"mean over {ucol}, interval clustered on {UNIT} (sensitivity)",
+                           "guard_reasons": (f"{multi} {ucol} values span more than one {UNIT}" if multi else "")})
+flat = []
+for r in inference_rows:
+    f = {}
+    for k, v in r.items():
+        if isinstance(v, tuple):
+            f[k + "_low"], f[k + "_high"] = float(v[0]), float(v[1])
+        else:
+            f[k] = v
+    flat.append(f)
+pd.DataFrame(flat).to_csv(a.out.replace(".csv", "_inference.csv"), index=False)
+
+# ---------- recovery matrix (v10): which days does each method catch that IDW does not? ----------
+rec_rows = []
+low_p = dprim.truth_pm25 < USG
+# v12: the proposed secondary detection benchmark (17_detection_benchmark.py) gives flags, not
+# concentrations, so it enters this matrix and the ceiling table only (never a concentration metric)
+DET = ([("logit_detector (secondary, flags only)", dprim.det_flag.astype(bool), pd.Series(True, index=dprim.index))]
+       if "det_flag" in dprim else [])
+for c, f_c, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds if c != "idw"] + DET:
+    f_i = dprim.idw >= USG
+    f_c_f, low_av = f_c.astype(float), low_p & av
+    hi_u, lo_u = set(dprim.loc[pm, "cluster"]), set(dprim.loc[low_p, "cluster"])
+    rec_rows.append({"method": c, "smoke_usg_days": int(pm.sum()),
+                     # v12: an unavailable answer is its own category (it counts as a miss by policy on
+                     # high days), never "both quiet" on low days (ChatGPT v11 audit)
+                     "both_detect": int((f_c & f_i & pm).sum()), "method_recovers": int((f_c & ~f_i & pm).sum()),
+                     "method_loses": int((~f_c & f_i & pm & av).sum()),
+                     "both_miss": int((~f_c & ~f_i & pm & av).sum()),
+                     "unavailable_on_smoke_usg": int((~av & pm).sum()),
+                     "unavailable_on_smoke_usg_idw_flagged": int((~av & f_i & pm).sum()),
+                     "below_line_days": int(low_p.sum()), "both_quiet": int((~f_c & ~f_i & low_av).sum()),
+                     "method_only_false_alarm": int((f_c & ~f_i & low_p).sum()),
+                     "idw_only_false_alarm": int((~f_c & f_i & low_av).sum()),
+                     "both_false_alarm": int((f_c & f_i & low_p).sum()), "unavailable_on_low": int((~av & low_p).sum()),
+                     # raw sample proportions (labeled), then unit- and design-weighted bounds that match
+                     # the weighting of every miss rate (v12)
+                     "false_alarm_raw_lower": float((f_c & low_p).sum() / low_p.sum()) if low_p.any() else np.nan,
+                     "false_alarm_raw_upper": float(((f_c | ~av) & low_p).sum() / low_p.sum()) if low_p.any() else np.nan,
+                     "false_alarm_rate_lower": wrate(dprim, low_p, f_c_f) if low_p.any() else np.nan,
+                     "false_alarm_rate_upper": wrate(dprim, low_p, (f_c | ~av).astype(float)) if low_p.any() else np.nan,
+                     "false_alarm_rate_complete_case": wrate(dprim, low_av, f_c_f) if low_av.any() else np.nan,
+                     "units_with_high": len(hi_u), "units_with_low": len(lo_u), "units_with_both": len(hi_u & lo_u),
+                     # v12 paired common-family view: detection and false alarms over the SAME families
+                     "detect_rate_common_units": (wrate(dprim, pm & dprim.cluster.isin(hi_u & lo_u), f_c_f)
+                                                  if hi_u & lo_u else np.nan),
+                     "idw_detect_rate_common_units": (wrate(dprim, pm & dprim.cluster.isin(hi_u & lo_u),
+                                                            f_i.astype(float)) if hi_u & lo_u else np.nan),
+                     "false_alarm_rate_common_units_complete_case": (
+                         wrate(dprim, low_av & dprim.cluster.isin(hi_u & lo_u), f_c_f)
+                         if (low_av & dprim.cluster.isin(hi_u & lo_u)).any() else np.nan)})
+rec = pd.DataFrame(rec_rows)
+rec.to_csv(a.out.replace(".csv", "_recovery.csv"), index=False)
+
+# ---------- ceiling diagnostic (exploratory, input-known strata) ----------
+ceil_rows = []
+dprim_low = dprim.truth_pm25 < USG
+for stratum, smask in (("all neighbors below 35.5", dprim.max_neighbor < USG),
+                       ("a neighbor at or above 35.5", dprim.max_neighbor >= USG)):
+    for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET:
+        hi_m, lo_m = pm & smask, dprim_low & smask
+        ls_m = lo_m & dprim.smoke
+        n_ls = int(ls_m.sum())
+        ceil_rows.append({"stratum": stratum, "method": c, "smoke_usg_days": int(hi_m.sum()),
+                          "units_with_smoke_usg": int(dprim.loc[hi_m, "cluster"].nunique()),
+                          "flagged_usg": int((flag & hi_m).sum()), "unavailable_on_usg": int((~av & hi_m).sum()),
+                          # v11 key secondary (descriptive): unit-weighted recovery, missing answers count as misses
+                          "recovery_rate_unit_weighted": wrate(dprim, hi_m, flag.astype(float)) if hi_m.any() else np.nan,
+                          "below_line_days": int(lo_m.sum()), "false_alarms": int((flag & lo_m).sum()),
+                          "smoke_below_line_days": n_ls, "smoke_false_alarms": int((flag & ls_m).sum()),
+                          "units_with_smoke_below_line": int(dprim.loc[ls_m, "cluster"].nunique()),
+                          "smoke_false_alarm_raw_lower": (flag & ls_m).sum() / n_ls if n_ls else np.nan,
+                          "smoke_false_alarm_raw_upper": ((flag | ~av) & ls_m).sum() / n_ls if n_ls else np.nan,
+                          # v12: weighted the same way as the recovery rate (units, then design weights)
+                          "smoke_false_alarm_rate_lower": wrate(dprim, ls_m, flag.astype(float)) if n_ls else np.nan,
+                          "smoke_false_alarm_rate_upper": wrate(dprim, ls_m, (flag | ~av).astype(float)) if n_ls else np.nan,
+                          "units_with_both": len(set(dprim.loc[hi_m, "cluster"]) & set(dprim.loc[ls_m, "cluster"])),
+                          "unavailable_on_low": int((~av & lo_m).sum())})
+ceil = pd.DataFrame(ceil_rows)
+ceil.to_csv(a.out.replace(".csv", "_ceiling.csv"), index=False)
+
+# ---------- per-unit table (v11): every family's own difference, for the dot plot ----------
+if det_b is not None and len(d_u):
+    g_ = dprim[pm].groupby("cluster")
+    units_tbl = pd.DataFrame({"smoke_usg_days": g_.size(),
+                              "arm_b_miss_rate": unit_differences(dprim, pm, 1 - det_b, 0 * det_b, weight=WT),
+                              "idw_miss_rate": unit_differences(dprim, pm, 1 - det_i, 0 * det_i, weight=WT),
+                              "difference": d_u, "leave_out_mean": pd.Series(infl, index=d_u.index)})
+    units_tbl.rename_axis(UNIT).reset_index().round(4).to_csv(a.out.replace(".csv", "_units.csv"), index=False)
+
+# ---------- failure analysis ----------
+fa = []
+bins = {
+    "severity": pd.cut(df.truth_pm25, [USG, 55.5, 125.5, np.inf], right=False,
+                       labels=["USG 35.5-55.4", "Unhealthy 55.5-125.4", "Very unhealthy+ 125.5+"]),
+    "nearest neighbor": pd.cut(df.nearest_neighbor_km, [0, 30, 60, np.inf], labels=["<30 km", "30-60 km", ">60 km"]),
+    "neighbor disagreement": pd.qcut(df.neighbor_cv, 2, labels=["low CV", "high CV"]),
+    "region": df.region,
+}
+usg = df.truth_pm25 >= USG
+for factor, b in bins.items():
+    for level in b.dropna().unique():
+        m = usg & (b == level)
+        if not m.any():
+            continue
+        for c in conds:
+            v, t = df.loc[m, c], df.loc[m, "truth_pm25"]
+            fa.append({"factor": factor, "level": str(level), "method": c, "n_usg_days": int(m.sum()),
+                       "miss_rate": float((v.fillna(-1) < USG).mean()), "median_ratio": float((v / t).median())})
+pd.DataFrame(fa).round(3).to_csv(a.out.replace(".csv", "_failures.csv"), index=False)
+
+n_usg = int(usg.sum())
+print(f"unit: {UNIT} (equal weight) | all: {n_usg} USG+ / {len(df) - n_usg} below-line site-days, {n_cl_a} units | "
+      f"primary population {POP['regions']} months {POP['months']}"
+      + (f" eligible={ELIG}" if ELIG else "") + f": {len(dprim)} site-days, {n_cl_p} units, "
+      f"{int(pm.sum())} smoke-supported USG+ in {len(d_u)} units\n")
+op = out[out.population == "primary"]
+print("PRIMARY POPULATION")
+print(op[op.comparison.isin(conds)].pivot(index="metric", columns="comparison", values="estimate")[conds].to_string())
+print("\nContrasts (negative miss = fewer misses than the comparison):")
+for pop in out.population.unique():
+    d = out[(out.population == pop) & ~out.comparison.isin(conds)
+            & out.metric.isin(["miss_usg_smoke", "false_alarm", "compression_slope"])]
+    print(f"\n[{pop}]")
+    print(d.assign(ci95=d.apply(lambda r: f"[{r.ci95_low}, {r.ci95_high}]", axis=1))[
+        ["comparison", "metric", "estimate", "ci95"]].to_string(index=False))
+ir = inference_rows[0]
+print(f"\nPrimary estimand, full precision: {ir['estimate']:.4f} over {ir['units']} units "
+      f"({ir['units_nonzero_net']} with a nonzero net difference, {ir['units_any_disagreement']} with any "
+      f"disagreement; AI recovered {recov} and lost {loss} days vs IDW; sign-flip p {p_flip:.3f}, "
+      f"{'exact' if (np.abs(d_u.values) > 1e-12).sum() <= 20 else 'Monte Carlo'}); "
+      f"t 95% [{t95[0]:.4f}, {t95[1]:.4f}], "
+      f"bootstrap 95% [{pr.ci95_low:.4f}, {pr.ci95_high:.4f}]; leave-one-unit-out range "
+      f"[{ir['loo_min']:.4f}, {ir['loo_max']:.4f}]; distribution-free family Hoeffding 95% "
+      f"[{ir['hoeffding_ci95'][0]:.4f}, {ir['hoeffding_ci95'][1]:.4f}] (assumes independent families; conservative)"
+      + (f"; finite-frame Taylor 95% [{FF[0]:.4f}, {FF[1]:.4f}] (approximate; {FF[2]} single-row and {FF[3]} "
+         f"zero-spread sampled cells); conservative frame bound ±{FHW[0]:.4f}" if np.isfinite(FF[0]) else "")
+      + (f"; arm_b repeats straddle 35.5 on {UNSTABLE:.1%} of smoke-supported USG+ site-days (generation "
+         f"variation the frame bound leaves out)" if np.isfinite(UNSTABLE) else ""))
+print("\nRecovery matrix vs IDW (primary population, counts):")
+print(rec.to_string(index=False))
+print("\nCeiling diagnostic (counts; IDW cannot flag a day whose neighbors all read below 35.5):")
+print(ceil.to_string(index=False))
+print(f"\nAI answers above 1,000 ug/m3 (kept as given, v12 policy): {len(OOR)}"
+      + (f" -> {OOR.groupby('generation_condition').size().to_dict()}" if len(OOR) else ""))
+print(f"\nPRIMARY VERDICT: {verdict}")
+print("\nRun-to-run SD of AI values (median across targets):")
+print(spread.groupby(level=0).median().round(2).to_string())

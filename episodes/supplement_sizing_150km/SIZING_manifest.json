@@ -1,0 +1,16 @@
+{
+  "label": "SIZING ONLY, pre-adjudication",
+  "population": "supplement",
+  "registry_sha256": "166fec1791428ff20bfbb746afeb11235a895ab12c5435b3bf36c4c4f41dce46",
+  "seed": 2027,
+  "cap": 15,
+  "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
+  "sample_sha256": "a199d679caaf59350531c11dadfb3429d78eb368ad2833f297268e5129f708b7",
+  "ceiling_high_cap": null,
+  "rows": 309,
+  "families": 44,
+  "families_with_high": 34,
+  "planned_requests": 4635,
+  "arms": 5,
+  "repeats": 3
+}

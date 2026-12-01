@@ -1,0 +1,84 @@
+episode_id,start,end,days,region,states,n_sites,n_site_days,peak_pm25,peak_site,peak_date,share_med_heavy_plume,share_any_plume,center_lat,center_lon,winter_flag,holiday_flag,smoke_evidence,single_site,long_merge,near_other,eligible,needs_review,family_id,screen_eligible,population
+E185,2021-06-08,2021-06-08,1,West,New Mexico,2,2,48.0,JEFFERSON,2021-06-08,1.0,1.0,35.08,-106.63,False,False,strong,False,False,0,True,False,S01,False,supplement
+E186,2021-06-13,2021-06-13,1,West,New Mexico,2,2,134.2,6ZN Santa Teresa,2021-06-13,1.0,1.0,32.05,-106.73,False,False,strong,False,False,2,True,False,S02,False,supplement
+E291,2021-06-15,2021-06-15,1,West,Arizona,1,1,40.5,HIDDEN VALLEY,2021-06-15,1.0,1.0,32.88,-112.04,False,False,strong,True,False,3,True,False,S02,False,supplement
+E292,2021-06-17,2021-06-17,1,West,Arizona,1,1,40.9,HIDDEN VALLEY,2021-06-17,1.0,1.0,32.88,-112.04,False,False,strong,True,False,2,True,False,S02,False,supplement
+E293,2021-06-19,2021-06-19,1,West,Arizona,1,1,37.7,HIDDEN VALLEY,2021-06-19,1.0,1.0,32.88,-112.04,False,False,strong,True,False,2,True,False,S02,False,supplement
+E187,2021-07-11,2021-07-11,1,West,Utah,2,2,36.2,Herriman #3,2021-07-11,1.0,1.0,40.55,-112.2,False,False,strong,False,False,2,True,False,S03,False,supplement
+E298,2021-07-11,2021-07-11,1,West,Arizona,1,1,48.9,ALAMO LAKE,2021-07-11,1.0,1.0,34.24,-113.56,False,False,strong,True,False,1,True,False,S03,False,supplement
+E188,2021-07-13,2021-07-14,2,West,Washington,1,2,54.5,Omak-Colville Tribe,2021-07-13,1.0,1.0,48.4,-119.52,False,False,strong,True,False,1,True,False,S04,False,supplement
+E082,2021-07-21,2021-07-27,7,West,Washington,2,11,62.4,Omak-Colville Tribe,2021-07-25,1.0,1.0,48.45,-118.93,False,False,strong,False,False,1,True,False,S05,False,supplement
+E299,2021-07-24,2021-07-24,1,West,Montana,1,1,44.1,Malta,2021-07-24,1.0,1.0,48.32,-107.86,False,False,strong,True,False,1,True,False,S06,False,supplement
+E300,2021-08-01,2021-08-01,1,West,Oregon,1,1,53.4,Oakridge - Willamette Activity Center (WAC),2021-08-01,1.0,1.0,43.74,-122.48,False,False,strong,True,False,1,True,False,S07,False,supplement
+E301,2021-08-05,2021-08-05,1,West,Washington,1,1,45.4,Omak-Colville Tribe,2021-08-05,1.0,1.0,48.4,-119.52,False,False,strong,True,False,1,True,False,S08,False,supplement
+E191,2021-08-07,2021-08-08,2,West,Montana,1,2,45.4,Birney - Tongue river,2021-08-08,1.0,1.0,45.37,-106.49,False,False,strong,True,False,2,True,False,S09,False,supplement
+E302,2021-08-16,2021-08-16,1,West,Utah,1,1,36.1,Enoch,2021-08-16,1.0,1.0,37.75,-113.06,False,False,strong,True,False,1,True,False,S10,False,supplement
+E192,2021-08-17,2021-08-17,1,West,Washington,2,2,61.5,YAKIMA - 4TH AVE,2021-08-17,1.0,1.0,46.49,-120.42,False,False,strong,False,False,1,True,False,S11,False,supplement
+E108,2021-08-19,2021-08-21,3,West,Washington,2,5,92.5,TOPPENISH - WARD RD (YAKAMA TRIBE),2021-08-20,1.0,1.0,46.47,-120.4,False,False,strong,False,False,3,True,False,S11,False,supplement
+E084,2021-08-24,2021-08-30,7,West,Washington,2,10,99.0,YAKIMA - 4TH AVE,2021-08-24,0.9,1.0,46.47,-120.4,False,False,strong,False,False,3,True,False,S11,False,supplement
+E303,2021-08-24,2021-08-24,1,West,Montana,1,1,45.9,West Yellowstone Park Ent #2,2021-08-24,1.0,1.0,44.66,-111.09,False,False,strong,True,False,3,True,False,S11,False,supplement
+E305,2021-08-31,2021-08-31,1,West,Montana,1,1,50.7,West Yellowstone Park Ent #2,2021-08-31,1.0,1.0,44.66,-111.09,False,False,strong,True,False,2,True,False,S11,False,supplement
+E091,2021-09-06,2021-09-10,5,West,Washington,2,8,86.3,TOPPENISH - WARD RD (YAKAMA TRIBE),2021-09-07,1.0,1.0,46.51,-120.44,False,False,strong,False,False,3,True,False,S12,False,supplement
+E144,2021-09-17,2021-09-18,2,West,Montana,2,3,48.9,Butte Greeley School,2021-09-17,1.0,1.0,46.22,-112.34,False,False,strong,False,False,0,True,False,S13,False,supplement
+E203,2022-06-17,2022-06-18,2,West,California,1,2,38.3,Brawley-220 Main Street,2022-06-17,0.5,0.5,32.98,-115.54,False,False,strong,True,False,0,True,False,S14,False,supplement
+E148,2022-07-19,2022-07-21,3,West,Idaho,1,3,46.3,Salmon - Charles St.,2022-07-19,1.0,1.0,45.18,-113.89,False,False,strong,True,False,1,True,False,S15,False,supplement
+E110,2022-07-23,2022-07-27,5,West,Idaho,1,5,99.0,Salmon - Charles St.,2022-07-23,1.0,1.0,45.18,-113.89,False,False,strong,True,False,1,True,False,S15,False,supplement
+E121,2022-07-23,2022-07-25,3,West,"California, Nevada",2,4,71.8,Lee Vining,2022-07-24,0.75,1.0,38.2,-119.27,False,False,strong,False,False,0,True,False,S16,False,supplement
+E099,2022-07-30,2022-08-05,7,West,California,1,7,302.5,Yreka,2022-07-31,0.71,1.0,41.73,-122.63,False,False,strong,True,False,0,True,False,S17,False,supplement
+E149,2022-07-31,2022-08-02,3,West,Idaho,1,3,60.2,Salmon - Charles St.,2022-08-02,1.0,1.0,45.18,-113.89,False,False,strong,True,False,1,True,False,S18,False,supplement
+E150,2022-08-14,2022-08-16,3,West,California,2,3,41.5,Redding - Health Department,2022-08-15,1.0,1.0,40.42,-122.34,False,False,strong,False,False,0,True,False,S19,False,supplement
+E151,2022-08-16,2022-08-18,3,West,Idaho,1,3,45.0,Salmon - Charles St.,2022-08-16,0.67,1.0,45.18,-113.89,False,False,strong,True,False,0,True,False,S20,False,supplement
+E204,2022-08-30,2022-08-30,1,West,Oregon,2,2,103.0,Grants Pass - Parkside Elementary School (GPP),2022-08-30,1.0,1.0,42.38,-123.11,False,False,strong,False,False,3,True,False,S21,False,supplement
+E355,2022-09-05,2022-09-05,1,West,Idaho,1,1,37.1,Nampa - Fire Station,2022-09-05,1.0,1.0,43.58,-116.56,False,False,strong,True,False,5,True,False,S22,False,supplement
+E356,2022-09-06,2022-09-06,1,West,Oregon,1,1,51.9,Oakridge - Willamette Activity Center (WAC),2022-09-06,1.0,1.0,43.74,-122.48,False,False,strong,True,False,4,True,False,S22,False,supplement
+E111,2022-09-23,2022-09-27,5,West,Oregon,1,5,99.0,Oakridge - Willamette Activity Center (WAC),2022-09-23,0.8,0.8,43.74,-122.48,False,False,strong,True,False,4,True,False,S23,False,supplement
+E359,2022-09-27,2022-09-27,1,West,Washington,1,1,36.6,DARRINGTON - FIR ST (Darrington High School),2022-09-27,1.0,1.0,48.25,-121.6,False,False,strong,True,False,2,True,False,S23,False,supplement
+E361,2022-10-19,2022-10-19,1,West,Washington,1,1,37.9,Spokane Valley-E Broadway Ave,2022-10-19,1.0,1.0,47.66,-117.26,False,False,strong,True,False,2,True,False,S24,False,supplement
+E401,2023-05-20,2023-05-20,1,West,New Mexico,1,1,36.3,5ZS Hobbs Jefferson,2023-05-20,1.0,1.0,32.73,-103.12,False,False,strong,True,False,1,True,False,S25,False,supplement
+E402,2023-05-23,2023-05-23,1,West,Colorado,1,1,35.5,Birch Street,2023-05-23,1.0,1.0,39.83,-104.94,False,False,strong,True,False,1,True,False,S26,False,supplement
+E408,2023-07-24,2023-07-24,1,West,Oregon,1,1,41.1,Prineville - Davidson Park (PDP),2023-07-24,1.0,1.0,44.3,-120.84,False,False,strong,True,False,0,True,False,S27,False,supplement
+E218,2023-08-04,2023-08-05,2,West,Montana,1,2,46.3,Flathead Valley,2023-08-04,1.0,1.0,48.36,-114.19,False,False,strong,True,False,0,True,False,S28,False,supplement
+E411,2023-08-17,2023-08-17,1,West,Montana,1,1,36.1,ROSSITER PUMP HOUSE,2023-08-17,1.0,1.0,46.66,-112.01,False,False,strong,True,False,1,True,False,S29,False,supplement
+E413,2023-08-26,2023-08-26,1,West,Washington,1,1,35.6,Seattle-10th & Weller,2023-08-26,1.0,1.0,47.6,-122.32,False,False,strong,True,False,0,True,False,S30,False,supplement
+E219,2023-08-29,2023-08-29,1,West,Montana,2,2,37.2,Sidney 201,2023-08-29,1.0,1.0,48.09,-106.27,False,False,strong,False,False,0,True,False,S31,False,supplement
+E220,2023-09-10,2023-09-11,2,West,California,1,2,61.0,Yreka,2023-09-11,1.0,1.0,41.73,-122.63,False,False,strong,True,False,1,True,False,S32,False,supplement
+E221,2023-09-16,2023-09-16,1,West,"California, Oregon",2,2,57.7,Grants Pass - Parkside Elementary School (GPP),2023-09-16,1.0,1.0,42.08,-122.99,False,False,strong,False,False,3,True,False,S33,False,supplement
+E417,2023-10-27,2023-10-27,1,West,California,1,1,41.7,Red Bluff-Walnut St. District Office,2023-10-27,1.0,1.0,40.17,-122.26,False,False,strong,True,False,0,True,False,S34,False,supplement
+E456,2024-06-27,2024-06-27,1,West,California,1,1,36.0,Sequoia & Kings Canyon NPs - Ash Mountain,2024-06-27,1.0,1.0,36.49,-118.83,False,False,strong,True,False,0,True,False,S35,False,supplement
+E236,2024-07-22,2024-07-23,2,West,Montana,1,2,41.2,Sidney 201,2024-07-23,1.0,1.0,47.87,-104.68,False,False,strong,True,False,2,True,False,S36,False,supplement
+E460,2024-07-23,2024-07-23,1,West,Colorado,1,1,36.8,Platteville - Middle School,2024-07-23,1.0,1.0,40.21,-104.82,False,False,strong,True,False,0,True,False,S37,False,supplement
+E166,2024-08-02,2024-08-03,2,West,Washington,2,3,50.0,TOPPENISH - WARD RD (YAKAMA TRIBE),2024-08-03,1.0,1.0,46.45,-120.39,False,False,strong,False,False,2,True,False,S38,False,supplement
+E462,2024-08-02,2024-08-02,1,West,California,1,1,85.2,Chico-East Avenue,2024-08-02,1.0,1.0,39.76,-121.84,False,False,strong,True,False,2,True,False,S38,False,supplement
+E238,2024-08-08,2024-08-09,2,West,Idaho,1,2,64.7,Nampa - Ridgecrest,2024-08-08,0.5,1.0,43.6,-116.53,False,False,strong,True,False,1,True,False,S39,False,supplement
+E239,2024-08-15,2024-08-15,1,West,Montana,2,2,54.1,Malta,2024-08-15,1.0,1.0,48.09,-106.27,False,False,strong,False,False,0,True,False,S40,False,supplement
+E463,2024-08-21,2024-08-21,1,West,California,1,1,35.7,Sequoia & Kings Canyon NPs - Ash Mountain,2024-08-21,1.0,1.0,36.49,-118.83,False,False,strong,True,False,1,True,False,S41,False,supplement
+E465,2024-08-24,2024-08-24,1,West,Idaho,1,1,35.6,Salmon - Charles St.,2024-08-24,1.0,1.0,45.18,-113.89,False,False,strong,True,False,1,True,False,S42,False,supplement
+E167,2024-08-30,2024-09-01,3,West,Idaho,1,3,89.5,Nampa - Ridgecrest,2024-08-31,1.0,1.0,43.6,-116.53,False,False,strong,True,False,2,True,False,S43,False,supplement
+E240,2024-09-04,2024-09-04,1,West,Montana,2,2,39.9,Sidney 201,2024-09-04,1.0,1.0,47.49,-104.71,False,False,strong,False,False,2,True,False,S44,False,supplement
+E169,2024-09-09,2024-09-10,2,West,Montana,2,3,58.5,Miles City - Pines Hills,2024-09-09,1.0,1.0,46.65,-105.46,False,False,strong,False,False,1,True,False,S45,False,supplement
+E466,2024-09-13,2024-09-13,1,West,Oregon,1,1,50.0,Bend - Pump Station (BPS),2024-09-13,1.0,1.0,44.06,-121.31,False,False,strong,True,False,2,True,False,S46,False,supplement
+E241,2024-09-14,2024-09-15,2,West,California,1,2,94.8,Big Bear,2024-09-14,0.5,1.0,34.26,-116.86,False,False,strong,True,False,1,True,False,S47,False,supplement
+E467,2024-09-28,2024-09-28,1,West,California,1,1,45.4,Big Bear,2024-09-28,1.0,1.0,34.26,-116.86,False,False,strong,True,False,0,True,False,S48,False,supplement
+E113,2024-10-04,2024-10-08,5,West,Idaho,1,5,88.8,Salmon - Charles St.,2024-10-06,0.8,1.0,45.18,-113.89,False,False,strong,True,False,5,True,False,S49,False,supplement
+E242,2024-10-05,2024-10-05,1,West,"Colorado, Utah",2,2,69.3,Roosevelt,2024-10-05,1.0,1.0,40.19,-109.39,False,False,strong,False,False,1,True,False,S49,False,supplement
+E468,2024-10-06,2024-10-06,1,West,Oregon,1,1,38.6,Bend - Pump Station (BPS),2024-10-06,1.0,1.0,44.06,-121.31,False,False,strong,True,False,2,True,False,S49,False,supplement
+E469,2024-10-08,2024-10-08,1,West,Oregon,1,1,42.9,Bend - Pump Station (BPS),2024-10-08,1.0,1.0,44.06,-121.31,False,False,strong,True,False,5,True,False,S49,False,supplement
+E243,2024-10-10,2024-10-11,2,West,Idaho,1,2,40.9,Salmon - Charles St.,2024-10-10,1.0,1.0,45.18,-113.89,False,False,strong,True,False,5,True,False,S49,False,supplement
+E245,2024-10-14,2024-10-15,2,West,Montana,1,2,42.8,HAMILTON - PS 46,2024-10-15,1.0,1.0,46.24,-114.16,False,False,strong,True,False,3,True,False,S49,False,supplement
+E246,2024-10-14,2024-10-15,2,West,Oregon,1,2,50.0,Bend - Pump Station (BPS),2024-10-14,0.5,0.5,44.06,-121.31,False,False,strong,True,False,4,True,False,S49,False,supplement
+E471,2024-10-14,2024-10-14,1,West,California,1,1,38.7,Red Bluff-Walnut St. District Office,2024-10-14,1.0,1.0,40.17,-122.26,False,False,strong,True,False,3,True,False,S49,False,supplement
+E248,2024-11-06,2024-11-07,2,West,California,1,2,90.5,El Rio-Rio Mesa School #2,2024-11-06,1.0,1.0,34.25,-119.14,True,False,strong,True,False,2,True,False,S50,False,supplement
+E517,2025-07-11,2025-07-11,1,West,California,1,1,36.0,Red Bluff-Walnut St. District Office,2025-07-11,1.0,1.0,40.17,-122.26,False,False,strong,True,False,1,True,False,S51,False,supplement
+E518,2025-07-13,2025-07-13,1,West,California,1,1,60.2,Redding - Health Department,2025-07-13,1.0,1.0,40.55,-122.38,False,False,strong,True,False,2,True,False,S51,False,supplement
+E520,2025-07-16,2025-07-16,1,West,Colorado,1,1,36.5,DELTA HEALTH DEPT,2025-07-16,1.0,1.0,38.74,-108.07,False,False,strong,True,False,0,True,False,S52,False,supplement
+E263,2025-08-09,2025-08-10,2,West,Colorado,2,2,59.4,Aspen Yellow Brick Building,2025-08-10,0.5,1.0,39.32,-107.42,False,False,strong,False,False,0,True,False,S53,False,supplement
+E523,2025-08-21,2025-08-21,1,West,Idaho,1,1,67.3,Salmon - Charles St.,2025-08-21,1.0,1.0,45.18,-113.89,False,False,strong,True,False,2,True,False,S54,False,supplement
+E137,2025-08-30,2025-09-02,4,West,"California, Oregon",2,4,77.4,Yreka,2025-08-31,0.75,1.0,42.23,-122.6,False,False,strong,False,False,3,True,False,S55,False,supplement
+E265,2025-09-01,2025-09-01,1,West,California,2,2,55.3,Mammoth Lakes,2025-09-01,1.0,1.0,37.8,-119.04,False,False,strong,False,False,2,True,False,S55,False,supplement
+E527,2025-09-02,2025-09-02,1,West,Montana,1,1,36.0,Cut Bank,2025-09-02,1.0,1.0,48.61,-112.36,False,False,strong,True,False,3,True,False,S56,False,supplement
+E528,2025-09-02,2025-09-02,1,West,Montana,1,1,35.7,Sidney 201,2025-09-02,1.0,1.0,47.87,-104.68,False,False,strong,True,False,1,True,False,S56,False,supplement
+E529,2025-09-04,2025-09-04,1,West,Colorado,1,1,42.9,Platteville - Middle School,2025-09-04,1.0,1.0,40.21,-104.82,False,False,strong,True,False,0,True,False,S57,False,supplement
+E267,2025-09-06,2025-09-06,1,West,"California, Oregon",2,2,53.2,Yreka,2025-09-06,1.0,1.0,42.08,-122.99,False,False,strong,False,False,2,True,False,S58,False,supplement
+E268,2025-09-24,2025-09-24,1,West,Washington,2,2,45.2,DARRINGTON - FIR ST (Darrington High School),2025-09-24,0.5,1.0,47.62,-121.07,False,False,strong,False,False,2,True,False,S59,False,supplement
+E178,2025-09-27,2025-09-28,2,West,Oregon,2,3,128.3,Grants Pass - Parkside Elementary School (GPP),2025-09-28,0.67,1.0,42.4,-123.2,False,False,strong,False,False,2,True,False,S59,False,supplement
+E530,2025-09-27,2025-09-27,1,West,Washington,1,1,36.0,Spokane Valley-E Broadway Ave,2025-09-27,1.0,1.0,47.66,-117.26,False,False,strong,True,False,2,True,False,S59,False,supplement

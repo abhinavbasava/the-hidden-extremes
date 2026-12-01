@@ -1,0 +1,51 @@
+target_id,stratum,cluster,site,site_name,state,region,lat,lon,date,truth_pm25
+P001,west_high,West_2020-10-02,06-085-0006,San Jose - Knox Avenue,California,West,37.338135,-121.849783,2020-10-02,79.0
+P002,west_high,West_2020-09-13,53-033-0030,Seattle-10th & Weller,Washington,West,47.597222,-122.319722,2020-09-13,156.9
+P003,west_high,West_2020-09-12,32-510-0020,Carson City Armory,Nevada,West,39.1447,-119.7661,2020-09-12,45.8
+P004,west_high,West_2020-09-07,32-031-1007,Spanish Springs,Nevada,West,39.621434,-119.71877,2020-09-07,43.9
+P005,west_high,West_2020-08-25,32-510-0020,Carson City Armory,Nevada,West,39.1447,-119.7661,2020-08-25,39.45
+P006,west_high,West_2020-09-30,06-019-5001,Clovis-Villa,California,West,36.819449,-119.716433,2020-09-30,37.9
+P007,west_high,West_2020-09-13,06-009-0001,San Andreas-Gold Strike Road,California,West,38.20185,-120.680277,2020-09-13,90.3
+P008,west_high,West_2020-09-07,49-049-4001,Lindon,Utah,West,40.341389,-111.713611,2020-09-07,37.85
+P009,west_high,West_2020-08-21,06-019-2016,Fresno-Foundry,California,West,36.710833,-119.7775,2020-08-21,128.3
+P010,west_high,West_2020-09-11,06-077-1002,Stockton-Hazelton,California,West,37.950741,-121.268523,2020-09-11,122.1
+P011,west_high,West_2020-08-30,06-019-2016,Fresno-Foundry,California,West,36.710833,-119.7775,2020-08-30,37.2
+P012,west_high,West_2020-09-13,06-001-0009,Oakland,California,West,37.743065,-122.169935,2020-09-13,105.4
+P013,west_high,West_2020-09-12,06-085-0006,San Jose - Knox Avenue,California,West,37.338135,-121.849783,2020-09-12,105.1
+P014,west_high,West_2020-10-04,06-047-0003,Merced-Coffee,California,West,37.281853,-120.433671,2020-10-04,47.5
+P015,west_high,West_2020-10-05,06-019-5001,Clovis-Villa,California,West,36.819449,-119.716433,2020-10-05,70.5
+P016,west_high,West_2020-08-29,06-011-0007,Cortina Indian Rancheria,California,West,39.021221,-122.281803,2020-08-29,55.5
+P017,west_high,West_2020-09-06,06-029-0010,Bakersfield-Golden / M St,California,West,35.385574,-119.015009,2020-09-06,37.8
+P018,west_high,West_2020-09-07,06-019-0011,Fresno - Garland,California,West,36.78538,-119.77321,2020-09-07,41.4
+P019,west_high,West_2020-10-09,06-027-1023,Bishop Tribe EMO,California,West,37.362137,-118.417478,2020-10-09,37.0
+P020,west_high,West_2020-09-05,06-007-0008,Chico-East Avenue,California,West,39.76168,-121.84047,2020-09-05,39.6
+P021,west_low,West_2020-09-18,49-005-0007,Smithfield,Utah,West,41.842649,-111.852199,2020-09-18,22.75
+P022,west_low,West_2020-09-19,06-061-0003,Auburn-Atwood,California,West,38.93568,-121.09959,2020-09-19,22.7
+P023,west_low,West_2020-10-03,06-095-0004,Vallejo,California,West,38.102507,-122.237976,2020-10-03,23.95
+P024,west_low,West_2020-08-28,06-085-0006,San Jose - Knox Avenue,California,West,37.338135,-121.849783,2020-08-28,27.5
+P025,west_low,West_2020-10-06,32-005-0007,Ranchos Aspen Park,Nevada,West,38.897557,-119.732507,2020-10-06,22.8
+P026,west_low,West_2020-10-13,16-009-0010,St. Maries,Idaho,West,47.316577,-116.571281,2020-10-13,3.4
+P027,west_low,West_2020-09-09,08-031-0013,DENVER - NJH-E,Colorado,West,39.738578,-104.939925,2020-09-09,5.6
+P028,west_low,West_2020-09-06,49-035-3010,ROSE PARK,Utah,West,40.78422,-111.931,2020-09-06,22.1
+P029,west_low,West_2020-08-29,06-001-0012,Laney College,California,West,37.793624,-122.263376,2020-08-29,15.7
+P030,west_low,West_2020-09-15,32-003-0540,Jerome Mack-NCore,Nevada,West,36.141875,-115.078742,2020-09-15,17.75
+P031,west_low,West_2020-08-29,08-001-0008,Tri County Health Dept. Bldg.,Colorado,West,39.82835,-104.93836,2020-08-29,11.5
+P032,west_low,West_2020-08-24,06-079-2007,CDF,California,West,35.04673,-120.58777,2020-08-24,13.7
+P033,west_low,West_2020-08-30,53-053-0029,TACOMA - L STREET,Washington,West,47.1864,-122.4517,2020-08-30,5.7
+P034,west_low,West_2020-09-21,06-111-0009,Piru - Pacific,California,West,34.404281,-118.80998,2020-09-21,12.0
+P035,west_low,West_2020-09-17,06-001-0013,Berkeley- Aquatic Park,California,West,37.864767,-122.302741,2020-09-17,4.5
+P036,west_low,West_2020-10-08,49-049-4001,Lindon,Utah,West,40.341389,-111.713611,2020-10-08,13.75
+P037,west_low,West_2020-08-27,06-059-0007,Anaheim,California,West,33.83062,-117.93845,2020-08-27,17.450000000000003
+P038,west_low,West_2020-08-26,06-111-0007,Thousand Oaks,California,West,34.210169,-118.870509,2020-08-26,7.0
+P039,west_low,West_2020-08-26,16-041-0002,Preston,Idaho,West,42.082222,-111.864167,2020-08-26,8.3
+P040,west_low,West_2020-08-28,06-097-0004,Sebastopol,California,West,38.403765,-122.818294,2020-08-28,8.7
+P041,se_high,Southeast_2020-06-27,47-037-0040,Near Road Site,Tennessee,Southeast,36.1424,-86.7341,2020-06-27,41.7
+P042,se_high,Southeast_2020-07-04,37-119-0041,Garinger High School,North Carolina,Southeast,35.2401,-80.785683,2020-07-04,40.0
+P043,se_high,Southeast_2020-06-27,13-051-1002,Savannah-L&A,Georgia,Southeast,32.090779,-81.130222,2020-06-27,46.9
+P044,se_high,Southeast_2020-06-27,13-153-0001,Warner Robins,Georgia,Southeast,32.6056,-83.5978,2020-06-27,40.0
+P045,se_high,Southeast_2020-06-27,47-165-0007,Hendersonville,Tennessee,Southeast,36.29756,-86.653137,2020-06-27,43.7
+P046,se_low,Southeast_2020-06-27,37-119-0048,Friendship Park,North Carolina,Southeast,35.281791,-80.851473,2020-06-27,33.3
+P047,se_low,Southeast_2020-06-27,37-183-0014,Millbrook School,North Carolina,Southeast,35.856111,-78.574167,2020-06-27,16.3
+P048,se_low,Southeast_2020-06-27,37-131-0003,Northampton County,North Carolina,Southeast,36.511708,-77.655389,2020-06-27,9.8
+P049,se_low,Southeast_2020-06-27,51-059-0030,Lee District Park,Virginia,Southeast,38.77335,-77.10468,2020-06-27,9.8
+P050,se_low,Southeast_2020-07-04,47-165-0007,Hendersonville,Tennessee,Southeast,36.29756,-86.653137,2020-07-04,16.8

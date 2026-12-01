@@ -1,0 +1,13 @@
+{
+  "label": "SIZING ONLY, pre-adjudication",
+  "registry_sha256": "2b2e86e1f9369053334568c85d9854de52c68eb68af23daec378b8e4937e76da",
+  "seed": 2027,
+  "cap": 15,
+  "ceiling_high_cap": null,
+  "rows": 737,
+  "families": 23,
+  "families_with_high": 22,
+  "planned_requests": 11055,
+  "arms": 5,
+  "repeats": 3
+}

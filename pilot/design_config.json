@@ -1,0 +1,16 @@
+{
+  "version": "v12",
+  "status": "PROPOSED: the team sets neighbor_max_km (150 now; 200 recommended pending 18_radius_validation.py) before any AI output, then rebuilds every stage",
+  "neighbor_min_km": 10,
+  "neighbor_max_km": 150,
+  "neighbors_k": 5,
+  "min_neighbors": 3,
+  "footprint_km": 150,
+  "weather_max_km": 50,
+  "weather_min_hours": 18,
+  "usg_threshold": 35.5,
+  "confirmatory_region": "West",
+  "confirmatory_years": [2021, 2022, 2023, 2024, 2025],
+  "engineering_years": [2020],
+  "development_years": [2018, 2019, 2020]
+}
