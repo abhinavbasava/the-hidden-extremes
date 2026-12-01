@@ -1,0 +1,7 @@
+set,truth_instruments,site_days,share
+development 200 km: all smoke-supported USG+,T640 only,189,0.07308584686774942
+development 200 km: all smoke-supported USG+,T640 plus another instrument,29,0.011214230471771076
+development 200 km: all smoke-supported USG+,"no T640 (filter, BAM or other)",2368,0.9156999226604795
+development 200 km: hidden extremes,T640 only,15,0.11278195488721804
+development 200 km: hidden extremes,T640 plus another instrument,4,0.03007518796992481
+development 200 km: hidden extremes,"no T640 (filter, BAM or other)",114,0.8571428571428571

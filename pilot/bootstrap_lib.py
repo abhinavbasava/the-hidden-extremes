@@ -149,8 +149,9 @@ def frame_hoeffding_halfwidth(d, mask, unit, stratum, N_col="N_cell", n_col="n_c
         half-width = (upper - lower) * sqrt(log(2 / alpha) / 2 * sum(a_h^2 / n_h)) over non-census cells,
     which for [-1, 1] is sqrt(2 log(40) sum a_h^2 / n_h). Census cells add nothing. It holds whatever the
     values are, including a sample that shows no spread (where the Taylor interval collapses to zero), but
-    it is CONDITIONAL: on these units, on the AI's recorded answers (no repeat-to-repeat variation) and on
-    independent sampling within cells; it says nothing about future fires.
+    it is CONDITIONAL: on these units, on fixed potential AI answers under the frozen generation settings (one
+    realization per site-day; repeat-to-repeat variation is reported separately) and on independent sampling
+    within cells; it says nothing about future fires. (v15: the v12-v13 wording "recorded answers" was loose.)
     Returns (half_width, exact) where exact is False if the mask cuts through a cell (a domain estimate; the
     bound is then an approximation)."""
     m = mask.astype(bool)
@@ -254,3 +255,72 @@ def inference_guard(d_units, boot, min_units, min_discordant, max_empty, tol=1e-
     if sd_u <= tol or sd_b <= tol:
         reasons.append("zero spread across units or draws (degenerate interval)")
     return (not reasons), reasons
+
+
+def known_frame_estimate(d, mask, ai_miss, unit, stratum, rate_col="cell_idw_miss_rate", N_col="N_cell",
+                         weight_col="design_weight"):
+    """v14 (ChatGPT v13 audit): known-frame estimator of the AI-minus-IDW miss-rate difference.
+
+    The registry computes IDW for EVERY frame site-day, so each family's IDW miss rate over the frame is
+    known exactly (cell rates weighted by N_h). Only the AI miss rate is estimated from the sample, as the
+    design-weighted (Hajek) rate. Returns (estimate, per-unit DataFrame with ai_rate, idw_frame_rate and
+    difference). The estimate is the unweighted mean over units, as for every primary estimate."""
+    m = mask.values if hasattr(mask, "values") else np.asarray(mask)
+    sub = d[m].copy()
+    sub["_ai"] = np.asarray(ai_miss, dtype=float)[m]
+    w = sub[weight_col].astype(float)
+    ai = (sub._ai * w).groupby(sub[unit]).sum() / w.groupby(sub[unit]).sum()
+    cells = sub.groupby([unit, stratum]).agg(N=(N_col, "first"), r=(rate_col, "first"))
+    idw = (cells.N * cells.r).groupby(level=0).sum() / cells.N.groupby(level=0).sum()
+    tab = pd.DataFrame({"ai_rate": ai, "idw_frame_rate": idw})
+    tab["difference"] = tab.ai_rate - tab.idw_frame_rate
+    return float(tab.difference.mean()) if len(tab) else np.nan, tab
+
+
+def known_frame_problems(d, mask, idw_miss, unit, stratum, rate_col="cell_idw_miss_rate", N_col="N_cell",
+                         n_col="n_cell"):
+    """v14: integrity checks before the known-frame estimator may be used. Returns a list of problems.
+      - one frame rate per cell, between 0 and 1
+      - the sampled IDW misses fit inside the cell's frame count (k_miss <= rate*N, k_hit <= (1-rate)*N)
+      - a census cell (n = N) reproduces its frame rate exactly from the sampled rows
+    These tie the frame counts to the same IDW arithmetic the scorer uses on the sampled rows."""
+    m = mask.values if hasattr(mask, "values") else np.asarray(mask)
+    sub = d[m].copy()
+    sub["_idw"] = np.asarray(idw_miss, dtype=float)[m]
+    probs = []
+    for (u, h), g in sub.groupby([unit, stratum]):
+        rates = g[rate_col].astype(float)
+        if rates.nunique() != 1 or not np.isfinite(rates.iloc[0]) or not 0 <= rates.iloc[0] <= 1:
+            probs.append(f"{u}/{h}: cell frame rate missing or not one value")
+            continue
+        N, n, r = int(g[N_col].iloc[0]), int(g[n_col].iloc[0]), float(rates.iloc[0])
+        k_miss, k_hit, frame_miss = int(g._idw.sum()), int((1 - g._idw).sum()), round(r * N)
+        if abs(r * N - frame_miss) > 1e-6:
+            probs.append(f"{u}/{h}: frame rate {r} is not a count out of N = {N}")
+        if k_miss > frame_miss or k_hit > N - frame_miss:
+            probs.append(f"{u}/{h}: sampled IDW calls ({k_miss} miss, {k_hit} hit) do not fit the frame count "
+                         f"({frame_miss} of {N})")
+        if n == N and len(g) == N and k_miss != frame_miss:
+            probs.append(f"{u}/{h}: census cell's sampled IDW misses ({k_miss}) differ from its frame count ({frame_miss})")
+    return probs
+
+
+def choose_frame_estimator(requested, kf_ok, kf_problems, accept_deviation=False):
+    """v15 (ChatGPT v14 audit, P0): never substitute an estimator the protocol did not approve.
+
+    requested: the plan's frame_estimator ("known_frame_idw" or "paired").
+    Returns (used, deviation_note). When the approved known-frame estimator fails its integrity checks the
+    scorer stops, unless the team passes --accept-estimator-deviation; then the paired estimator is used and
+    every output carries the words PROTOCOL DEVIATION with the reasons. v14 fell back silently (with a
+    printed note), which let an unapproved estimator carry the primary result.
+    """
+    if requested not in ("known_frame_idw", "paired"):
+        raise SystemExit(f"REFUSED: unknown frame_estimator {requested!r} in the plan")
+    if requested == "paired" or kf_ok:
+        return requested, ""
+    why = "; ".join(kf_problems[:3]) if kf_problems else "unknown"
+    if not accept_deviation:
+        raise SystemExit("REFUSED: the approved primary estimator (known_frame_idw) failed its integrity checks: "
+                         f"{why}. Fix the sample or key, or rerun with --accept-estimator-deviation to report the "
+                         "paired estimator as a labeled PROTOCOL DEVIATION")
+    return "paired", f"PROTOCOL DEVIATION: approved known-frame estimator failed ({why}); paired estimator reported"

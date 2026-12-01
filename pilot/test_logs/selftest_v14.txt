@@ -1,0 +1,34 @@
+PASS  clean mock run is accepted (scored with the frozen comparator)
+PASS  primary population drops the Southeast; 'all regions' view kept
+PASS  inference guard: 13-cluster pilot is DESCRIPTIVE ONLY
+PASS  unknown target: scorer refuses
+PASS  unknown target: validator refuses
+PASS  repeat removed: scorer refuses
+PASS  repeat removed: validator refuses
+PASS  second returned model: scorer refuses
+PASS  second returned model: validator refuses
+PASS  value altered: scorer refuses
+PASS  value altered: validator refuses
+PASS  mock without --allow-mock: scorer refuses
+PASS  mock without --allow-mock: validator refuses
+PASS  resume with different settings: generator refuses
+PASS  scoring key edited after freeze: scorer refuses
+PASS  analysis plan edited after freeze: scorer refuses
+PASS  comparator predictions edited after freeze: scorer refuses
+PASS  cluster-bootstrap regression test passes
+PASS  guard lifts under a re-frozen plan: Q1 and Q2 at both bounds, t method
+PASS  blank analysis-unit ID: scorer refuses
+PASS  prompts differ from the frozen manifest: scorer refuses
+PASS  inference-guard unit tests pass
+PASS  ceiling diagnostic written; IDW never flags an all-neighbors-below day
+PASS  recovery matrix written; its cells plus unavailable answers add up to every smoke-supported USG+ day
+PASS  scorer edited after the freeze: it refuses to score
+PASS  frozen comparator predictions rebuild from comparator_training.csv
+PASS  generator refuses an unapproved confirmatory plan before any request
+PASS  generator refuses a model the frozen plan does not name
+PASS  scorer refuses confirmatory scoring without the comparator
+PASS  constant design weights leave the primary estimate unchanged
+PASS  false-alarm bounds bracket the complete-case rate; per-unit table written
+
+31/31 checks passed
+selftest exit=0

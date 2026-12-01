@@ -18,9 +18,12 @@ values, nothing else), so arm_n_masked vs IDW is the strictly fair test of AI
 against arithmetic. The factorial also separates two effects:
   environment effect   (arm_b - arm_n) and (arm_b_masked - arm_n_masked)
   identifier effect    (arm_b - arm_b_masked) and (arm_n - arm_n_masked)
-The identifier effect measures how much the model leans on knowing WHICH real
-day and place it is (event knowledge from training data) rather than the data
-in front of it.
+The identifier effect measures how much the answers change when the model is told
+WHICH real day and place it is. A positive effect fits recalled knowledge of the
+event (news coverage, climatology or memorized readings), but it does not show
+memorization by itself (v14 wording, ChatGPT v13 audit). arm_a, identifiers with
+no data, is the model's prior alone. 19_memorization_probe.py tests verbatim
+recall of EPA records directly (Bordt et al. 2024).
 
 Neighbor directions sit in the environment level because they only carry
 information alongside wind direction.

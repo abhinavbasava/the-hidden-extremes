@@ -1,4 +1,4 @@
-# Weakness register (red team, v13, Nov 29, 2026)
+# Weakness register (red team, v14, Nov 30, 2026)
 
 Every reason this entry could fail to place first, as a demanding national
 judge or a statistician would find it. Owner: A = Abhinav, P = Pratyush,
@@ -81,7 +81,7 @@ with evidence. Add to this list; do not delete from it.
 | 50 | The approval gate accepted a partial table, 2026-02-31 and no initials | Closed v13: 19 required rows, each once; real, non-future dates; two different sets of initials. Still a workflow check, not authentication |
 | 51 | The sampler wrote files before refusing a mixed-population registry | Closed v13: refuses first; e2e checks no folder appears |
 | 52 | A site-day could sit in both the primary and the supplement | Closed v13: `--exclude-registry`; the current overlap is zero (automated) |
-| 53 | The finite-frame Taylor interval collapses to zero width when a sampled cell shows no spread | Closed v13: degenerate cells counted; conservative frame bound printed (±9.3 points at 200 km, cap 15; ±10.4 at 150 km), conditional on these families and the recorded answers |
+| 53 | The finite-frame Taylor interval collapses to zero width when a sampled cell shows no spread | Closed v13: degenerate cells counted; conservative frame bound printed (±9.3 points at 200 km, cap 15; ±10.4 at 150 km), conditional on these families and the recorded answers (v15 wording: fixed potential AI answers under the frozen settings) |
 | 54 | "Assumption-free" was the wrong word for the family Hoeffding interval | Closed v13: "distribution-free, assumes independent families" |
 | 55 | Q1's 5% error rate does not hold under plausible skew (up to 31% false claims) | Open, team decision: v13 PROPOSES the finite frame as the primary interpretation and Q1 as a diagnostic (`PROTOCOL_APPROVAL.md`) |
 | 56 | The generator would send `temperature` to models that refuse it, and 200 output tokens can be eaten by thinking | Closed in code v13 (`--temperature omit`, `--effort`, `--thinking`, API version recorded); open until the real smoke test |
@@ -89,3 +89,34 @@ with evidence. Add to this list; do not delete from it.
 | 58 | Three of ChatGPT's seven review leads and four review rows are Southeast, outside the West primary | Documented in `episodes/review_packet/README.md`: a scope exclusion, not a smoke finding |
 | 59 | The 200 km rebuild was not finished in Claude's sandbox: targets added at 200 km may need NOAA weather files it cannot download, and a run with missing weather would not match a networked rebuild | Open: figures, frame bound and radius check at 200 km are ready; after the decision, rebuild comparator, inputs and prompts on a networked machine in a new folder, then check hashes with `00_download_sources.py` |
 | 60 | No real person has run the e2e test or the self-test | Open: one partner runs both from `requirements.txt` and commits the logs |
+
+## Added in v14 (ChatGPT v13 audit and Claude's topic search; full table in `research/TOPIC_AUDIT_v14.md`)
+
+| # | Weakness | Status and evidence |
+|---|---|---|
+| 61 | The paired frame bound (±9.3 points) is wide | Closed in code v14, PROPOSED: known-frame estimator halves it (±4.65 at cap 15); a census of highs removes high-day sampling error. Team approves the estimator and the cap |
+| 62 | v13 printed a direction verdict for domain-cut cells | Closed v14: no bound, no direction |
+| 63 | Generation variability had only a straddle share | Closed v14: frame estimate from each single repeat, reported as a range |
+| 64 | The model's training data (to June 2026) cover every study year | Partly closed v14: `19_memorization_probe.py` (Bordt et al. 2024); masked arms. Open until the probe runs; a negative probe is not proof of absence |
+| 65 | The AI may anchor on neighbor readings and share IDW's ceiling | Closed as a measurement v14: exceeds-max-neighbor rate by stratum |
+| 66 | Precision from the outcome-enriched sample would be inflated | Closed v14: design-weighted POD, FAR, CSI and Peirce score |
+| 67 | Identifier effect described as training-data knowledge | Closed v14: reworded in `08_prompts.py` |
+| 68 | Dictionary examples typed by hand | Closed v14: generated from the data |
+| 69 | Novelty could be overstated | Open, writing: "in our searches", three closest neighbors named |
+| 70 | Census of highs (31,050 requests) not yet tested for throughput | Open: the 750-request pilot measures it |
+
+## Added in v15 (ChatGPT v14 audit and Claude's checks; table in `research/TOPIC_AUDIT_v15.md`)
+
+| # | Weakness | Status and evidence |
+|---|---|---|
+| 71 | The scorer switched to the paired estimator by itself when the approved one failed | Closed v15: it stops; `--accept-estimator-deviation` reports a labeled PROTOCOL DEVIATION; unit and e2e tests |
+| 72 | Exported half-width belonged to a different estimator than the exported bound | Closed v15: exports name their estimator; e2e consistency check |
+| 73 | Plan text still said ±9.3 points and "recorded AI answers" | Closed v15: plan, library docstring and README corrected; plan refrozen |
+| 74 | Probe: no positive control, no null, no integrity checks; one row could appear twice | Closed in code v15; open until the probe runs with the frozen settings |
+| 75 | A truth value can be a T640 artifact in smoke | Measured v15: 120 of 133 development hidden extremes survive the harshest correction; 172 of 177 frame hidden extremes rest on non-T640 instruments; descriptive sensitivity PROPOSED |
+| 76 | The proposed poster case rests on a disputed instrument | Closed v15: Spanish Fork 2018 (two instruments agree) annotated instead |
+| 77 | Withheld monitors are not unmonitored communities | Stated v15 (preferential sampling); scope written into the portfolio sources table |
+| 78 | Development years unbalanced (71.7% from 2020) | Stated v15 |
+| 79 | Equal weighting was presented as a reason to generalize | Closed v15 (Claude's v14 wording) |
+| 80 | Contamination can be tested, not excluded, on 2021-2025 data | Open, team decision: Study 2 on post-cutoff 2026 smoke (`portfolio/STUDY2_POSTCUTOFF_PLAN.md`); converter ready |
+| 81 | Supplement workload (278 reviews) competes with the primary review | Open, team decision: Dec 8 checkpoint (`portfolio/DECISIONS_DEC15.md`) |

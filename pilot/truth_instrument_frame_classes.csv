@@ -1,0 +1,9 @@
+set,truth_instruments,site_days,share
+2021-2025 frame: eligible highs,T640 only,152,0.08816705336426914
+2021-2025 frame: eligible highs,T640 plus another instrument,7,0.004060324825986079
+2021-2025 frame: eligible highs,"no T640 (filter, BAM or other)",1565,0.9077726218097448
+2021-2025 frame: hidden extremes (ceiling highs),T640 only,5,0.02824858757062147
+2021-2025 frame: hidden extremes (ceiling highs),"no T640 (filter, BAM or other)",172,0.9717514124293786
+2021-2025 frame: eligible lows,T640 only,98,0.04200600085726532
+2021-2025 frame: eligible lows,T640 plus another instrument,12,0.005143591941705958
+2021-2025 frame: eligible lows,"no T640 (filter, BAM or other)",2223,0.9528504072010288

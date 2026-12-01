@@ -1,0 +1,111 @@
+working copy: /tmp/e2e_confirmatory_sddhx285
+
+[1] synthetic fixture
+  392 site-days 2021-2025, 420 site-days 2018-2020, 66 cached HMS/ISD files
+
+[2] review sheet and registry
+  PASS  05 writes the blank review sheet
+  PASS  NEG 06 refuses a blank review without --automated
+  PASS  06 --automated writes a labeled sizing registry
+  PASS  NEG 06 refuses 'include' and an agreement that contradicts the two reviewers
+  PASS  NEG 06 refuses weak evidence, a non-link source, one initials twice and an impossible date
+  PASS  NEG 09_merge_reviews refuses an impossible review date
+  PASS  09_merge_reviews merges two independent reviews and lists the disagreement
+  PASS  NEG 06 refuses the merged sheet until the disagreement is settled in writing
+  PASS  merge lists exactly the one disagreement (E026)
+  PASS  NEG 06 refuses a reviewed registry with a radius other than the config
+  PASS  06 builds the reviewed registry
+  PASS  registry: excluded, merged-away and rejected IDs absent
+  PASS  registry: E027 rows carry E003 and family F03 after the merge
+  PASS  registry manifest records the merge
+  PASS  NEG 06 refuses a reviewed supplement without --exclude-registry
+  PASS  06 builds a supplement registry that excludes the other population's site-days
+  PASS  supplement: the 2 site-days already in the other registry are dropped, logged and hash-bound
+  PASS  registry: overlapping footprints counted
+  PASS  registry: the isolated monitor (2 neighbors) is in the footprint but not eligible
+  PASS  registry: Light-plume rows are not eligible
+  PASS  registry: overlap goes to the nearest episode high
+
+[3] sampler
+  PASS  NEG sampler refuses an automated registry without --sizing-only
+  PASS  sampler writes a SIZING sample
+  PASS  NEG sampler refuses a mixed-population registry
+  PASS  the refused sampler wrote no output folder or file
+  PASS  sampler writes the PRIVATE confirmatory sample
+  PASS  sample: ceiling highs are a census (weight 1)
+  PASS  sample: some strata are subsampled (weights above 1)
+  125 targets, 25 families, weights 1.00-5.00
+
+[4] confirmatory inputs, prompts, comparator
+  PASS  NEG 07_context refuses a sample whose IDW no longer matches the registry
+  PASS  NEG 07_context refuses a SIZING sample
+  PASS  07_context builds confirmatory inputs, key and manifest
+  PASS  inputs carry no truth, family, stratum or weight fields 
+  PASS  scoring key carries family, episode, eligibility and design weight
+  PASS  evaluation manifest: kind confirmatory, design-config hash recorded
+  PASS  08 writes prompts (masking asserts pass)
+  PASS  12 fits the comparator and stamps the config
+  PASS  17 fits the proposed detection benchmark and writes frozen flags
+  PASS  validator preflight on the confirmatory inputs
+
+[5] confirmatory freeze and approval
+  PASS  NEG 13 refuses a SIZING sample
+  PASS  NEG 13 refuses the unsigned approval record
+  PASS  NEG 13 refuses a pre-4.6 dateless model name (an alias that can move)
+  PASS  NEG 13 refuses an approval row whose hash differs from the file being frozen
+  PASS  NEG 13 refuses an approval row dated 2026-02-31
+  PASS  NEG 13 refuses a known-frame freeze when the approval row names another estimator (v14)
+  PASS  NEG 13 refuses an approval table missing a required row
+  PASS  NEG 13 refuses engineering-pilot inputs in confirmatory mode
+  PASS  a refused freeze leaves analysis_plan.json untouched
+  PASS  13 confirmatory freeze succeeds with signed, matching rows
+  PASS  plan activates family_id, adjudicated_wildfire and 2021-2025
+  PASS  plan freezes the snapshot and the approval record hash
+
+[6] generation
+  PASS  NEG 09 refuses the mock provider in confirmatory mode
+  PASS  NEG 09 stops when the provider returns a different model
+  PASS  NEG 09 refuses an approval record edited after the freeze
+  PASS  NEG 09 refuses a design config changed after the inputs
+  PASS  09 runs the full grid
+  PASS  generation grid complete (1875 rows)
+  PASS  every request omitted temperature and carried effort low, thinking disabled and max_tokens 400
+  PASS  the number inside every thinking block was ignored (text blocks only)
+  PASS  strict parser rejects 39 string/true/prose answers
+  PASS  validator postflight on the run
+
+[7] scoring
+  PASS  NEG 10 refuses confirmatory scoring without the comparator
+  PASS  NEG 10 refuses to drop a frozen detector benchmark
+  PASS  NEG 10 refuses --allow-mock in confirmatory mode
+  PASS  10 scores the confirmatory run and leads with the frame result
+  PASS  primary estimate: scorer -0.6933 = independent recomputation -0.6933 (25 families, 43 smoke-supported USG+ site-days)
+  PASS  units table lists every primary family
+  hand check F02: 2 rows, weights [1.5, 1.5]; arm_b weighted misses 0.000/3.000 = 0.0000; IDW 1.500/3.000 = 0.5000; difference -0.5000
+  PASS  hand check of F02 matches the vectorised rate
+  PASS  finite-frame design interval matches a hand stratified-variance formula (+/-0.0392; t interval +/-0.1560; Hoeffding +/-0.4250)
+  PASS  paired conservative frame bound matches a hand formula (±0.1882; exact cells)
+  PASS  v15 exports are consistent: frame_estimate, frame_bound and frame_bound_half_width all describe the estimator used (known-frame), and no protocol deviation is recorded
+  PASS  NEG 10 stops when the approved known-frame estimator fails (no silent fallback)
+  PASS  NEG 10 refuses a truth-classes file that carries values
+  PASS  10 with --accept-estimator-deviation reports the paired estimator, labeled PROTOCOL DEVIATION
+  PASS  truth-instrument sensitivity row written (2 T640-only site-days dropped; 0 site-day(s) had no instrument class)
+  PASS  deviation run exports frame_estimator_used = paired, the paired half-width and the deviation text
+  PASS  known-frame estimate -0.6467 = recomputation from the full registry -0.6467; its bound ±0.0941 is exactly half the paired bound ±0.1882; the verdict uses it
+  PASS  the printed frame bound is the known-frame bound around the known-frame estimate
+  PASS  single-repeat estimates reported (generation variability: -0.633, -0.547, -0.647)
+  PASS  verification table: IDW never exceeds its highest neighbor; IDW POD 0.276 = weighted recomputation; CSI in [0, 1]; Peirce = POD - POFD
+  PASS  the data dictionary builds from the confirmatory files (v14)
+  PASS  every dictionary field has a real example read from the confirmatory files
+  PASS  repeat instability reported (4.8% of primary site-days straddle 35.5 across arm_b repeats)
+  PASS  recovery matrix: five cells add to the 43 smoke-supported USG+ site-days
+  PASS  recovery matrix: the forced unavailable high day is its own category
+  PASS  weighted false-alarm bounds bracket the complete-case rate (0.967 <= 0.973 <= 0.973)
+  PASS  recovery matrix includes the detector (flags only)
+  PASS  10 runs the radius-sensitivity view (scratch copy, plan re-frozen for the test)
+  PASS  radius sensitivity row: 19 of 25 families keep a smoke-supported USG+ target with >= 3 neighbors within 60 km
+
+PRIMARY POPULATION
+PRIMARY VERDICT: FRAME RESULT (primary; known-frame estimator: design-weighted arm_b miss rate minus the EXACT frame IDW miss rate): across these 25 families, -0.647 in the smoke-supported USG+ miss rate; conservative frame bound [-0.741, -0.553] (sampling only, exact cells; conditional on fixed potential AI answers under the frozen generation settings, one realization per site-day; says nothing about future fires) -> AI missed FEWER smoke-supported USG+ site-days than IDW in this frame | GENERALIZATION DIAGNOSTIC (Q1, assumption-dependent): Q1 difference: detectably FEWER misses than IDW (assumes no rare, extreme units missing from the sample; see plan inference.q1_assumption) | Q2 equivalence, DESCRIPTIVE SENSITIVITY ONLY (98% bootstrap_t interval) within +/-5 points: not shown; within +/-9 points: not shown | method: unit_t, sign-flip p = 0.000 | TIPPING POINT (illustration, t interval only): 8 unseen unit(s) at the most extreme possible difference, or n/a (no opposite-sign unit observed) at the most extreme observed opposite difference, would put 0 back in the 95% interval
+
+88/88 end-to-end checks passed
