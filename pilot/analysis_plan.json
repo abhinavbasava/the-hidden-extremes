@@ -82,6 +82,8 @@
     "radius_sensitivity_role": "common-support subset of the frozen-radius run (targets with >= 3 neighbors within 150 km); both methods keep the inputs they saw; not a 150 km re-estimation, which would need new AI requests",
     "primary_interpretation": "finite_frame",
     "primary_interpretation_text": "PROPOSED v13: the primary claim describes the reviewed historical frame: the family-weighted difference in smoke-supported USG+ miss rates (arm_b minus IDW) across these families, with the conservative frame bound (bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, values in [-1, 1], valid whatever the values; about \u00b19.3 points at 200 km and cap 15 on the pre-review sizing frame, \u00b110.4 at 150 km). It conditions on these families and on the recorded AI answers. The Q1 t and sign-flip rule becomes a generalization diagnostic: 16_rare_effect_stress.py shows false claims up to 31% when effects are concentrated, so it never carries a 5% guarantee. Reported beside both: the Taylor finite-frame interval (approximate; zero-spread cells counted), the per-family table and the share of site-days whose arm_b repeats straddle 35.5",
+    "frame_estimator": "known_frame_idw",
+    "frame_estimator_text": "PROPOSED v14: known_frame_idw = design-weighted arm_b miss rate minus the exact frame IDW miss rate (cell_idw_miss_rate from 07_sample_confirmatory.py, the same rounded IDW the scoring key holds). The scorer refuses it, and falls back to the paired estimator with a printed reason, if any cell's frame count disagrees with the sampled IDW calls or a census cell does not reproduce its frame rate. The bound covers sampling only; generation variability is reported as the range of single-repeat estimates and the repeat straddle share; generalization to other fires is the Q1 diagnostic.",
     "simulation_sha256": "9cb0f47d57739b66aca1ed27ad318ddb209216e7f8c63a7503dba603039d56d7",
     "rare_effect_stress_sha256": "d3aba5e81b739649d09fb3a298c460c93cbfd8bb61b7b07dc6850ec62d3e20e5"
   },
@@ -198,7 +200,7 @@
   "approval": {
     "status": "not approved",
     "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
-    "record_sha256": "772a1e3af2f11cb0e1e0f4d9895a5615eed9be0d95fb74669581a95568616d3b",
+    "record_sha256": "863546ef7c8bf07710f10e7242f63f40f59691604467583d29e52e22e9c152ed",
     "note": "a hash proves a file did not change; only the dated approval record shows who agreed"
   },
   "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",

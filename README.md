@@ -15,7 +15,7 @@ weighting and a contextual regression)?
 | `research-audits/` | Independent audits (ChatGPT) with their scripts and outputs |
 | `research/` | Research register: every source, its use, and who verified it how |
 | `figures/` | Portfolio figures regenerated from repo files, with a ledger of every number drawn; `radius_200km/` holds the same figures at 200 km for the radius decision |
-| `portfolio/` | Portfolio drafts: data dictionary, datasheet scaffold, coordinator email |
+| `portfolio/` | Portfolio drafts: data dictionary (built from the data by `make_data_dictionary.py`), datasheet scaffold, coordinator email |
 | `semifinal/` | Semifinal practice plan and drill records |
 | `WEAKNESSES.md` | Red-team register: every known reason this entry could fall short |
 | `PROJECT_STATUS.md` | Current state, blockers and decisions. Read first |

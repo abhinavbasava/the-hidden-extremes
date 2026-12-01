@@ -434,6 +434,7 @@ def main():
             "Generation": f"anthropic {MODEL}, temperature omitted, effort low, thinking disabled, max tokens 400, "
                           f"3 repeats, order seed 99",
             "Primary interpretation": "finite frame, conservative frame bound; Q1 as a generalization diagnostic",
+            "Primary contrast and metric": "arm_b minus IDW, smoke-supported USG+ miss rate; known-frame estimator",
             "Localized-extremes supplement": "defer",
             "Episode list": f"PRIVATE_registry.csv.gz {smf['registry_sha256']}",
             "Sampling design": f"four strata per family, cap 2, ceiling highs census, seed {SEED}",
@@ -448,6 +449,9 @@ def main():
     open(APPROVAL, "w").write(good_text.replace("2026-11-28 PS |", "2026-02-31 PS |", 1))
     run(frz + good_samp, P, expect_ok=False, expect=["2026-02-31 is not a real calendar date"],
         label="NEG 13 refuses an approval row dated 2026-02-31")
+    open(APPROVAL, "w").write(good_text.replace("known-frame estimator", "paired estimator"))
+    run(frz + good_samp, P, expect_ok=False, expect=["approval row 'Primary contrast and metric' must contain known-frame"],
+        label="NEG 13 refuses a known-frame freeze when the approval row names another estimator (v14)")
     open(APPROVAL, "w").write("\n".join(l for l in good_text.splitlines() if not l.startswith("| Budget")) + "\n")
     run(frz + good_samp, P, expect_ok=False, expect=["0 rows starting 'Budget' (needs exactly 1)"],
         label="NEG 13 refuses an approval table missing a required row")
@@ -570,9 +574,39 @@ def main():
         sm = cells_.n < cells_.N
         s2 += float(((a_[sm] ** 2) / cells_.n[sm]).sum())
     hw = math.sqrt(2 * math.log(40) * s2)
-    check(abs(inf.frame_bound_half_width - hw) < 1e-12 and bool(inf.frame_bound_exact_cells)
-          and abs(inf.frame_bound_low - max(-1, mine - hw)) < 1e-9,
-          f"conservative frame bound matches a hand formula (±{hw:.4f}; exact cells)")
+    # v14: frame_bound_half_width keeps the PAIRED bound; the printed frame_bound now surrounds the
+    # known-frame estimate (checked below), because the plan selects that estimator
+    check(abs(inf.frame_bound_half_width - hw) < 1e-12 and bool(inf.frame_bound_exact_cells),
+          f"paired conservative frame bound matches a hand formula (±{hw:.4f}; exact cells)")
+    # v14 known-frame estimator, recomputed from the FULL registry: every frame high site-day's IDW call
+    regf = pd.read_csv(os.path.join(FX, "reg", "PRIVATE_registry.csv.gz"))
+    fr = regf[regf.eligible_row.astype(bool) & (regf.region == "West") & regf.high.astype(bool)]
+    idw_frame = (fr.idw.round(3) < 35.5).astype(float).groupby(fr.family_id).mean()
+    mb = (~(x.arm_b >= 35.5)).astype(float)
+    ai_rate = (mb * x.design_weight).groupby(x.family_id).sum() / x.design_weight.groupby(x.family_id).sum()
+    kf_mine = float((ai_rate - idw_frame.reindex(ai_rate.index)).mean())
+    check(inf.frame_estimator_used == "known_frame_idw" and abs(inf.known_frame_estimate - kf_mine) < 1e-9
+          and abs(inf.known_frame_half_width - hw / 2) < 1e-12 and "known-frame estimator" in out,
+          f"known-frame estimate {inf.known_frame_estimate:+.4f} = recomputation from the full registry {kf_mine:+.4f}; "
+          f"its bound ±{inf.known_frame_half_width:.4f} is exactly half the paired bound ±{hw:.4f}; the verdict uses it")
+    check(abs(inf.frame_bound_low - max(-1, kf_mine - hw / 2)) < 1e-9,
+          "the printed frame bound is the known-frame bound around the known-frame estimate")
+    reps_ = pd.Series(json.loads(inf.single_repeat_estimates)) if isinstance(inf.single_repeat_estimates, str) \
+        else pd.Series(dtype=float)
+    check(len(reps_) == 3 and np.isfinite(reps_).all(), f"single-repeat estimates reported (generation variability: "
+          f"{', '.join(f'{v:+.3f}' for v in reps_)})")
+    cont = pd.read_csv(os.path.join(P, "scores_e2e_contingency.csv")).set_index("method")
+    ci = cont.loc["idw"]
+    pod_i = float((x.design_weight * (x.baseline_idw >= 35.5)).sum() / x.design_weight.sum())
+    check(ci.exceeds_max_neighbor_all == 0 and abs(ci.POD - pod_i) < 1e-12
+          and cont.CSI.between(0, 1).all() and abs(ci.peirce_skill - (ci.POD - ci.POFD)) < 1e-12,
+          f"verification table: IDW never exceeds its highest neighbor; IDW POD {ci.POD:.3f} = weighted recomputation; "
+          f"CSI in [0, 1]; Peirce = POD - POFD")
+    dd = os.path.join(FX, "dictionary.md")
+    out_dd = run([os.path.join(ROOT, "portfolio", "make_data_dictionary.py"), "gen_e2e.csv", "scoring_key.csv",
+                  "pilot_inputs.csv", dd], P, label="the data dictionary builds from the confirmatory files (v14)")
+    check("not present" not in out_dd and "(not in this file)" not in open(dd).read(),
+          "every dictionary field has a real example read from the confirmatory files")
     check(0 <= inf.arm_b_repeat_flag_unstable_share <= 1, f"repeat instability reported "
           f"({inf.arm_b_repeat_flag_unstable_share:.1%} of primary site-days straddle 35.5 across arm_b repeats)")
     rec = pd.read_csv(os.path.join(P, "scores_e2e_recovery.csv"))

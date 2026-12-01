@@ -129,6 +129,8 @@ ap.add_argument("--temperature", type=lambda s: "omit" if str(s).lower() == "omi
 ap.add_argument("--max-tokens", type=int, default=None)
 ap.add_argument("--effort", default=None, choices=["default", "low", "medium", "high", "xhigh", "max"],
                 help="v13: Anthropic output_config.effort, or default (not sent)")
+ap.add_argument("--frame-estimator", default="known_frame_idw", choices=["known_frame_idw", "paired"],
+                help="v14: estimator behind the FRAME RESULT (PROPOSED: known_frame_idw)")
 ap.add_argument("--thinking", default=None, choices=["default", "disabled", "adaptive", "between_tools"],
                 help="v13: Anthropic thinking mode, or default (not sent)")
 ap.add_argument("--order-seed", type=int, default=None)
@@ -141,6 +143,7 @@ ap.add_argument("--population", choices=["primary", "supplement"], default="prim
 ap.add_argument("--reuse-collocated", action="store_true",
                 help="reuse collocated_disagreement.csv instead of rereading the 2018-2020 archives (recorded)")
 a = ap.parse_args()
+INFERENCE_FRAME_EST = a.frame_estimator  # v14
 from protocol_lib import check_approval, config_sha, load_config, parse_approval  # noqa: E402
 from protocol_lib import sha as psha  # noqa: E402
 CFG = load_config()
@@ -183,6 +186,8 @@ if a.mode == "confirmatory":
         "Design configuration": config_sha(), "Prompts": psha(a.prompts), "Comparator predictions": psha(a.comparator),
         "Generation": a.model, "Episode list": SAMPLE.get("registry_sha256"),
         "Sampling design": f"seed {SAMPLE.get('seed')}",
+        # v14: the open-high cap ("all" = census of every eligible high site-day) is part of the design
+        **({"Primary contrast and metric": "known-frame"} if INFERENCE_FRAME_EST == "known_frame_idw" else {}),
         "Secondary detection benchmark": psha(a.detector) if a.detector else "drop",
         "Neighbor radius decision": f"{CFG['neighbor_max_km']:g} km"})
     if probs:
@@ -286,6 +291,19 @@ INFERENCE["primary_interpretation_text"] = (
     "diagnostic: 16_rare_effect_stress.py shows false claims up to 31% when effects are concentrated, so it never "
     "carries a 5% guarantee. Reported beside both: the Taylor finite-frame interval (approximate; zero-spread "
     "cells counted), the per-family table and the share of site-days whose arm_b repeats straddle 35.5")
+# v14 (ChatGPT v13 audit, PROPOSED for the approval row "Primary contrast and metric"): the known-frame
+# estimator. 06_build_registry.py computes IDW for every frame site-day, so the frame IDW miss rate is exact;
+# only the AI miss rate is estimated from the sample. Same estimand, a sampled outcome in [0, 1] instead of
+# [-1, 1], so the conservative bound halves (about ±4.65 points at 200 km and cap 15; ±2.62 at open-high cap
+# 30; zero sampling error under a census of highs). The paired estimator stays as the supporting analysis.
+INFERENCE["frame_estimator"] = INFERENCE_FRAME_EST
+INFERENCE["frame_estimator_text"] = (
+    "PROPOSED v14: known_frame_idw = design-weighted arm_b miss rate minus the exact frame IDW miss rate "
+    "(cell_idw_miss_rate from 07_sample_confirmatory.py, the same rounded IDW the scoring key holds). The scorer "
+    "refuses it, and falls back to the paired estimator with a printed reason, if any cell's frame count "
+    "disagrees with the sampled IDW calls or a census cell does not reproduce its frame rate. The bound covers "
+    "sampling only; generation variability is reported as the range of single-repeat estimates and the repeat "
+    "straddle share; generalization to other fires is the Q1 diagnostic.")
 # v12 (ChatGPT v11 audit): confirmatory mode must switch the ACTIVE unit and eligibility column the
 # scorer reads; v11 only stored them under separate "confirmatory_" keys, so they never took effect.
 if a.mode == "confirmatory":

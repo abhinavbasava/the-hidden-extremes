@@ -24,7 +24,7 @@ portfolio, and cite only what the check supports.
 | Orr et al. 2025, *EHP* 133(6):066001, [10.1289/EHP15672](https://doi.org/10.1289/EHP15672) | Total vs smoke-specific PM2.5 | Claude (v10, PubMed) |
 | Johnson and Garcia-Menendez 2022, *GeoHealth* 6(1), [10.1029/2021GH000526](https://doi.org/10.1029/2021GH000526) | NC 2016 smoke uncertainty | Claude (v10, PubMed); abstract does not name IDW or kriging |
 | Yu et al. 2026, *ES&T* 60(34), [10.1021/acs.est.6c04403](https://doi.org/10.1021/acs.est.6c04403) | Co-occurring PM2.5/ozone extremes | Claude (v9): abstract describes a Bayesian neural field, not modified IDW |
-| Considine et al. 2023, [10.1021/acs.est.2c06288](https://doi.org/10.1021/acs.est.2c06288) | Model error during smoke | ChatGPT; not rechecked by Claude |
+| Considine et al. 2023, *ES&T* 57(8), [10.1021/acs.est.2c06288](https://doi.org/10.1021/acs.est.2c06288), [PMC10288567](https://pmc.ncbi.nlm.nih.gov/articles/PMC10288567/) | Motivation: the specialized ML products health studies use also fail on extremes | Claude (v14, abstract): two ML PM2.5 products "tend to severely under-predict PM2.5 on high-pollution days"; calls for error quantification "with special attention to extreme events" |
 | Liu et al. 2024, [10.1071/WF23148](https://doi.org/10.1071/WF23148) | HMS overhead does not prove surface smoke | ChatGPT; not rechecked by Claude. Central to adjudication: read in full |
 | McGuire et al. 2026, *JGR Atmospheres*, [10.1029/2026JD046306](https://doi.org/10.1029/2026JD046306) | Monitor spacing during smoke | Claude (v9) |
 
@@ -32,11 +32,11 @@ portfolio, and cite only what the check supports.
 
 | Source | Use | Checked |
 |---|---|---|
-| [arXiv 2603.22332](https://arxiv.org/abs/2603.22332) | Closest: general-purpose LLM imputation | Claude: exists ("Large Language Models for Missing Data Imputation: Understanding Behavior, Hallucination Effects, and Control Mechanisms"); findings not yet read |
+| Mangussi, Pereira, Lorena and Abreu 2026, [arXiv 2603.22332](https://arxiv.org/abs/2603.22332) (journal: AI Open) | Closest: zero-shot LLM imputation across 29 datasets | Claude (v14, full text): Gemini 3.0 Flash and Claude 4.5 Sonnet beat MICE and missForest on public real datasets but lose on synthetic ones; "LLM effectiveness is driven by semantic context rather than purely statistical reconstruction"; hallucinations rise when context is unfamiliar. Predicts our identifier effect and makes the masked arms essential |
 | [arXiv 2607.07951](https://arxiv.org/abs/2607.07951) | Foundation models, California wildfire PM2.5 forecasting | Claude: exists (title matches); forecasting, not same-day reconstruction |
 | [arXiv 2510.20351](https://arxiv.org/abs/2510.20351) | Latent knowledge of public tables (contamination) | Claude: exists ("Evaluating Latent Knowledge of Public Tabular Datasets in Large Language Models") |
 | [arXiv 2510.02625](https://arxiv.org/abs/2510.02625) (TabImpute) | Specialized imputation; future work | ChatGPT; not rechecked |
-| [Bordt et al., arXiv 2403.06644](https://arxiv.org/abs/2403.06644) | Tabular memorization tests | ChatGPT; not rechecked |
+| Bordt, Nori and Caruana 2024, "Elephants Never Forget", [arXiv 2403.06644](https://arxiv.org/abs/2403.06644) | Method of `pilot/19_memorization_probe.py` | Claude (v14, full text): header, row-completion, feature-completion and first-token tests; any positive test is strong evidence of memorization, power unknown; GPT-4's 98% on Kaggle Titanic "can safely be attributed to memorization" |
 | [TabPFN, *Nature* 2025](https://doi.org/10.1038/s41586-024-08328-6) | Specialized tabular model; future work | ChatGPT; not rechecked |
 | [Location encoders for PM2.5, 2025](https://doi.org/10.1080/15481603.2025.2594797) | Identifier ablation context | ChatGPT; not rechecked |
 | [PM2.5 imputation, *Sci Rep* 2026](https://www.nature.com/articles/s41598-026-55848-4) | Sensor imputation, different task | ChatGPT; not rechecked |
@@ -83,3 +83,29 @@ portfolio, and cite only what the check supports.
 | [EPA EMBER](https://www.epa.gov/air-quality-analysis/expedited-modeling-burn-events-results-ember) | Modeled burn-event results; published runs cover ozone (2021-2025), so not PM2.5 evidence | ChatGPT (v12); Claude (v13) |
 | Schollaert et al. 2025, "Air Quality Impacts of the January 2025 Los Angeles Wildfires: Insights from Public Data Sources", *Environ. Sci. Technol. Lett.* 12(8):911, [ACS](https://pubs.acs.org/estlcu/article/12/8/911/3677352/Air-Quality-Impacts-of-the-January-2025-Los), [author PDF](https://nwfirescience.org/sites/default/files/publications/schollaert-et-al-2025-air-quality-impacts-of-the-january-2025-los-angeles-wildfires-insights-from-public-data-sources.pdf) | Evidence lead for episode E028 | ChatGPT (v12); Claude (v13): title and venue confirmed |
 | [Claude Haiku 5.5 overview](https://platform.claude.com/docs/en/models/haiku-5-5/overview), [effort](https://platform.claude.com/docs/en/build-with-claude/effort), [model IDs](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions), [deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations), [API 2026-10-21 migration](https://platform.claude.com/docs/en/api/migration-2026-10-21) | Model choice and generation settings: `claude-haiku-5-5` is a pinned snapshot; adaptive thinking on by default, default effort medium, thinking counts toward max_tokens; thinking can be disabled at effort high or below; omit temperature, top_p, top_k; retirement not before Oct 7, 2027; $0.10/$0.50 per million tokens for prompts under 100K. Haiku 4.5's "not sooner than Oct 15, 2026" date has passed | Claude (v13), read Nov 29, 2026 |
+
+## Added in v14 (Claude's topic-by-topic search, Nov 30, 2026)
+
+Searched: Firecrawl research index (arXiv, PubMed, PMC), Consensus (400M papers), web. No study found that
+evaluates a general-purpose LLM reconstructing withheld regulatory PM2.5 readings during wildfire smoke. Say
+"in our searches of <databases> through Nov 30, 2026", never "first".
+
+| Source | Use | Checked |
+|---|---|---|
+| Manvi et al. 2024, "GeoLLM", ICLR, [arXiv 2310.06213](https://arxiv.org/abs/2310.06213) | Why named arms may help: LLMs hold geographic knowledge that bare coordinates cannot unlock | Claude (full text): nearby place names improved GPT-3.5 by 3.3x in Pearson r² over coordinates alone |
+| Perez 2026, [arXiv 2609.39437](https://arxiv.org/abs/2609.39437) | Faithfulness to supplied context vs parametric recall: the question behind our new exceeds-max-neighbor metric | Claude (full text): "once the right context is supplied, does the model reason from it, or override it with its own parametric recall?" |
+| Tang et al. 2026, GeoGR², [arXiv 2508.04080](https://arxiv.org/abs/2508.04080) | Instance-wise LLM prompting ignores spatial dependence and favors populous regions | Claude (abstract) |
+| Lou and Sun 2024, [arXiv 2412.06593](https://arxiv.org/abs/2412.06593); Huang et al. 2025, [arXiv 2505.15392](https://arxiv.org/abs/2505.15392); AnchorBench 2026, [arXiv 2608.14320](https://arxiv.org/abs/2608.14320) | Numbers in a prompt pull LLM estimates toward them: the AI may anchor on neighbor readings and inherit IDW's ceiling | Claude (abstracts) |
+| Vacareanu et al. 2024, [arXiv 2404.07544](https://arxiv.org/abs/2404.07544) | LLMs (including Claude 3) can regress from in-context examples | Claude (abstract) |
+| Ting 2024, [arXiv 2412.05806](https://arxiv.org/abs/2412.05806) | Why ML predictions compress extremes (input error); grounds the compression slope | Claude (abstract) |
+| Huang et al. 2026, Research Square, [Consensus record](https://consensus.app/papers/details/w:01cef578-1e68-4498-969b-8d6053e004fa/) | Closest wildfire competitor: time-series foundation models, zero-shot and fine-tuned, never beat a trained BiLSTM on California wildfire PM2.5; exceedance F1 at AQI thresholds; leave-one-incident-out (our family unit's analog) | Claude (abstract; probably the same work as arXiv 2607.07951 above) |
+| Just et al. 2025, XIS-PM2.5, [PMC12498301](https://pmc.ncbi.nlm.nih.gov/articles/PMC12498301/) | IDW is a component of a current US daily PM2.5 model (XGBoost-IDW Synthesis), so the IDW baseline is not a straw man | Claude (abstract) |
+| Wang et al. 2025, *Remote Sensing*, [PMC12889882](https://pmc.ncbi.nlm.nih.gov/articles/PMC12889882/) | Existing daily PM2.5 products "have limited precision, especially on high-concentration days" | Claude (abstract) |
+| Childs et al. 2022, *ES&T*, daily smoke PM2.5 | Motivation: people with at least one smoke day above 100 µg/m³ per year rose 27-fold in a decade | Claude (abstract via Consensus) |
+| Zhang et al. 2023, [PMC10702504](https://pmc.ncbi.nlm.nih.gov/articles/PMC10702504/) | Motivation: fire smoke gave over 25% of daily PM2.5 at about 40% of regulatory monitors, 2007-2018 | Claude (abstract) |
+| Connolly et al. 2026, *GeoHealth* | No gold standard for smoke PM2.5: products varied several-fold in six fire case studies; supports regulatory monitors as truth | Claude (abstract via Consensus) |
+| Michael, Mirabelli and Vaidyanathan 2023, [PMC11296727](https://pmc.ncbi.nlm.nih.gov/articles/PMC11296727/) | Permanent monitors miss smoke exposure, especially outside metro counties | Claude (passage) |
+| Barkjohn et al. 2022, [PMC9784900](https://pmc.ncbi.nlm.nih.gov/articles/PMC9784900/) | Corrected PurpleAir data (AirNow Fire and Smoke Map) as optional surface evidence in the review | Claude (abstract) |
+| Roebber 2009, *Weather and Forecasting* 24:601-608, [CAWCR summary](https://cawcr.gov.au/projects/verification/Roebber/PerformanceDiagram.html) | Performance diagram (POD, success ratio, CSI, bias) for `figures/make_figures.py --contingency`; NOAA EMC uses it for [PM2.5 forecasts](https://emc.ncep.noaa.gov/users/verification/headlines/air_quality/pm25_perfdiag/base.php) | Claude (summary pages) |
+| Wolfe, Reineke and Lott 2025, [IEEE ProComm](https://procomm.ieee.org/wp-content/uploads/2025/11/Wolfe-et-al.pdf) | Poster: complete assertion headings improved recall over topic headings; the study also favored no abstract | Claude (PDF) |
+| [Anthropic models overview](https://platform.claude.com/docs/en/about-claude/models/overview) | Haiku 5.5 reliable knowledge and training-data cutoff: June 2026 | Claude (v14) |
