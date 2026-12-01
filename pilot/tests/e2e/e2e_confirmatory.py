@@ -574,10 +574,52 @@ def main():
         sm = cells_.n < cells_.N
         s2 += float(((a_[sm] ** 2) / cells_.n[sm]).sum())
     hw = math.sqrt(2 * math.log(40) * s2)
-    # v14: frame_bound_half_width keeps the PAIRED bound; the printed frame_bound now surrounds the
-    # known-frame estimate (checked below), because the plan selects that estimator
-    check(abs(inf.frame_bound_half_width - hw) < 1e-12 and bool(inf.frame_bound_exact_cells),
+    # v15 (ChatGPT v14 audit): paired_frame_half_width names the PAIRED bound; frame_* fields describe the
+    # estimator used (v14 exported the used bound beside the paired half-width)
+    check(abs(inf.paired_frame_half_width - hw) < 1e-12 and bool(inf.paired_frame_exact_cells),
           f"paired conservative frame bound matches a hand formula (±{hw:.4f}; exact cells)")
+    check(abs(inf.frame_bound_half_width - inf.known_frame_half_width) < 1e-12
+          and abs(inf.frame_estimate - inf.known_frame_estimate) < 1e-12
+          and abs((inf.frame_bound_high - inf.frame_bound_low) / 2 - inf.frame_bound_half_width) < 1e-9
+          and not isinstance(inf.protocol_deviation, str),
+          "v15 exports are consistent: frame_estimate, frame_bound and frame_bound_half_width all describe the "
+          "estimator used (known-frame), and no protocol deviation is recorded")
+    # v15 NEG: a broken frame count must stop the scorer, not swap in the paired estimator
+    PK = P + "_kfbroken"
+    shutil.rmtree(PK, ignore_errors=True)
+    shutil.copytree(P, PK)
+    kb = pd.read_csv(os.path.join(PK, "scoring_key.csv"))
+    kb.loc[kb.stratum == "high_ceiling", "cell_idw_miss_rate"] = 0.0  # IDW misses every ceiling high, so 0 is impossible
+    kb.to_csv(os.path.join(PK, "scoring_key.csv"), index=False)
+    em2 = json.load(open(os.path.join(PK, "evaluation_manifest.json")))
+    em2["scoring_key_sha256"] = hashlib.sha256(open(os.path.join(PK, "scoring_key.csv"), "rb").read()).hexdigest()
+    json.dump(em2, open(os.path.join(PK, "evaluation_manifest.json"), "w"), indent=1)
+    sc2 = ["10_score.py", "scoring_key.csv", "gen_e2e.csv", "prompts.jsonl", "scores_dev.csv", "--approval", APPROVAL,
+           "--detector", "detector_predictions.csv", "--comparator", "comparator_predictions.csv"]
+    run(sc2, PK, expect_ok=False, expect=["REFUSED: the approved primary estimator (known_frame_idw) failed"],
+        label="NEG 10 stops when the approved known-frame estimator fails (no silent fallback)")
+    # v15: the same run exercises --truth-classes (two primary site-days marked T640-only)
+    inpk = pd.read_csv(os.path.join(PK, "pilot_inputs.csv"))
+    t640_ids = list(x.index[:2])
+    pd.DataFrame({"site": inpk.site, "date": inpk.date,
+                  "classes": np.where(inpk.target_id.isin(t640_ids), "t640", "filter")}).to_csv(
+        os.path.join(PK, "classes.csv"), index=False)
+    pd.DataFrame({"site": inpk.site, "date": inpk.date, "classes": "filter", "truth_pm25": 1.0}).to_csv(
+        os.path.join(PK, "classes_bad.csv"), index=False)
+    run(sc2 + ["--accept-estimator-deviation", "--truth-classes", "classes_bad.csv"], PK, expect_ok=False,
+        expect=["must carry instrument classes only"], label="NEG 10 refuses a truth-classes file that carries values")
+    out2 = run(sc2 + ["--accept-estimator-deviation", "--truth-classes", "classes.csv"], PK, expect=["PROTOCOL DEVIATION"],
+               label="10 with --accept-estimator-deviation reports the paired estimator, labeled PROTOCOL DEVIATION")
+    i2 = pd.read_csv(os.path.join(PK, "scores_dev_inference.csv")).iloc[0]
+    tcr = pd.read_csv(os.path.join(PK, "scores_dev_inference.csv"))
+    tcr = tcr[tcr.population.astype(str).str.contains("truth-instrument sensitivity")]
+    check(len(tcr) == 1 and "2 T640-only site-days dropped" in str(tcr.guard_reasons.iloc[0])
+          and np.isfinite(tcr.estimate.iloc[0]),
+          f"truth-instrument sensitivity row written ({tcr.guard_reasons.iloc[0] if len(tcr) else 'missing'})")
+    check(i2.frame_estimator_used == "paired" and "PROTOCOL DEVIATION" in str(i2.protocol_deviation)
+          and abs(i2.frame_bound_half_width - hw) < 1e-12 and "PROTOCOL DEVIATION" in out2,
+          "deviation run exports frame_estimator_used = paired, the paired half-width and the deviation text")
+    shutil.rmtree(PK, ignore_errors=True)
     # v14 known-frame estimator, recomputed from the FULL registry: every frame high site-day's IDW call
     regf = pd.read_csv(os.path.join(FX, "reg", "PRIVATE_registry.csv.gz"))
     fr = regf[regf.eligible_row.astype(bool) & (regf.region == "West") & regf.high.astype(bool)]

@@ -30,7 +30,9 @@ REQUIRED_ROWS = ["Design configuration", "Primary interpretation", "Primary popu
                  "Primary contrast and metric", "Q1 rule", "Q2", "Key secondary", "Guard", "Episode list",
                  "Localized-extremes supplement", "Sampling design", "Generation", "Budget", "Prompts",
                  "Comparator predictions", "Missing-output policy", "Secondary detection benchmark",
-                 "Neighbor radius decision"]
+                 "Neighbor radius decision",
+                 # v15 (ChatGPT v14 audit): decided before any AI output, so no one decides after seeing results
+                 "Integrity rules"]
 
 
 def signed(cell, today=None):

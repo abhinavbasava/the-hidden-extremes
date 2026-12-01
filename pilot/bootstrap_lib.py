@@ -149,8 +149,9 @@ def frame_hoeffding_halfwidth(d, mask, unit, stratum, N_col="N_cell", n_col="n_c
         half-width = (upper - lower) * sqrt(log(2 / alpha) / 2 * sum(a_h^2 / n_h)) over non-census cells,
     which for [-1, 1] is sqrt(2 log(40) sum a_h^2 / n_h). Census cells add nothing. It holds whatever the
     values are, including a sample that shows no spread (where the Taylor interval collapses to zero), but
-    it is CONDITIONAL: on these units, on the AI's recorded answers (no repeat-to-repeat variation) and on
-    independent sampling within cells; it says nothing about future fires.
+    it is CONDITIONAL: on these units, on fixed potential AI answers under the frozen generation settings (one
+    realization per site-day; repeat-to-repeat variation is reported separately) and on independent sampling
+    within cells; it says nothing about future fires. (v15: the v12-v13 wording "recorded answers" was loose.)
     Returns (half_width, exact) where exact is False if the mask cuts through a cell (a domain estimate; the
     bound is then an approximation)."""
     m = mask.astype(bool)
@@ -302,3 +303,24 @@ def known_frame_problems(d, mask, idw_miss, unit, stratum, rate_col="cell_idw_mi
         if n == N and len(g) == N and k_miss != frame_miss:
             probs.append(f"{u}/{h}: census cell's sampled IDW misses ({k_miss}) differ from its frame count ({frame_miss})")
     return probs
+
+
+def choose_frame_estimator(requested, kf_ok, kf_problems, accept_deviation=False):
+    """v15 (ChatGPT v14 audit, P0): never substitute an estimator the protocol did not approve.
+
+    requested: the plan's frame_estimator ("known_frame_idw" or "paired").
+    Returns (used, deviation_note). When the approved known-frame estimator fails its integrity checks the
+    scorer stops, unless the team passes --accept-estimator-deviation; then the paired estimator is used and
+    every output carries the words PROTOCOL DEVIATION with the reasons. v14 fell back silently (with a
+    printed note), which let an unapproved estimator carry the primary result.
+    """
+    if requested not in ("known_frame_idw", "paired"):
+        raise SystemExit(f"REFUSED: unknown frame_estimator {requested!r} in the plan")
+    if requested == "paired" or kf_ok:
+        return requested, ""
+    why = "; ".join(kf_problems[:3]) if kf_problems else "unknown"
+    if not accept_deviation:
+        raise SystemExit("REFUSED: the approved primary estimator (known_frame_idw) failed its integrity checks: "
+                         f"{why}. Fix the sample or key, or rerun with --accept-estimator-deviation to report the "
+                         "paired estimator as a labeled PROTOCOL DEVIATION")
+    return "paired", f"PROTOCOL DEVIATION: approved known-frame estimator failed ({why}); paired estimator reported"

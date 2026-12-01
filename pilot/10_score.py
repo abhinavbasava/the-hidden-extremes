@@ -77,7 +77,15 @@ severity, neighbor distance, neighbor disagreement and region
 
 Usage: python 10_score.py scoring_key.csv generations.csv prompts.jsonl scores.csv
            [--inputs pilot_inputs.csv] [--comparator comparator_predictions.csv]
-           [--allow-mock]
+           [--allow-mock] [--accept-estimator-deviation] [--truth-classes truth_instrument_site_days.csv.gz]
+
+v15 (ChatGPT v14 audit): if the plan approves the known-frame estimator and it fails its integrity checks,
+the scorer STOPS (v14 fell back to the paired estimator with a printed note). --accept-estimator-deviation
+reports the paired estimator instead, labeled PROTOCOL DEVIATION in the verdict and the inference table.
+Exports name the estimator they describe: frame_* fields describe the estimator USED; paired_frame_* and
+known_frame_* fields always describe those two estimators. --truth-classes (from 21_truth_instrument_audit.py)
+adds a descriptive truth-instrument sensitivity: the primary contrast without site-days whose truth rests on a
+Teledyne T640 alone.
 """
 import argparse
 import hashlib
@@ -93,7 +101,8 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # our own folder (works under python -I)
 from bootstrap_lib import (bootstrap_t_interval, cluster_rate, clustered_mean_interval,  # noqa: E402
                            finite_frame_interval, frame_hoeffding_halfwidth, hoeffding_interval, inference_guard, leave_one_out, resample_clusters, sign_flip_p,
-                           t_interval, tipping_point, unit_differences, known_frame_estimate, known_frame_problems)
+                           t_interval, tipping_point, unit_differences, known_frame_estimate, known_frame_problems,
+                           choose_frame_estimator)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("key")
@@ -106,9 +115,20 @@ ap.add_argument("--detector", default=None, help="v12: frozen detector_predictio
 ap.add_argument("--eval-manifest", default="evaluation_manifest.json")
 ap.add_argument("--plan", default="analysis_plan.json")
 ap.add_argument("--allow-mock", action="store_true")
+ap.add_argument("--accept-estimator-deviation", action="store_true",
+                help="v15: if the approved known-frame estimator fails, report the paired one as a PROTOCOL DEVIATION")
+ap.add_argument("--truth-classes", default=None,
+                help="v15: site,date,classes table from 21_truth_instrument_audit.py (descriptive sensitivity)")
 ap.add_argument("--approval", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
                                                    "PROTOCOL_APPROVAL.md"))
 a = ap.parse_args()
+TC = None
+if a.truth_classes:  # v15: checked before any work, so a bad file fails fast
+    TC = pd.read_csv(a.truth_classes, dtype=str)
+    if not {"site", "date", "classes"} <= set(TC.columns):
+        sys.exit("REFUSED: --truth-classes needs the columns site, date and classes")
+    if set(TC.columns) - {"site", "date", "classes", "n_poc"}:
+        sys.exit("REFUSED: --truth-classes must carry instrument classes only, never values")
 USG, UNH, B = 35.5, 55.5, 2000
 
 
@@ -487,12 +507,17 @@ if KF_OK:
     KHW = frame_hoeffding_halfwidth(dprim, pm, "cluster", "stratum", lower=0.0, upper=1.0)
 else:
     kf_est, kf_tab, KHW = np.nan, None, (np.nan, False)
-USE_KF = FRAME_EST == "known_frame_idw" and KF_OK
+# v15 (ChatGPT v14 audit, P0): no silent substitution. A plan that approves known_frame_idw either gets it,
+# or the run stops, or the team accepts a labeled PROTOCOL DEVIATION (--accept-estimator-deviation).
+if HAS_CELLS:
+    FRAME_USED, DEVIATION = choose_frame_estimator(FRAME_EST, KF_OK, KF_PROBS, a.accept_estimator_deviation)
+else:  # no sampling cells (engineering pilot): no frame result at all, so nothing is substituted
+    FRAME_USED, DEVIATION = "none (no sampling cells)", ""
+USE_KF = FRAME_USED == "known_frame_idw"
 f_est, f_hw, f_exact = (kf_est, KHW[0], KHW[1]) if USE_KF else (est_, FHW[0], FHW[1])
 f_name = ("known-frame estimator: design-weighted arm_b miss rate minus the EXACT frame IDW miss rate"
           if USE_KF else "paired estimator: arm_b minus IDW on the same sampled site-days")
-f_note = ("" if FRAME_EST != "known_frame_idw" or KF_OK
-          else f" [known-frame estimator requested but refused: {'; '.join(KF_PROBS[:3])}]")
+f_note = f" [{DEVIATION}]" if DEVIATION else ""
 if np.isfinite(f_hw) and f_exact:
     flo, fhi = max(-1.0, f_est - f_hw), min(1.0, f_est + f_hw)
     fdir = "FEWER" if fhi < 0 else ("MORE" if flo > 0 else None)
@@ -583,9 +608,14 @@ inference_rows = [{"population": "primary", "comparison": PRIM, "metric": "miss_
                    "finite_frame_ci95": FF[:2], "finite_frame_single_row_cells": FF[2],
                    # v13: zero sample spread in a sampled cell is not zero uncertainty; the bound below is
                    "finite_frame_degenerate_cells": FF[3],
-                   "frame_bound": (flo, fhi), "frame_bound_half_width": FHW[0], "frame_bound_exact_cells": FHW[1],
-                   # v14: the known-frame estimator (PROPOSED primary) and which one the verdict used
-                   "frame_estimator_requested": FRAME_EST, "frame_estimator_used": "known_frame_idw" if USE_KF else "paired",
+                   # v15 (ChatGPT v14 audit): frame_* fields describe the estimator USED (v14 exported the
+                   # used bound beside the PAIRED half-width); paired_* and known_frame_* name their estimator
+                   "frame_estimate": f_est, "frame_bound": (flo, fhi), "frame_bound_half_width": f_hw,
+                   "frame_bound_exact_cells": f_exact,
+                   "paired_frame_estimate": est_, "paired_frame_half_width": FHW[0],
+                   "paired_frame_exact_cells": FHW[1],
+                   "frame_estimator_requested": FRAME_EST, "frame_estimator_used": FRAME_USED,
+                   "protocol_deviation": DEVIATION,
                    "known_frame_estimate": kf_est, "known_frame_half_width": KHW[0],
                    "known_frame_ai_rate": float(kf_tab.ai_rate.mean()) if kf_tab is not None else np.nan,
                    "known_frame_idw_rate": float(kf_tab.idw_frame_rate.mean()) if kf_tab is not None else np.nan,
@@ -621,6 +651,25 @@ if RS:
                            "units_nonzero_net": int((du != 0).sum()), "sign_flip_p": sign_flip_p(du.values),
                            "t_ci95": t_interval(du.values, 0.95), "t_ci90": t_interval(du.values, 0.90),
                            "primary_method": "unit_t (sensitivity; AI and IDW both saw the frozen-radius neighbors)"})
+if TC is not None:  # v15: truth-instrument sensitivity (descriptive; 21_truth_instrument_audit.py)
+    cls_of = dict(zip(zip(TC.site, TC.date), TC.classes))
+    sd_keys = list(zip(inp.loc[dprim.target_id, "site"].astype(str), inp.loc[dprim.target_id, "date"].astype(str)))
+    t640_only = np.array([cls_of.get(k_) == "t640" for k_ in sd_keys])
+    no_class = sum(k_ not in cls_of for k_ in sd_keys)
+    sub = dprim[~t640_only]
+    psub = (sub.truth_pm25 >= USG) & sub.smoke
+    du = unit_differences(sub, psub, 1 - (sub.arm_b >= USG).astype(float), 1 - (sub.idw >= USG).astype(float),
+                          weight=sub["design_weight"] if "design_weight" in sub else None)
+    inference_rows.append({"population": ("primary, without site-days whose truth rests on a Teledyne T640 alone "
+                                          "(truth-instrument sensitivity, descriptive)"),
+                           "comparison": PRIM, "metric": "miss_usg_smoke",
+                           "estimate": float(du.mean()) if len(du) else np.nan, "units": len(du),
+                           "units_nonzero_net": int((du != 0).sum()),
+                           "sign_flip_p": sign_flip_p(du.values) if len(du) else np.nan,
+                           "t_ci95": t_interval(du.values, 0.95) if len(du) > 1 else (np.nan, np.nan),
+                           "primary_method": "unit_t (sensitivity)",
+                           "guard_reasons": (f"{int(t640_only.sum())} T640-only site-days dropped; {no_class} "
+                                             f"site-day(s) had no instrument class")})
 for ucol in INF.get("sensitivity_units", []):  # e.g. episode_id in the confirmatory key
     if ucol not in key:
         inference_rows.append({"population": f"primary, unit = {ucol} (sensitivity)", "comparison": PRIM,
@@ -812,7 +861,8 @@ print(f"\nPrimary estimand, full precision: {ir['estimate']:.4f} over {ir['units
       f"[{ir['loo_min']:.4f}, {ir['loo_max']:.4f}]; distribution-free family Hoeffding 95% "
       f"[{ir['hoeffding_ci95'][0]:.4f}, {ir['hoeffding_ci95'][1]:.4f}] (assumes independent families; conservative)"
       + (f"; finite-frame Taylor 95% [{FF[0]:.4f}, {FF[1]:.4f}] (approximate; {FF[2]} single-row and {FF[3]} "
-         f"zero-spread sampled cells); conservative frame bound ±{FHW[0]:.4f}" if np.isfinite(FF[0]) else "")
+         f"zero-spread sampled cells); paired conservative frame bound ±{FHW[0]:.4f}" if np.isfinite(FF[0]) else "")
+      + (f"; frame estimator used: {FRAME_USED}" + (f" ({DEVIATION})" if DEVIATION else "") if HAS_CELLS else "")
       + (f"; arm_b repeats straddle 35.5 on {UNSTABLE:.1%} of smoke-supported USG+ site-days (generation "
          f"variation the frame bound leaves out)" if np.isfinite(UNSTABLE) else "")
       + (f"; known-frame estimate {kf_est:+.4f} ±{KHW[0]:.4f} (AI {ir['known_frame_ai_rate']:.4f} minus exact frame "

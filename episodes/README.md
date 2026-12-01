@@ -50,6 +50,17 @@ dropped 1-2 site groups, 58 (76%) are hidden extremes; of 1,419 in kept
 episodes, 141 (10%). These numbers size the decision and the budget; they
 are not the confirmatory sample.
 
+## v15 (after the ChatGPT v14 audit)
+
+- `00_aqs_api_to_csv.py`: converts AQS API daily-data JSON (for 2026, before the published files exist) into
+  the `daily_88101_<year>.csv` layout. The API returns one 24-hour row per pollutant standard and spells event
+  types differently; the script keeps "PM25 24-hour 2012" (the standard the published files keep), maps
+  "No Events" / "Events Included" / "Events Excluded", drops "Concurred Events Excluded" rows and stops on
+  anything unknown. Checked against the live API (test account) and the 2020 file on Dec 1, 2026. Test:
+  `tests/test_aqs_api.py`. Uses: post-cutoff probe controls and the optional Study 2.
+- The 2021-2025 automated frame's truth instruments (`../pilot/21_truth_instrument_audit.py`): 172 of 177
+  hidden extremes rest on filter, beta or other non-T640 instruments; 5 on a T640 alone.
+
 ## v14 (after the ChatGPT v13 audit)
 
 - **Frame IDW counts.** `07_sample_confirmatory.py` refuses an eligible row without IDW, writes

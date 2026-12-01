@@ -1,0 +1,7 @@
+rule,hidden_extremes,still_at_or_above_35_5
+as built (median of all instruments),133,133
+T640 plus another instrument: use the non-T640 reading,4,3
+T640 only: reading x 0.75,15,5
+T640 only: reading x 0.6,15,4
+T640 only: reading x 0.5,15,3
+"all hidden extremes, harshest rule (T640 only x 0.5; mixed -> non-T640)",133,120

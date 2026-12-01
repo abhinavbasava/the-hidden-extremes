@@ -8,7 +8,7 @@ confirmatory mode the freeze step, the generator and the scorer all refuse
 unless the status is "approved" and this file still has the frozen hash, so
 edit it only before the confirmatory freeze (v11).
 
-v13: the table must hold every required row exactly once (`protocol_lib.REQUIRED_ROWS`), each
+v13: the table must hold every required row exactly once (v15: 20 rows, adding "Integrity rules") (`protocol_lib.REQUIRED_ROWS`), each
 dated with a real calendar date and followed by that partner's initials (for example
 `2026-12-14 AB`), with different initials for the two partners and no date in the future.
 A date and initials show agreement inside this team's workflow; they are not a signature or
@@ -46,6 +46,7 @@ snapshot, the registry SHA-256 and the sampling seed. Paste the values that
 | Missing-output policy (high day: miss; low day: bounds) | | | |
 | Secondary detection benchmark: adopt or drop (if adopted: detector predictions SHA-256 from 17_detection_benchmark.py) | | | |
 | Neighbor radius decision (150 or 200 km) and, if 200 km, the 150 km common-target sensitivity (18_radius_validation.py) | | | |
+| Integrity rules (PROPOSED v15): (a) if the approved estimator fails its checks the scorer stops; a paired result is reported only with --accept-estimator-deviation and is labeled PROTOCOL DEVIATION; (b) memorization probe (19_memorization_probe.py) run before generation with the frozen settings, and what a positive, negative or INCONCLUSIVE probe means (see analysis_plan.json, inference.memorization_probe_consequence); (c) truth-instrument sensitivity without T640-only truths, descriptive (10_score.py --truth-classes); (d) Study 2 post-cutoff replication: plan or skip (portfolio/STUDY2_POSTCUTOFF_PLAN.md) | | | |
 
 ## Notes on disagreements and how they were settled
 

@@ -36,7 +36,7 @@ fixes it. "Done" means code, test or document in v14; "Team" means only the part
 | A bound stated where it does not apply | v13 printed a direction for domain-cut cells | No bound and no direction when the domain cuts cells | Done |
 | Sampling, generation and generalization blur together | Three different uncertainties | Frame bound (sampling), single-repeat range and straddle share (generation), Q1 diagnostic (generalization) | Done |
 | Precision from an enriched sample is inflated | Saito and Rehmsmeier 2015 | Design-weighted verification table (POD, FAR, CSI, Peirce) | Done |
-| Equal family weighting looks arbitrary | Families differ in size | Each smoke event counts once, so one huge event cannot carry the answer, and the claim generalizes over events | Done (README) |
+| Equal family weighting looks arbitrary | Families differ in size | Each smoke event counts once, so one huge event cannot carry the answer. (v15 correction, ChatGPT v14 audit: v14 added "and the claim generalizes over events"; weighting does not justify generalizing to future fires, which stays an assumption-dependent diagnostic) | Done (README, corrected v15) |
 
 ## 5. Results communication and figures
 

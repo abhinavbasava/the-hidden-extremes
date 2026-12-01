@@ -398,6 +398,43 @@ helped choose the variant (only the 50 target site-days were excluded).
   neighbor below 35.5), so the pilot cannot test the ceiling key secondary.
   It tests plumbing (ChatGPT v10 audit).
 
+## v15: no silent estimator switch, probe controls, the truth instrument, and post-cutoff data
+
+**No silent substitution (ChatGPT v14 audit, P0).** `bootstrap_lib.choose_frame_estimator`: when the plan
+approves the known-frame estimator and it fails its integrity checks, `10_score.py` stops. Only
+`--accept-estimator-deviation` lets it report the paired estimator, and then the verdict and the inference table
+carry the words PROTOCOL DEVIATION with the reasons. Exports now name what they describe: `frame_estimate`,
+`frame_bound` and `frame_bound_half_width` describe the estimator used; `paired_frame_*` and `known_frame_*`
+always describe those two (v14 exported the used bound beside the paired half-width).
+
+**Probe controls (P0).** `19_memorization_probe.py` adds an Iris positive control (if the model cannot continue
+Iris, the prompt format cannot elicit recall), a permutation null (the matches chance and formatting alone
+produce), optional post-cutoff control rows (`--control`, rows dated after `--cutoff 2026-06`), an optional
+confirmatory-frame stratum (`--frame-pairs`, site and date only), prompt hashes in the key, and refusals for a
+missing, extra, duplicated or re-prompted answer or mixed returned models. A parse rate under 90% or more than 5%
+`max_tokens` stops makes the result INCONCLUSIVE. Weak (2-decimal) matches are reported beside verbatim
+(4-decimal) ones. Fixed a v14 defect: one row could be drawn into two strata. Run it with the frozen settings.
+
+**Truth instrument (Claude's check of ChatGPT's case study).** `21_truth_instrument_audit.py` rebuilds every West
+site-day with the `01_site_days.py` rules (it checks itself against all 2,586 development rows) and records which
+instrument classes made each truth value. Development hidden extremes: 114 of 133 rest on non-T640 instruments;
+under the harshest rule (T640-only readings halved) 120 of 133 survive. The 2021-2025 frame: 172 of 177. The
+largest development case (Mammoth Lakes, 295.2) rests on a T640X whose collocated filter read 0.54 of it on smoky
+days, so the figures now annotate Spanish Fork, UT (filter 71.5, beta 68.6; neighbors at most 9.6).
+`10_score.py --truth-classes` adds a descriptive sensitivity without T640-only truths (PROPOSED).
+
+**Development findings in one command.** `20_development_findings.py` writes `development_findings.csv`:
+severity of hidden extremes, the year imbalance (71.7% from 2020), the common-target radius comparison (398 vs
+402 misses), the screening prevalence ratio (6.41), the top cases and the 2,339 vs 2,358 reconciliation.
+
+**Post-cutoff data.** `../episodes/00_aqs_api_to_csv.py` converts AQS API JSON (2026 data, before the published
+files exist) to the file layout; it keeps the one pollutant standard the files keep and maps the API's event
+labels. Uses: probe controls now, and the optional Study 2 (`../portfolio/STUDY2_POSTCUTOFF_PLAN.md`).
+
+**Figures.** Figure 2 leads with "Hidden extremes are 30.3% of all IDW misses", drops "USG+" from labels and
+annotates the validated case; figure 1b leads with 8.5% / 37.5% / 6.4x and calls the pattern a selection effect.
+PNG, PDF and SVG.
+
 ## v14: the known-frame estimator, the contamination probe and a forecaster's scorecard
 
 **Known-frame estimator (ChatGPT v13 audit, PROPOSED primary).** `06_build_registry.py` computes IDW for
@@ -406,12 +443,14 @@ each cell's frame count (`idw_miss_N`, IDW rounded to 3 decimals as the key roun
 sampled row `cell_idw_miss_rate`. The scorer estimates only the AI side: design-weighted arm_b miss rate
 minus the exact frame IDW rate, per family, averaged over families. The sampled outcome is in [0, 1], so
 the conservative bound is half the paired one: about ±4.65 points at 200 km and cap 15, ±2.62 at open-high
-cap 30, zero under a census of highs (`--open-high-cap all`, 31,050 requests at 200 km). The scorer refuses
-the estimator, falls back to the paired one and prints why, if a cell's frame count disagrees with the
-sampled IDW calls or a census cell does not reproduce its rate. The paired estimate stays as support.
+cap 30, zero under a census of highs (`--open-high-cap all`, 31,050 requests at 200 km). If a cell's frame
+count disagrees with the sampled IDW calls or a census cell does not reproduce its rate, the scorer stops
+(v15; v14 fell back to the paired estimator, see below). The paired estimate stays as support.
 
-**Why equal family weight.** Each reviewed smoke event counts once. One enormous event cannot carry the
-answer, and the claim matches the unit it generalizes over (events, not days).
+**Why equal family weight.** Each reviewed smoke event counts once, so one enormous event cannot carry the
+answer. (v15 correction: v14 added that "the claim matches the unit it generalizes over". Weighting decides
+how the reviewed events count; it does not make the result transfer to future fires. That question is the
+assumption-dependent Q1 diagnostic, and the primary claim stays inside the reviewed historical frame.)
 
 **What the bound covers.** Sampling only, conditional on fixed potential AI answers under the frozen
 settings (one realization per site-day). Generation variability: the frame estimate from each single arm_b
@@ -456,7 +495,8 @@ difference across the reviewed families, with the conservative frame bound
 `sqrt(2 log 40 sum a_h^2 / n_h)` over sampled cells (Hoeffding 1963, Thm 4;
 derived by ChatGPT, checked by a unit test and the e2e). It holds whatever
 the miss pattern, including a sampled cell with no spread, but only for these
-families and the recorded answers. Q1 prints after it as a GENERALIZATION
+families and fixed potential AI answers under the frozen settings (v15 wording;
+v13 said "recorded answers"). Q1 prints after it as a GENERALIZATION
 DIAGNOSTIC (assumption-dependent). The Taylor interval stays, labeled
 approximate, with a count of degenerate cells. The scorer also prints the
 share of primary site-days whose three arm_b answers straddle 35.5.

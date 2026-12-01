@@ -57,7 +57,7 @@ def test_probe_detects_planted_recall_and_reports_none_for_guesses(tmp_path):
     pd.DataFrame(resp).to_csv(out / "r.csv", index=False)
     msg = run("score", str(out / "PRIVATE_probe_key.csv"), str(out / "r.csv"), str(out / "res.csv"))
     res = pd.read_csv(out / "res.csv")
-    allr = res[res.stratum == "all feature-completion rows"].iloc[0]
+    allr = res[res.stratum == "all main feature-completion rows"].iloc[0]
     assert allr.verbatim_matches_4dp == 3 and "EVIDENCE OF VERBATIM MEMORIZATION" in msg
     run("run", str(out / "probe_prompts.jsonl"), str(out / "m.csv"), "--provider", "mock", "--model", "mock")
     msg = run("score", str(out / "PRIVATE_probe_key.csv"), str(out / "m.csv"), str(out / "res2.csv"))

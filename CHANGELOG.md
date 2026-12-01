@@ -3,6 +3,20 @@
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
+- **v15 (Dec 1, 2026), after the ChatGPT v14 audit and a future-work reading of the literature.**
+  No silent estimator substitution: the scorer stops when the approved known-frame estimator fails;
+  `--accept-estimator-deviation` reports the paired estimator labeled PROTOCOL DEVIATION. Exports name their
+  estimator (`frame_*` = used, `paired_frame_*`, `known_frame_*`). Plan wording corrected and refrozen; new
+  approval row "Integrity rules". Memorization probe: Iris positive control, permutation null, post-cutoff
+  controls, frame stratum, prompt hashes, integrity refusals, INCONCLUSIVE rule; fixed a duplicate-row defect.
+  New `20_development_findings.py` (severity, year imbalance, common-target radius comparison, 6.41x ratio,
+  population reconciliation) and `21_truth_instrument_audit.py` (which instrument made each truth value; the
+  largest development case rests on a T640X reading about twice its collocated filter). Scorer
+  `--truth-classes` sensitivity. `episodes/00_aqs_api_to_csv.py` for post-cutoff 2026 data. Figures lead with
+  30.3% and 8.5% / 37.5% / 6.4x, annotate the validated Spanish Fork case, export PDF and SVG. Docs:
+  `research/FUTURE_WORK_MAP.md`, `research/TOPIC_AUDIT_v15.md`, `portfolio/SOURCE_POPULATIONS.md`,
+  `CASE_STUDY_VALIDATION.md`, `STUDY2_POSTCUTOFF_PLAN.md`, `DECISIONS_DEC15.md`. Corrected Claude's v14
+  equal-weighting wording.
 - **v14 (Nov 30, 2026), after the ChatGPT v13 audit and a topic-by-topic literature search.**
   Known-frame estimator (PROPOSED primary): the sampler records each cell's exact frame IDW miss count;
   the scorer subtracts the exact frame IDW rate from the design-weighted AI rate, halving the conservative

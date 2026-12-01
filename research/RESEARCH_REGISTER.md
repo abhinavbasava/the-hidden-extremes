@@ -109,3 +109,33 @@ evaluates a general-purpose LLM reconstructing withheld regulatory PM2.5 reading
 | Roebber 2009, *Weather and Forecasting* 24:601-608, [CAWCR summary](https://cawcr.gov.au/projects/verification/Roebber/PerformanceDiagram.html) | Performance diagram (POD, success ratio, CSI, bias) for `figures/make_figures.py --contingency`; NOAA EMC uses it for [PM2.5 forecasts](https://emc.ncep.noaa.gov/users/verification/headlines/air_quality/pm25_perfdiag/base.php) | Claude (summary pages) |
 | Wolfe, Reineke and Lott 2025, [IEEE ProComm](https://procomm.ieee.org/wp-content/uploads/2025/11/Wolfe-et-al.pdf) | Poster: complete assertion headings improved recall over topic headings; the study also favored no abstract | Claude (PDF) |
 | [Anthropic models overview](https://platform.claude.com/docs/en/about-claude/models/overview) | Haiku 5.5 reliable knowledge and training-data cutoff: June 2026 | Claude (v14) |
+
+## Added in v15 (Claude, Dec 1, 2026: future-work reading, truth instruments, contamination controls)
+
+Searched: Firecrawl research index (full text where licensed), Consensus, web, PubMed Central, arXiv, the AQS
+API itself. Novelty sweep repeated for 2026 (LLM or foundation-model PM2.5 imputation; LLM spatial
+interpolation): still no study of a general-purpose LLM reconstructing withheld regulatory PM2.5 during smoke
+in our searches through Dec 1, 2026. Closest new neighbor: Air Quality Arena (Bharadwaj et al. 2026, arXiv
+2607.19381), a forecasting benchmark for time-series foundation models, not spatial reconstruction.
+
+| Source | Use | Checked |
+|---|---|---|
+| Huang, Jiang and Liu 2026, [arXiv 2607.07951](https://arxiv.org/abs/2607.07951) | Future work names our design: "TSFMs augmented with spatial context"; foundation models "regress toward typical scales" at extreme magnitudes; no foundation model beat a trained BiLSTM | Claude (full text: discussion and limitations) |
+| Considine et al. 2023, ES&T, [PMC10288567](https://pmc.ncbi.nlm.nih.gov/articles/PMC10288567/) | Limitations and recommendations: more western wildfire monitoring, event-specific information, prediction caps. Reference monitors were USFS AirFire temporary smoke monitors; "High" = 24-h PM2.5 at or above 35.5 | Claude (full page) |
+| Xu et al. 2023, *Nature* 621:521-529, [PMC10511322](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511322/) | Spatial CV R² 0.89, yet a model trained without nearby stations "tended to substantially understate PM2.5 concentrations during some extreme PM2.5 periods" | Claude (full text) |
+| McGuire et al. 2026, *JGR Atmospheres* 131(18), doi:10.1029/2026JD046306, [NOAA repository](https://repository.library.noaa.gov/view/noaa/76516) | Monitor spacing in Colorado's 2020 smoke: correlation falls steadily beyond about 8 km for regional smoke; the network is too sparse for exposure | Claude (record and abstract) |
+| Brusco and Berrocal 2026, [arXiv 2610.22577](https://arxiv.org/abs/2610.22577) | Preferential sampling of PM2.5 extremes in California: monitors cluster (CSR rejected, p < 0.001) and ignoring it alters exceedance regions | Claude (full text) |
+| Gelfand, Sahu and Holland 2012, *Environmetrics* 23(4), [PMC3783356](https://pmc.ncbi.nlm.nih.gov/articles/PMC3783356/); Diggle, Menezes and Su 2010, *JRSS C* 59(2) | Preferential sampling biases spatial prediction | Claude (index record; Diggle via citing papers) |
+| Long et al. 2023, *J. Air Waste Manag. Assoc.*, [PMC10112149](https://pmc.ncbi.nlm.nih.gov/articles/PMC10112149/) | T640 "large positive and negative" artifacts in biomass smoke; ~44% of PM2.5 FEMs are T640s; FRM and BAM-1022 better in smoke | Claude (abstract) |
+| [EPA, Wildland Fire Research: Smoke Measurement](https://www.epa.gov/node/173635) (updated Sep 29, 2026) | "the T640 had large positive and negative measurement artifacts and should be used with caution"; BAM comparable to FRM in smoke | Claude (page) |
+| Khan et al. 2024, *Atmosphere* | Collocated FEM/FRM at 276 stations: light-scatter FEMs mean bias 28% (beta 12%) | Claude (abstract via Consensus) |
+| Hagler et al. 2022, [PMC9907456](https://pmc.ncbi.nlm.nih.gov/articles/PMC9907456/) | T640 read higher than BAM-1020 above 80 µg/m³ | Claude (abstract) |
+| Holder et al. 2020, *Sensors*, [PMC7506753](https://pmc.ncbi.nlm.nih.gov/articles/PMC7506753/) | FRM filters can read low in smoke (semi-volatile organics evaporate) | Claude (passage) |
+| Roberts et al. 2023, [arXiv 2310.10628](https://arxiv.org/abs/2310.10628) | The training cutoff as a natural experiment for contamination | Claude (full text) |
+| Zhang et al. 2025, "Test of Time", [arXiv 2509.00072](https://arxiv.org/abs/2509.00072) | Post-cutoff signals depend on question construction: controls must use the same prompt format | Claude (abstract) |
+| Bordt, Nori and Caruana 2024 (re-read) | Tests "highly significant" but power unknown; post-cutoff datasets (Spaceship Titanic) as negatives; Iris memorized by GPT-3.5 and GPT-4 | Claude (full text) |
+| Mangussi et al. 2026 (re-read) | Future work: more models, other data modalities | Claude (full text: conclusions) |
+| GeoLLM (re-read) | Future work: add dates; bias toward dense, developed places | Claude (full text: discussion, A.6) |
+| [AQS API documentation](https://aqs.epa.gov/aqsweb/documents/data_api.html) and live test calls (Dec 1, 2026) | 31 dailyData fields; data "can take 6 months or more" to appear; one 24-hour row per pollutant standard; event labels "No Events", "Events Included", "Concurred Events Excluded" | Claude (documentation and live responses) |
+| [Washington Ecology, Aug 3, 2026](https://ecology.wa.gov/blog/august-2026/explosive-wildfire-activity-spreads-smoke-across-washington) | Post-cutoff West smoke ("Unhealthy to Very Unhealthy") exists for Study 2 | Claude (page) |
+| [BYU Daily Universe, Sep 14, 2018](https://universe.byu.edu/2018/09/14/pole-creek-bald-mountain-fires-burn-over-68000-acres-smoke-creeps-into-provo/) | Context for the Spanish Fork case (Pole Creek and Bald Mountain fires) | Claude (search result title only; partners should read it) |
