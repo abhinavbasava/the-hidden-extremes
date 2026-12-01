@@ -323,6 +323,21 @@ INFERENCE["memorization_probe_consequence"] = (
     "verbatim recall (main-group matches above the permutation null), the poster says so, the named arms' "
     "identifier effect is labeled 'may reflect recall', and the masked arm_b contrast is shown beside the "
     "primary contrast. An INCONCLUSIVE probe or a failed Iris positive control is reported as such")
+# v16 (Gemini audit), PROPOSED for the "Integrity rules" approval row
+INFERENCE["direction_rule"] = (
+    "PROPOSED v16: the frame result states a direction (AI misses FEWER or MORE) only if the frame bound excludes "
+    "zero AND all three single-repeat estimates lie on that side of zero. Under a census of highs the sampling "
+    "bound has zero width, so generation variability is the only uncertainty left in the frame; a direction the "
+    "repeats disagree on is printed as not stated")
+INFERENCE["false_alarm_price"] = (
+    "PROPOSED v16: every miss-rate result is printed with the false-alarm rates of arm_b and IDW on the same "
+    "families' smoke-supported days below the line (unit-weighted; missing-answer bounds in the recovery table), "
+    "because a method that over-predicts lowers its miss rate for free. The scorecard adds SEDI (Ferro and "
+    "Stephenson 2011) beside POD, FAR, CSI and the Peirce score")
+INFERENCE["threshold_rule"] = (
+    "v16: a value is USG+ when it is at least 35.5. EPA's AQI rules (40 CFR 58 App. G 3.4) truncate PM2.5 to one "
+    "decimal before comparing; on the 0.1 grid that equals comparing the raw value. The sampler refuses any IDW in "
+    "[35.4995, 35.5), where 3-decimal rounding would disagree; none exists in the 2018-2025 data")
 # v12 (ChatGPT v11 audit): confirmatory mode must switch the ACTIVE unit and eligibility column the
 # scorer reads; v11 only stored them under separate "confirmatory_" keys, so they never took effect.
 if a.mode == "confirmatory":

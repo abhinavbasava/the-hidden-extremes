@@ -120,3 +120,15 @@ with evidence. Add to this list; do not delete from it.
 | 79 | Equal weighting was presented as a reason to generalize | Closed v15 (Claude's v14 wording) |
 | 80 | Contamination can be tested, not excluded, on 2021-2025 data | Open, team decision: Study 2 on post-cutoff 2026 smoke (`portfolio/STUDY2_POSTCUTOFF_PLAN.md`); converter ready |
 | 81 | Supplement workload (278 reviews) competes with the primary review | Open, team decision: Dec 8 checkpoint (`portfolio/DECISIONS_DEC15.md`) |
+
+## Added in v16 (Gemini audit; classification in `research-audits/gemini_v15/NOTE.md`)
+
+| # | Weakness | Status and evidence |
+|---|---|---|
+| 82 | A census of highs makes the frame bound zero-width; a direction could rest on one realization of a stochastic model | Closed in code v16, PROPOSED: direction needs all three single repeats to agree; zero width labeled |
+| 83 | A method that over-predicts wins on misses alone | Closed v16, PROPOSED: false-alarm price printed with every miss result; SEDI in the scorecard |
+| 84 | Threshold rule not tied to EPA's truncation convention | Closed v16: equivalence documented, ambiguous IDW refused, golden test |
+| 85 | Inter-rater agreement not reported | Closed v16: Cohen's kappa in the merge output (team still has to review) |
+| 86 | Regression comparator lacks wind direction and neighbor bearings that arm B sees | Open, team decision: state it, or add an upwind feature at the rebuild |
+| 87 | Semifinal plan assumed no AI and unreliable internet | Closed v16: AI allowed; no internet or electricity provided; hotspot allowed; drills on battery |
+| 88 | Theme compliance not written down | Closed v16: `portfolio/THEME_COMPLIANCE.md` (exact theme text, file, model, prompts) |

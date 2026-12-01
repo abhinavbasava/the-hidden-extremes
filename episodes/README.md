@@ -50,6 +50,16 @@ dropped 1-2 site groups, 58 (76%) are hidden extremes; of 1,419 in kept
 episodes, 141 (10%). These numbers size the decision and the budget; they
 are not the confirmatory sample.
 
+## v16 (after the Gemini audit)
+
+- `09_merge_reviews.py` writes `<out>_agreement.csv`: observed agreement and Cohen's kappa for the decision (keep,
+  exclude, merge) and for surface smoke evidence, computed before disagreements are settled. Test:
+  `tests/test_merge_kappa.py`; the e2e checks it.
+- `07_sample_confirmatory.py` refuses an IDW value in [35.4995, 35.5), where 3-decimal rounding and EPA's one-decimal
+  truncation would disagree (none in 2018-2025).
+- `review_packet/README.md` lists look-alikes to rule out (winter inversion, dust, fireworks, a single optical
+  monitor).
+
 ## v15 (after the ChatGPT v14 audit)
 
 - `00_aqs_api_to_csv.py`: converts AQS API daily-data JSON (for 2026, before the published files exist) into

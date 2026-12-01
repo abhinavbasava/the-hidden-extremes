@@ -50,8 +50,19 @@ USG = 35.5
 
 
 def idw_miss(idw):
-    """v14: IDW below the line, rounded exactly as 07_context.py writes baseline_idw (3 decimals)."""
-    return np.round(pd.to_numeric(idw, errors="coerce").astype(float), 3) < USG
+    """v14: IDW below the line, rounded exactly as 07_context.py writes baseline_idw (3 decimals).
+
+    v16 (Gemini audit): EPA's AQI rules truncate daily PM2.5 to one decimal before comparing with a
+    breakpoint. For a breakpoint on the 0.1 grid such as 35.5, truncate-then-compare equals comparing the raw
+    value, so the only place this pipeline could disagree with EPA is the 3-decimal rounding of IDW: a value
+    in [35.4995, 35.5) rounds up to 35.500. None exists in the 2018-2020 rows or the 2021-2025 frame (checked
+    Dec 1, 2026); the sampler refuses if one ever appears, so the rule never decides a case silently."""
+    v = pd.to_numeric(idw, errors="coerce").astype(float)
+    amb = (v >= USG - 0.0005) & (v < USG)
+    if amb.any():
+        raise SystemExit(f"REFUSED: {int(amb.sum())} IDW value(s) in [35.4995, 35.5), where 3-decimal rounding and "
+                         f"EPA's one-decimal truncation disagree; decide the rule before sampling")
+    return np.round(v, 3) < USG
 
 
 def sample(reg, cap, seed, ceiling_high_cap=None, open_high_cap="cap"):

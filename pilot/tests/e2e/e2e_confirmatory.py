@@ -320,6 +320,12 @@ def main():
     mg.to_csv(os.path.join(FX, "review.csv"), index=False)
     dis = pd.read_csv(os.path.join(FX, "merged_disagreements.csv"))
     check(list(dis.episode_id) == ["E026"], "merge lists exactly the one disagreement (E026)")
+    agr = pd.read_csv(os.path.join(FX, "merged_agreement.csv"))  # v16 (Gemini audit): Cohen's kappa
+    n_ep = len(mg)
+    check(len(agr) == 2 and abs(agr.observed_agreement.iloc[0] - (n_ep - 1) / n_ep) < 1e-9
+          and agr.cohen_kappa.iloc[0] <= agr.observed_agreement.iloc[0],
+          f"merge writes agreement before settling: decision agreement {agr.observed_agreement.iloc[0]:.2f}, "
+          f"Cohen's kappa {agr.cohen_kappa.iloc[0]:.2f}")
     run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
          os.path.join(FX, "reg_x"), "--max-km", "200"], E, expect_ok=False, expect=["differ from pilot/design_config"],
         label="NEG 06 refuses a reviewed registry with a radius other than the config")
@@ -637,7 +643,24 @@ def main():
         else pd.Series(dtype=float)
     check(len(reps_) == 3 and np.isfinite(reps_).all(), f"single-repeat estimates reported (generation variability: "
           f"{', '.join(f'{v:+.3f}' for v in reps_)})")
+    # v16 (Gemini audit): a stated direction needs every single repeat on the same side of zero, and every
+    # miss result carries its false-alarm price; the scorecard adds SEDI
+    stated = "AI missed FEWER" in out or "AI missed MORE" in out
+    agree_ = (reps_ < 0).all() if "AI missed FEWER" in out else ((reps_ > 0).all() if "AI missed MORE" in out else True)
+    check((not stated or agree_) and ("direction NOT stated" in out) == (not stated and bool(
+        (inf.frame_bound_high < 0 or inf.frame_bound_low > 0))),
+          f"direction rule: {'stated' if stated else 'not stated'}; single repeats agree = {bool(agree_)}")
+    check("FALSE-ALARM PRICE" in out and np.isfinite(inf.false_alarm_smoke_arm_b)
+          and np.isfinite(inf.false_alarm_smoke_idw),
+          f"false-alarm price printed with the miss result (arm_b {inf.false_alarm_smoke_arm_b:.3f}, "
+          f"IDW {inf.false_alarm_smoke_idw:.3f})")
     cont = pd.read_csv(os.path.join(P, "scores_e2e_contingency.csv")).set_index("method")
+    h_, f_ = cont.loc["arm_b", "POD"], cont.loc["arm_b", "POFD"]
+    sedi_ = ((np.log(f_) - np.log(h_) - np.log(1 - f_) + np.log(1 - h_)) / (np.log(f_) + np.log(h_) + np.log(1 - f_)
+             + np.log(1 - h_))) if 0 < h_ < 1 and 0 < f_ < 1 else np.nan
+    check("SEDI" in cont.columns and ((np.isnan(sedi_) and np.isnan(cont.loc["arm_b", "SEDI"]))
+                                      or abs(cont.loc["arm_b", "SEDI"] - sedi_) < 1e-12),
+          f"SEDI in the scorecard matches Ferro and Stephenson's formula (arm_b {cont.loc['arm_b', 'SEDI']:.3f})")
     ci = cont.loc["idw"]
     pod_i = float((x.design_weight * (x.baseline_idw >= 35.5)).sum() / x.design_weight.sum())
     check(ci.exceeds_max_neighbor_all == 0 and abs(ci.POD - pod_i) < 1e-12

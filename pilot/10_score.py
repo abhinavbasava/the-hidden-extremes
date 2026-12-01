@@ -518,23 +518,6 @@ f_est, f_hw, f_exact = (kf_est, KHW[0], KHW[1]) if USE_KF else (est_, FHW[0], FH
 f_name = ("known-frame estimator: design-weighted arm_b miss rate minus the EXACT frame IDW miss rate"
           if USE_KF else "paired estimator: arm_b minus IDW on the same sampled site-days")
 f_note = f" [{DEVIATION}]" if DEVIATION else ""
-if np.isfinite(f_hw) and f_exact:
-    flo, fhi = max(-1.0, f_est - f_hw), min(1.0, f_est + f_hw)
-    fdir = "FEWER" if fhi < 0 else ("MORE" if flo > 0 else None)
-    frame_txt = (f"FRAME RESULT ({'primary' if PRIMARY_FRAME else 'secondary'}{', SUPPLEMENT' if SUPPLEMENT else ''}; "
-                 f"{f_name}): across these {len(d_u)} families, {f_est:+.3f} in the smoke-supported USG+ miss rate; "
-                 f"conservative frame bound [{flo:+.3f}, {fhi:+.3f}] (sampling only, exact cells; conditional on "
-                 f"fixed potential AI answers under the frozen generation settings, one realization per site-day; "
-                 f"says nothing about future fires) -> "
-                 + (f"AI missed {fdir} smoke-supported USG+ site-days than IDW in this frame" if fdir
-                    else "no difference shown for this frame (not proof of equality)") + f_note)
-elif np.isfinite(f_hw):  # v14 (ChatGPT v13 audit): no formal bound claim when the domain cuts through cells
-    flo = fhi = np.nan
-    frame_txt = (f"FRAME RESULT: {f_est:+.3f} ({f_name}); bound NOT stated because the domain cuts through "
-                 f"sampling cells, so the cell sizes do not describe it" + f_note)
-else:
-    flo = fhi = np.nan
-    frame_txt = "FRAME RESULT: n/a (this scoring key has no sampling cells, as in the engineering pilot)"
 # v14: generation variability, reported apart from sampling: the frame estimate from each single arm_b
 # repeat instead of the median of three (an unparsed repeat counts as a miss, as everywhere)
 REP_EST = {}
@@ -548,6 +531,39 @@ if det_b is not None and "repeat" in gen:
         else:
             REP_EST[int(k_)] = float(unit_differences(dprim, pm, miss_k, 1 - det_i, weight=WT).mean())
 REP_RANGE = (min(REP_EST.values()), max(REP_EST.values())) if REP_EST else (np.nan, np.nan)
+if np.isfinite(f_hw) and f_exact:
+    flo, fhi = max(-1.0, f_est - f_hw), min(1.0, f_est + f_hw)
+    fdir = "FEWER" if fhi < 0 else ("MORE" if flo > 0 else None)
+    # v16 (Gemini audit, PROPOSED): a direction also needs every single-repeat estimate on the same side of
+    # zero. Under a census of highs the sampling bound shrinks to zero width, and then only generation
+    # variability is left; a direction the three repeats disagree on is not stated.
+    rep_vals = list(REP_EST.values())
+    REP_AGREE = (not rep_vals or (fdir == "FEWER" and all(v_ < 0 for v_ in rep_vals))
+                 or (fdir == "MORE" and all(v_ > 0 for v_ in rep_vals)))
+    if fdir and not REP_AGREE:
+        fdir_note = (f" (direction NOT stated: single-repeat estimates {', '.join(f'{v_:+.3f}' for v_ in rep_vals)} "
+                     f"do not all agree, so generation variability could reverse it)")
+        fdir = None
+    else:
+        fdir_note = ""
+    frame_txt = (f"FRAME RESULT ({'primary' if PRIMARY_FRAME else 'secondary'}{', SUPPLEMENT' if SUPPLEMENT else ''}; "
+                 f"{f_name}): across these {len(d_u)} families, {f_est:+.3f} in the smoke-supported USG+ miss rate; "
+                 f"conservative frame bound [{flo:+.3f}, {fhi:+.3f}] "
+                 + ("(zero width: every frame site-day in the result was scored, so sampling adds no error; "
+                    f"generation range across single repeats [{REP_RANGE[0]:+.3f}, {REP_RANGE[1]:+.3f}]) "
+                    if f_hw == 0 and np.isfinite(REP_RANGE[0]) else "")
+                 + f"(sampling only, exact cells; conditional on "
+                 f"fixed potential AI answers under the frozen generation settings, one realization per site-day; "
+                 f"says nothing about future fires) -> "
+                 + (f"AI missed {fdir} smoke-supported USG+ site-days than IDW in this frame" if fdir
+                    else "no difference shown for this frame (not proof of equality)") + fdir_note + f_note)
+elif np.isfinite(f_hw):  # v14 (ChatGPT v13 audit): no formal bound claim when the domain cuts through cells
+    flo = fhi = np.nan
+    frame_txt = (f"FRAME RESULT: {f_est:+.3f} ({f_name}); bound NOT stated because the domain cuts through "
+                 f"sampling cells, so the cell sizes do not describe it" + f_note)
+else:
+    flo = fhi = np.nan
+    frame_txt = "FRAME RESULT: n/a (this scoring key has no sampling cells, as in the engineering pilot)"
 # repeat-to-repeat variation the frame bound leaves out: arm_b repeats on both sides of 35.5
 _rep = gen[gen.generation_condition == "arm_b"].dropna(subset=["ai_pm25_ug_m3"])
 _unstable = (_rep.assign(f=_rep.ai_pm25_ug_m3 >= USG).groupby("target_id").f.nunique() > 1)
@@ -591,6 +607,15 @@ else:
                     f"observed opposite difference, would put 0 back in the 95% interval")
 verdict = (frame_txt + " | GENERALIZATION DIAGNOSTIC (Q1, assumption-dependent): " + verdict if PRIMARY_FRAME
            else verdict + " | " + frame_txt)
+# v16 (Gemini audit, PROPOSED): a method that over-predicts lowers its miss rate for free, so every miss-rate
+# claim travels with its false-alarm price on the same families (unit-weighted, answered smoke-supported lows;
+# missing-answer bounds stay in the recovery table)
+if {"arm_b", "idw"} <= set(dprim.columns):
+    FA_B, FA_I = metrics(dprim, "arm_b")["false_alarm_smoke"], metrics(dprim, "idw")["false_alarm_smoke"]
+    verdict += (f" | FALSE-ALARM PRICE (always reported with the miss result): arm_b flagged {FA_B:.1%} and IDW "
+                f"{FA_I:.1%} of smoke-supported days below the line")
+else:
+    FA_B = FA_I = np.nan
 infl = leave_one_out(d_u.values)
 tp_worst = tipping_point(d_u.values, 0.95) if len(d_u) >= 2 else None
 inference_rows = [{"population": "primary", "comparison": PRIM, "metric": "miss_usg_smoke",
@@ -620,6 +645,7 @@ inference_rows = [{"population": "primary", "comparison": PRIM, "metric": "miss_
                    "known_frame_ai_rate": float(kf_tab.ai_rate.mean()) if kf_tab is not None else np.nan,
                    "known_frame_idw_rate": float(kf_tab.idw_frame_rate.mean()) if kf_tab is not None else np.nan,
                    "known_frame_problems": " | ".join(KF_PROBS) if not KF_OK else "",
+                   "false_alarm_smoke_arm_b": FA_B, "false_alarm_smoke_idw": FA_I,
                    "single_repeat_estimates": json.dumps({str(k): v for k, v in REP_EST.items()}),
                    "single_repeat_range": REP_RANGE,
                    "arm_b_repeat_flag_unstable_share": UNSTABLE,
@@ -776,6 +802,15 @@ ceil.to_csv(a.out.replace(".csv", "_ceiling.csv"), index=False)
 # an unavailable answer counts as a miss. Lows: smoke-supported days below the line with an answer.
 # exceeds_max_neighbor_*: share of answers above the highest neighbor reading, the only way any method
 # can flag a hidden extreme (IDW never does, by construction; a check on the arithmetic).
+def sedi(h, f):
+    """Ferro and Stephenson (2011, Weather and Forecasting 26:699-713), eq. for SEDI; NaN when h or f is 0 or 1."""
+    if not (np.isfinite(h) and np.isfinite(f)) or min(h, f) <= 0 or max(h, f) >= 1:
+        return np.nan
+    num = np.log(f) - np.log(h) - np.log(1 - f) + np.log(1 - h)
+    den = np.log(f) + np.log(h) + np.log(1 - f) + np.log(1 - h)
+    return float(num / den)
+
+
 cont_rows = []
 w_all = dprim["design_weight"].astype(float) if "design_weight" in dprim else pd.Series(1.0, index=dprim.index)
 lo_s = dprim_low & dprim.smoke
@@ -797,6 +832,9 @@ for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET
                       "frequency_bias": (H + FA) / (H + M) if H + M else np.nan,
                       "POFD": FA / (FA + CN) if FA + CN else np.nan,
                       "peirce_skill": (H / (H + M) - FA / (FA + CN)) if (H + M) and (FA + CN) else np.nan,
+                      # v16 (Gemini audit): symmetric extremal dependence index (Ferro and Stephenson 2011),
+                      # which does not shrink toward a trivial value as the event gets rarer; undefined at 0 or 1
+                      "SEDI": sedi(H / (H + M) if H + M else np.nan, FA / (FA + CN) if FA + CN else np.nan),
                       "exceeds_max_neighbor_hidden_high": _share(hid),
                       "exceeds_max_neighbor_ceiling_low": _share(cl),
                       "exceeds_max_neighbor_all": _share(pd.Series(True, index=dprim.index)),

@@ -3,6 +3,13 @@
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
+- **v16 (Dec 1, 2026), after the Gemini audit.** The frame result states a direction only when the three single
+  repeats agree; a zero-width (census) bound is labeled with the generation range beside it. Every miss result
+  carries both methods' false-alarm rates; SEDI joins the scorecard. Sampler refuses IDW values where rounding and
+  EPA truncation would disagree. Cohen's kappa in the review merge. Review packet look-alike rules; semifinal plan
+  corrected (AI allowed, no internet or electricity provided, hotspot allowed); coordinator email narrowed;
+  `portfolio/THEME_COMPLIANCE.md`; comparator asymmetry stated. Gemini's 36 points classified in
+  `research-audits/gemini_v15/NOTE.md`.
 - **v15 (Dec 1, 2026), after the ChatGPT v14 audit and a future-work reading of the literature.**
   No silent estimator substitution: the scorer stops when the approved known-frame estimator fails;
   `--accept-estimator-deviation` reports the paired estimator labeled PROTOCOL DEVIATION. Exports name their

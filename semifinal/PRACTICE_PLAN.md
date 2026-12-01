@@ -17,8 +17,16 @@ Aesthetics and artisanship 10, Graphical representations 20, Originality 10
 
 - Two hours on a timer, one laptop, starting from a blank file. Prebuilt
   templates or code may be against the rules; ask the coordinator first.
-- Practice once a month with no internet or AI help, because access on site is
-  not guaranteed.
+- v16, checked on the 2027 & 2028 guide (Dec 1, 2026): generative AI is
+  permitted in the semifinal; TSA provides **no internet and no electricity**
+  (teams may bring a hotspot; an extra battery and a power bank are optional);
+  the dataset comes on a TSA USB drive or a URL; one laptop. So: run every
+  drill on battery power, and once a month with the hotspot off, so the team
+  can still finish if the hotspot fails. Install the tools you need offline
+  before the trip.
+- Rubric weights (verified): Conceptualization, Creativity and Graphical
+  representations x2 (20 each); Aesthetics and artisanship, Originality x1
+  (10 each).
 - Partner switch: the one who did not drive scores the result on the rubric
   form, then both write down the single biggest fix.
 - Keep each drill's dataset, output and score in `semifinal/drills/` with the

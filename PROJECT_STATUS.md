@@ -1,6 +1,15 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** December 1, 2026 (Eastern Time). **Working code:** v15 (`smoke_project_v15.zip`, tag `v15` in the bundle), engineering pilot plus a tested confirmatory pipeline; confirmatory protocol not approved. No real AI results. v13 reached GitHub `main` through pull request #1; v14 is pull request #2 (open); v15 goes up the same way. Version tags still have to be created on GitHub by a partner.
+**Snapshot:** December 1, 2026 (Eastern Time). **Working code:** v16 (`smoke_project_v16.zip`, tag `v16` in the bundle), engineering pilot plus a tested confirmatory pipeline; confirmatory protocol not approved. No real AI results. v13 reached GitHub `main` through pull request #1; v14 is pull request #2 and v15 pull request #3 (both open); v16 goes up the same way and includes both. Version tags still have to be created on GitHub by a partner.
+
+## Read first: v16 (Claude, Dec 1), after a Gemini audit
+
+- **Gemini audited without the files** (it says so), so many points were already done. Claude checked all 36 against the code, data, official TSA pages, the CFR and the papers (`research-audits/gemini_v15/NOTE.md`): 6 correct and important, 9 correct but minor, 9 partially correct, 10 already addressed, 1 unsupported, 1 incorrect.
+- **Built from it:** a direction is stated only when all three single repeats agree (under a census the sampling bound is zero, so generation variability is all that is left); every miss result prints both methods' false-alarm rates; SEDI in the scorecard; the sampler refuses IDW values where 3-decimal rounding and EPA's one-decimal truncation disagree (none exist); Cohen's kappa in the review merge; look-alike rules (inversion, dust, fireworks, single optical monitor) in the review packet.
+- **Rules verified today:** the theme asks for "one AI-generated dataset" in a structured file, citing tool, model and prompts; `generations.csv` already does this (`portfolio/THEME_COMPLIANCE.md`). The guide: Methods 1 page, Results x2, AI Reflection up to 4 pages; semifinal x2 on Conceptualization, Creativity and Graphical Representations; AI allowed, **no internet or electricity provided** (hotspot allowed). Semifinal plan corrected.
+- **Claude's own errors:** the semifinal plan told the team to practice without AI and assumed shaky internet; the register cited only the workshop version of Bordt et al.; the comparator's missing wind-direction inputs were never stated.
+- **Gemini's errors:** "391 highs exceed 22 x 15" (the cap is per cell; ceiling highs are a census: 177 + 214); the PurpleAir paper it credits to "Wallace et al." is Barkjohn et al. 2022; "certified" post-cutoff data in Jan-Feb 2027 (submitted, yes; certified by May 1); semifinal weights partly wrong.
+- **Tests (logs in `pilot/test_logs/`):** self-test 31/31 on a fresh copy; end-to-end 92/92 with 28 refusals (v15: 88/88), including the kappa, direction-rule, false-alarm-price and SEDI checks; 54 unit tests (42 pilot, 12 episode); validator preflight. The synthetic fixture shows why the price matters: its fake AI 'wins' on misses (-0.647) while flagging 97.3% of low days against IDW's 29.6% (SEDI -0.17). Synthetic data only; no real AI results.
 
 ## Read first: v15 (Claude, Dec 1), after ChatGPT's v14 audit and a future-work reading of the literature
 

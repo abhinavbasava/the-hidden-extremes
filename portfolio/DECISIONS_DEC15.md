@@ -14,8 +14,10 @@ Each decision belongs to both partners. Claude's recommendation and the reason f
 | Probe consequence (new) | as proposed or edited | as proposed | Decide now what a positive probe means, so no one decides after seeing it |
 | Study 2, post-cutoff replication (new, optional) | plan now or skip | plan now, run Feb-Mar 2027 | The only design that rules out memorization rather than testing for it (`STUDY2_POSTCUTOFF_PLAN.md`) |
 | Poster case | Mammoth Lakes 2020 or Spanish Fork 2018 | Spanish Fork | Two instruments agree; Mammoth Lakes rests on a T640X reading about twice its collocated filter (`CASE_STUDY_VALIDATION.md`) |
+| Comparator fairness (new, v16) | add an upwind-neighbor feature at the post-decision rebuild, or state the asymmetry | state it; add the feature only if the rebuild happens anyway and the partners can explain it | The regression sees neighbors, distances, plume, weather and season on a log scale, but not wind direction or neighbor bearings, which arm B sees. A judge will ask whether the comparison was fair |
+| Direction rule and false-alarm price (new, v16) | as proposed or edited | as proposed | A census removes sampling error, so the three repeats must agree before a direction is stated; every miss result shows its false-alarm price |
 | Model and settings | after the five-request smoke test | claude-haiku-5-5, temperature omitted, effort low, thinking disabled, max tokens 400, 3 repeats | Pinned snapshot; cheapest; settings checked on Anthropic's docs (v13) |
 
 **Only the team can do these, in this order:** send the coordinator email; both review all 56 candidates alone;
 merge and settle disagreements in writing; run the five-request smoke test; run the probe; run the 750-request
-pilot; date and initial every approval row; freeze; create tags v9-v15 on GitHub Releases.
+pilot; date and initial every approval row; freeze; create tags v9-v16 on GitHub Releases.

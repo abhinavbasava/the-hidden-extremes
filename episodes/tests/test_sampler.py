@@ -100,3 +100,15 @@ def test_v14_missing_idw_refused():
         assert "IDW" in str(e)
     else:
         raise AssertionError("a frame row without IDW must be refused")
+
+
+def test_v16_threshold_rule_matches_epa_truncation_and_refuses_ambiguous_idw():
+    import math
+    import pytest
+    # EPA truncates daily PM2.5 to one decimal before comparing with a breakpoint; on the 0.1 grid that is the
+    # same as comparing the raw value with >= 35.5
+    for x in (35.44, 35.45, 35.49, 35.4999, 35.5, 35.55, 35.59, 70.05, 208.75):
+        assert (math.floor(x * 10 + 1e-9) / 10 >= 35.5) == (x >= 35.5)
+    assert list(sampler.idw_miss(pd.Series([35.49, 35.5, 35.501, 20.0]))) == [True, False, False, True]
+    with pytest.raises(SystemExit, match="rounding and EPA's one-decimal truncation disagree"):
+        sampler.idw_miss(pd.Series([35.4996]))

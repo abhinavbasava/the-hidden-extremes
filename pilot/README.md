@@ -398,6 +398,29 @@ helped choose the variant (only the 50 target site-days were excluded).
   neighbor below 35.5), so the pilot cannot test the ceiling key secondary.
   It tests plumbing (ChatGPT v10 audit).
 
+## v16: after the Gemini audit
+
+**Direction needs repeat agreement (PROPOSED).** The frame result states "AI missed FEWER/MORE" only when the frame
+bound excludes zero and all three single-repeat estimates lie on that side of zero. Under a census of highs the
+bound has zero width, so the verdict now says so and prints the generation range beside it.
+
+**False-alarm price (PROPOSED).** Every miss result is printed with arm_b's and IDW's false-alarm rates on the same
+families' smoke-supported days below the line (`false_alarm_smoke_arm_b`, `false_alarm_smoke_idw` in the inference
+table). An over-predicting method can no longer look good on misses alone. The scorecard adds SEDI (Ferro and
+Stephenson 2011), which keeps its meaning as events get rarer.
+
+**Threshold rule.** EPA's AQI rules truncate PM2.5 to one decimal before comparing (40 CFR 58 App. G). On the 0.1
+grid that equals comparing the raw value, which the code does. The sampler refuses an IDW value in [35.4995, 35.5),
+the only place 3-decimal rounding could disagree; none exists in 2018-2025.
+
+**Reviewer agreement.** `../episodes/09_merge_reviews.py` writes observed agreement and Cohen's kappa for the
+decision and the surface-smoke answer before any disagreement is settled.
+
+**Checked and already in place:** prompts never mention 35.5, USG+ or severity, and list neighbors by distance; the
+regression comparator fits log(PM2.5 + 1); the compression slope is on the log scale; effort and thinking are frozen;
+unparsed answers count as misses; the 391 high targets are 177 censused ceiling highs plus 214 capped open highs.
+**New limitation stated:** the regression does not see wind direction or neighbor bearings, which arm B does.
+
 ## v15: no silent estimator switch, probe controls, the truth instrument, and post-cutoff data
 
 **No silent substitution (ChatGPT v14 audit, P0).** `bootstrap_lib.choose_frame_estimator`: when the plan

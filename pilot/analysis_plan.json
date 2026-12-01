@@ -86,6 +86,9 @@
     "frame_estimator_text": "PROPOSED v14: known_frame_idw = design-weighted arm_b miss rate minus the exact frame IDW miss rate (cell_idw_miss_rate from 07_sample_confirmatory.py, the same rounded IDW the scoring key holds). v15: if any cell's frame count disagrees with the sampled IDW calls, or a census cell does not reproduce its frame rate, the scorer STOPS; only with --accept-estimator-deviation does it report the paired estimator, labeled PROTOCOL DEVIATION in the verdict and the inference table (v14 fell back automatically, which let an unapproved estimator carry the primary result; ChatGPT v14 audit). The bound covers sampling only; generation variability is reported as the range of single-repeat estimates and the repeat straddle share; generalization to other fires is the Q1 diagnostic.",
     "truth_instrument_sensitivity": "PROPOSED v15, descriptive: the primary contrast recomputed without site-days whose truth rests on a Teledyne T640/T640X alone (10_score.py --truth-classes, from 21_truth_instrument_audit.py). EPA found large positive and negative T640 artifacts in smoke (Long et al. 2023); at the development case site (06-051-0001) the collocated filter read 0.54 x the T640X on smoky days. In the 2021-2025 automated frame 5 of 177 hidden extremes rest on a T640 alone",
     "memorization_probe_consequence": "PROPOSED v15: 19_memorization_probe.py runs before generation with the frozen model settings. If it finds verbatim recall (main-group matches above the permutation null), the poster says so, the named arms' identifier effect is labeled 'may reflect recall', and the masked arm_b contrast is shown beside the primary contrast. An INCONCLUSIVE probe or a failed Iris positive control is reported as such",
+    "direction_rule": "PROPOSED v16: the frame result states a direction (AI misses FEWER or MORE) only if the frame bound excludes zero AND all three single-repeat estimates lie on that side of zero. Under a census of highs the sampling bound has zero width, so generation variability is the only uncertainty left in the frame; a direction the repeats disagree on is printed as not stated",
+    "false_alarm_price": "PROPOSED v16: every miss-rate result is printed with the false-alarm rates of arm_b and IDW on the same families' smoke-supported days below the line (unit-weighted; missing-answer bounds in the recovery table), because a method that over-predicts lowers its miss rate for free. The scorecard adds SEDI (Ferro and Stephenson 2011) beside POD, FAR, CSI and the Peirce score",
+    "threshold_rule": "v16: a value is USG+ when it is at least 35.5. EPA's AQI rules (40 CFR 58 App. G 3.4) truncate PM2.5 to one decimal before comparing; on the 0.1 grid that equals comparing the raw value. The sampler refuses any IDW in [35.4995, 35.5), where 3-decimal rounding would disagree; none exists in the 2018-2025 data",
     "simulation_sha256": "9cb0f47d57739b66aca1ed27ad318ddb209216e7f8c63a7503dba603039d56d7",
     "rare_effect_stress_sha256": "d3aba5e81b739649d09fb3a298c460c93cbfd8bb61b7b07dc6850ec62d3e20e5"
   },
@@ -202,7 +205,7 @@
   "approval": {
     "status": "not approved",
     "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
-    "record_sha256": "859abef0d7e126f9e8e412500fd85ade6ced0fd942cbaf2d53efebed5f263dcd",
+    "record_sha256": "bc492cfb830916ccb37d523799c3d5893a7cf2b12595a579c1f1ae5508729deb",
     "note": "a hash proves a file did not change; only the dated approval record shows who agreed"
   },
   "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",

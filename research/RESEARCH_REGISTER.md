@@ -139,3 +139,21 @@ in our searches through Dec 1, 2026. Closest new neighbor: Air Quality Arena (Bh
 | [AQS API documentation](https://aqs.epa.gov/aqsweb/documents/data_api.html) and live test calls (Dec 1, 2026) | 31 dailyData fields; data "can take 6 months or more" to appear; one 24-hour row per pollutant standard; event labels "No Events", "Events Included", "Concurred Events Excluded" | Claude (documentation and live responses) |
 | [Washington Ecology, Aug 3, 2026](https://ecology.wa.gov/blog/august-2026/explosive-wildfire-activity-spreads-smoke-across-washington) | Post-cutoff West smoke ("Unhealthy to Very Unhealthy") exists for Study 2 | Claude (page) |
 | [BYU Daily Universe, Sep 14, 2018](https://universe.byu.edu/2018/09/14/pole-creek-bald-mountain-fires-burn-over-68000-acres-smoke-creeps-into-provo/) | Context for the Spanish Fork case (Pole Creek and Bald Mountain fires) | Claude (search result title only; partners should read it) |
+
+## Added in v16 (Claude, Dec 1, 2026: checking the Gemini audit)
+
+| Source | Use | Checked |
+|---|---|---|
+| [TSA Themes & Problems](https://tsaweb.org/competitions/themes-and-problems?hspage=1) | Exact 2026-27 theme: one AI-generated dataset, structured file, cite tool, model and prompts; National TSA does not interpret themes | Claude (page) |
+| [2027 & 2028 Data Science and Analytics guide](https://www.pca-tsa.org/HS/HS%20-%20Data%20Science%20and%20Analytics.pdf) | Page limits; Results x2; semifinal x2 criteria; AI permitted; no internet or electricity at the semifinal | Claude (PDF) |
+| [40 CFR 58 Appendix G](https://www.law.cornell.edu/cfr/text/40/appendix-G_to_part_58) | "PM2.5 - truncate to 1 decimal place"; 2024 breakpoints (USG 35.5-55.4; Hazardous 225.5+) | Claude (text) |
+| [EPA: when complete-year data are available](https://epa.gov/outdoor-air-quality-data/when-will-outdoor-air-monitoring-data-entire-year-be-available) | 90 days after each quarter to submit; May 1 to certify | Claude (page) |
+| Ferro and Stephenson 2011, *Weather and Forecasting* 26:699-713, [Exeter repository](https://ore.exeter.ac.uk/repository/handle/10871/8521) | SEDI: non-degenerating, base-rate independent verification of rare binary events | Claude (record and abstract) |
+| Liu et al. 2024, *IJWF* 33(10), doi:10.1071/WF23148 (re-read) | HMS best reflects surface smoke in the Pacific and Mountain regions with Medium and Heavy plumes only: supports our plume rule | Claude (Crossref abstract) |
+| Feng et al. 2025, *PNAS*, [PMC12704757](https://pmc.ncbi.nlm.nih.gov/articles/PMC12704757/) | Climate change drove 58% of the 2010-2020 rise in western smoke PM2.5; smoke was 62% of western PM2.5 in 2020 (GEOS-Chem) | Claude (full text) |
+| Aguilera et al. 2021, *Nat. Commun.* 12:1493, [PMC7935892](https://pmc.ncbi.nlm.nih.gov/articles/PMC7935892/) | Impact: 10.0% (95% CI 3.5-16.5) more respiratory admissions per 10 µg/m³ of wildfire PM2.5 vs 0.76% for all PM2.5 (Southern California, non-summer) | Claude (full text) |
+| Bordt, Nori, Rodrigues, Nushi and Caruana 2024, COLM, [arXiv 2404.06209](https://arxiv.org/abs/2404.06209) | Peer-reviewed version of the memorization tests (earlier workshop version: arXiv 2403.06644) | Claude (arXiv listing) |
+| Cleland et al. 2021, *GeoHealth*, [PMC8247531](https://pmc.ncbi.nlm.nih.gov/articles/PMC8247531/) | Fire PM2.5 inputs change acute health-impact estimates (2017 California fires) | Claude (title and record) |
+| Barkjohn, Holder, Frederick and Clements 2022, *Sensors* 22(24):9669 | The PurpleAir extreme-smoke correction Gemini attributed to "Wallace et al." | Claude (Crossref) |
+| Childs et al. 2022, *ES&T* 56(19):13607-13621; Considine et al. 2023, *ES&T* 57(5):2031-2041 | Citation details confirmed | Claude (Crossref) |
+| Orr et al. 2025, *EHP*, [PMC12156208](https://pmc.ncbi.nlm.nih.gov/articles/PMC12156208/) | Review of wildfire-specific PM2.5 methods | Claude (record; Gemini's specific claim not checked in full text) |
