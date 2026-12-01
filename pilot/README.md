@@ -1,4 +1,4 @@
-# Pilot, v13 (Nov 29, 2026)
+# Pilot, v14 (Nov 30, 2026)
 
 Engineering pilot on 50 site-days from **2020**, kept out of the 2021-2025
 confirmatory data. Pilot numbers never enter the final analysis, and nobody
@@ -31,7 +31,7 @@ python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2
        --comparator comparator_predictions.csv --hms-cache <HMS zips>  # plan + raw hashes, FROZEN
 python validate_v5.py .                                                 # preflight
 python 11_selftest.py                                                   # 31/31 must pass
-python -m pytest -q tests ../episodes/tests                             # 23 + 4 unit tests
+python -m pytest -q tests ../episodes/tests                             # 28 + 6 unit tests (v14)
 python tests/e2e/e2e_confirmatory.py   # from the repo root: 75/75 synthetic end-to-end checks (v13)
 python tests/e2e/e2e_confirmatory.py                                    # v12 release gate, about 7 minutes
 python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv \
@@ -397,6 +397,38 @@ helped choose the variant (only the 50 target site-days were excluded).
 - Only one West smoke-supported pilot target is a hidden extreme (every
   neighbor below 35.5), so the pilot cannot test the ceiling key secondary.
   It tests plumbing (ChatGPT v10 audit).
+
+## v14: the known-frame estimator, the contamination probe and a forecaster's scorecard
+
+**Known-frame estimator (ChatGPT v13 audit, PROPOSED primary).** `06_build_registry.py` computes IDW for
+every frame site-day, so the frame's IDW miss rate is known exactly. `07_sample_confirmatory.py` now records
+each cell's frame count (`idw_miss_N`, IDW rounded to 3 decimals as the key rounds it) and gives every
+sampled row `cell_idw_miss_rate`. The scorer estimates only the AI side: design-weighted arm_b miss rate
+minus the exact frame IDW rate, per family, averaged over families. The sampled outcome is in [0, 1], so
+the conservative bound is half the paired one: about ±4.65 points at 200 km and cap 15, ±2.62 at open-high
+cap 30, zero under a census of highs (`--open-high-cap all`, 31,050 requests at 200 km). The scorer refuses
+the estimator, falls back to the paired one and prints why, if a cell's frame count disagrees with the
+sampled IDW calls or a census cell does not reproduce its rate. The paired estimate stays as support.
+
+**Why equal family weight.** Each reviewed smoke event counts once. One enormous event cannot carry the
+answer, and the claim matches the unit it generalizes over (events, not days).
+
+**What the bound covers.** Sampling only, conditional on fixed potential AI answers under the frozen
+settings (one realization per site-day). Generation variability: the frame estimate from each single arm_b
+repeat, reported as a range, plus the straddle share. Generalization to other fires: the Q1 diagnostic.
+When the domain cuts through sampling cells, the scorer states no bound and no direction.
+
+**Forecaster's scorecard.** `<scores>_contingency.csv`: design-weighted POD, FAR, success ratio, CSI,
+frequency bias, POFD and Peirce skill score per method, the measures air-quality forecasters use; and
+`exceeds_max_neighbor_*`, the share of answers above the highest neighbor reading (the only way to catch a
+hidden extreme; IDW is zero by construction, and the scorer refuses the run otherwise).
+`figures/make_figures.py --contingency <file>` draws Roebber's (2009) performance diagram from it.
+
+**Contamination probe.** `19_memorization_probe.py build|run|score` applies two black-box memorization
+tests from Bordt, Nori and Caruana (2024) to EPA daily files: complete a blanked six-decimal "Arithmetic
+Mean", and continue a file's first rows. Any four-decimal match is evidence of verbatim recall; none is
+not proof of absence. About 170 requests. Run it with the frozen model before the main generation and
+report it in the AI Reflection whatever it shows.
 
 ## v13: model settings, the frame result and the review gate
 

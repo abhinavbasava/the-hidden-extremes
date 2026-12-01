@@ -93,7 +93,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # our own folder (works under python -I)
 from bootstrap_lib import (bootstrap_t_interval, cluster_rate, clustered_mean_interval,  # noqa: E402
                            finite_frame_interval, frame_hoeffding_halfwidth, hoeffding_interval, inference_guard, leave_one_out, resample_clusters, sign_flip_p,
-                           t_interval, tipping_point, unit_differences)
+                           t_interval, tipping_point, unit_differences, known_frame_estimate, known_frame_problems)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("key")
@@ -475,19 +475,54 @@ FF = (finite_frame_interval(dprim, pm, ((1 - det_b) - (1 - det_i)).values, "clus
 FHW = frame_hoeffding_halfwidth(dprim, pm, "cluster", "stratum") if HAS_CELLS else (np.nan, False)
 PRIMARY_FRAME = INF.get("primary_interpretation", "family_generalization") == "finite_frame"
 est_ = float(d_u.mean()) if len(d_u) else np.nan
-if np.isfinite(FHW[0]):
-    flo, fhi = max(-1.0, est_ - FHW[0]), min(1.0, est_ + FHW[0])
+# v14 (ChatGPT v13 audit, PROPOSED): the known-frame estimator. The registry knows IDW for every frame
+# site-day, so the frame IDW miss rate is exact and only the AI miss rate is sampled. The sampled outcome
+# then ranges over [0, 1] instead of [-1, 1], which halves the conservative bound.
+FRAME_EST = INF.get("frame_estimator", "paired")
+KF_PROBS = (known_frame_problems(dprim, pm, (1 - det_i).values, "cluster", "stratum")
+            if HAS_CELLS and "cell_idw_miss_rate" in dprim else ["no cell_idw_miss_rate column (sample predates v14)"])
+KF_OK = HAS_CELLS and not KF_PROBS
+if KF_OK:
+    kf_est, kf_tab = known_frame_estimate(dprim, pm, (1 - det_b).values, "cluster", "stratum")
+    KHW = frame_hoeffding_halfwidth(dprim, pm, "cluster", "stratum", lower=0.0, upper=1.0)
+else:
+    kf_est, kf_tab, KHW = np.nan, None, (np.nan, False)
+USE_KF = FRAME_EST == "known_frame_idw" and KF_OK
+f_est, f_hw, f_exact = (kf_est, KHW[0], KHW[1]) if USE_KF else (est_, FHW[0], FHW[1])
+f_name = ("known-frame estimator: design-weighted arm_b miss rate minus the EXACT frame IDW miss rate"
+          if USE_KF else "paired estimator: arm_b minus IDW on the same sampled site-days")
+f_note = ("" if FRAME_EST != "known_frame_idw" or KF_OK
+          else f" [known-frame estimator requested but refused: {'; '.join(KF_PROBS[:3])}]")
+if np.isfinite(f_hw) and f_exact:
+    flo, fhi = max(-1.0, f_est - f_hw), min(1.0, f_est + f_hw)
     fdir = "FEWER" if fhi < 0 else ("MORE" if flo > 0 else None)
-    frame_txt = (f"FRAME RESULT ({'primary' if PRIMARY_FRAME else 'secondary'}{', SUPPLEMENT' if SUPPLEMENT else ''}): "
-                 f"across these {len(d_u)} families, arm_b minus IDW = {est_:+.3f} in the smoke-supported USG+ miss "
-                 f"rate; conservative frame bound [{flo:+.3f}, {fhi:+.3f}] "
-                 f"({'exact cells' if FHW[1] else 'approximate: the domain cuts through cells'}; conditional on these "
-                 f"families and on the recorded AI answers; says nothing about future fires) -> "
+    frame_txt = (f"FRAME RESULT ({'primary' if PRIMARY_FRAME else 'secondary'}{', SUPPLEMENT' if SUPPLEMENT else ''}; "
+                 f"{f_name}): across these {len(d_u)} families, {f_est:+.3f} in the smoke-supported USG+ miss rate; "
+                 f"conservative frame bound [{flo:+.3f}, {fhi:+.3f}] (sampling only, exact cells; conditional on "
+                 f"fixed potential AI answers under the frozen generation settings, one realization per site-day; "
+                 f"says nothing about future fires) -> "
                  + (f"AI missed {fdir} smoke-supported USG+ site-days than IDW in this frame" if fdir
-                    else "no difference shown for this frame (not proof of equality)"))
+                    else "no difference shown for this frame (not proof of equality)") + f_note)
+elif np.isfinite(f_hw):  # v14 (ChatGPT v13 audit): no formal bound claim when the domain cuts through cells
+    flo = fhi = np.nan
+    frame_txt = (f"FRAME RESULT: {f_est:+.3f} ({f_name}); bound NOT stated because the domain cuts through "
+                 f"sampling cells, so the cell sizes do not describe it" + f_note)
 else:
     flo = fhi = np.nan
     frame_txt = "FRAME RESULT: n/a (this scoring key has no sampling cells, as in the engineering pilot)"
+# v14: generation variability, reported apart from sampling: the frame estimate from each single arm_b
+# repeat instead of the median of three (an unparsed repeat counts as a miss, as everywhere)
+REP_EST = {}
+if det_b is not None and "repeat" in gen:
+    _gb = gen[gen.generation_condition == "arm_b"]
+    for k_ in sorted(_gb["repeat"].unique()):
+        vk = _gb[_gb["repeat"] == k_].set_index("target_id").ai_pm25_ug_m3.reindex(dprim.target_id).values
+        miss_k = 1 - (pd.Series(vk, index=dprim.index) >= USG).astype(float)
+        if USE_KF:
+            REP_EST[int(k_)] = known_frame_estimate(dprim, pm, miss_k.values, "cluster", "stratum")[0]
+        else:
+            REP_EST[int(k_)] = float(unit_differences(dprim, pm, miss_k, 1 - det_i, weight=WT).mean())
+REP_RANGE = (min(REP_EST.values()), max(REP_EST.values())) if REP_EST else (np.nan, np.nan)
 # repeat-to-repeat variation the frame bound leaves out: arm_b repeats on both sides of 35.5
 _rep = gen[gen.generation_condition == "arm_b"].dropna(subset=["ai_pm25_ug_m3"])
 _unstable = (_rep.assign(f=_rep.ai_pm25_ug_m3 >= USG).groupby("target_id").f.nunique() > 1)
@@ -549,6 +584,14 @@ inference_rows = [{"population": "primary", "comparison": PRIM, "metric": "miss_
                    # v13: zero sample spread in a sampled cell is not zero uncertainty; the bound below is
                    "finite_frame_degenerate_cells": FF[3],
                    "frame_bound": (flo, fhi), "frame_bound_half_width": FHW[0], "frame_bound_exact_cells": FHW[1],
+                   # v14: the known-frame estimator (PROPOSED primary) and which one the verdict used
+                   "frame_estimator_requested": FRAME_EST, "frame_estimator_used": "known_frame_idw" if USE_KF else "paired",
+                   "known_frame_estimate": kf_est, "known_frame_half_width": KHW[0],
+                   "known_frame_ai_rate": float(kf_tab.ai_rate.mean()) if kf_tab is not None else np.nan,
+                   "known_frame_idw_rate": float(kf_tab.idw_frame_rate.mean()) if kf_tab is not None else np.nan,
+                   "known_frame_problems": " | ".join(KF_PROBS) if not KF_OK else "",
+                   "single_repeat_estimates": json.dumps({str(k): v for k, v in REP_EST.items()}),
+                   "single_repeat_range": REP_RANGE,
                    "arm_b_repeat_flag_unstable_share": UNSTABLE,
                    "primary_interpretation": "finite_frame" if PRIMARY_FRAME else "family_generalization",
                    "guard_ok": ok, "guard_reasons": " | ".join(why)}]
@@ -675,6 +718,45 @@ for stratum, smask in (("all neighbors below 35.5", dprim.max_neighbor < USG),
 ceil = pd.DataFrame(ceil_rows)
 ceil.to_csv(a.out.replace(".csv", "_ceiling.csv"), index=False)
 
+# ---------- v14: forecast-verification view (descriptive) and the ceiling mechanism ----------
+# Air-quality forecasters score threshold calls with a 2x2 table: probability of detection (POD), false
+# alarm ratio (FAR), success ratio (1 - FAR), critical success index (CSI), frequency bias and the Peirce
+# skill score (POD minus false alarm rate). NOAA draws PM2.5 forecast skill on Roebber's (2009) performance
+# diagram. Here the table is pooled at site-day level and DESIGN-WEIGHTED, so it estimates frame totals
+# (a raw table from an outcome-enriched sample would inflate precision). Highs: smoke-supported USG+ days,
+# an unavailable answer counts as a miss. Lows: smoke-supported days below the line with an answer.
+# exceeds_max_neighbor_*: share of answers above the highest neighbor reading, the only way any method
+# can flag a hidden extreme (IDW never does, by construction; a check on the arithmetic).
+cont_rows = []
+w_all = dprim["design_weight"].astype(float) if "design_weight" in dprim else pd.Series(1.0, index=dprim.index)
+lo_s = dprim_low & dprim.smoke
+for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET:
+    f_ = flag.astype(float)
+    H, M = float((w_all * f_)[pm].sum()), float((w_all * (1 - f_))[pm].sum())
+    FA, CN = float((w_all * f_)[lo_s & av].sum()), float((w_all * (1 - f_))[lo_s & av].sum())
+    over = (dprim[c] > dprim.max_neighbor + 1e-9) if c in dprim and c != "det_flag" else None
+    hid, cl = pm & (dprim.max_neighbor < USG), lo_s & (dprim.max_neighbor < USG)
+
+    def _share(msk):
+        mm = msk & av
+        return float((w_all * over.astype(float))[mm].sum() / w_all[mm].sum()) if over is not None and mm.any() else np.nan
+    cont_rows.append({"method": c, "weighted_hits": H, "weighted_misses": M, "weighted_false_alarms": FA,
+                      "weighted_correct_negatives": CN,
+                      "POD": H / (H + M) if H + M else np.nan, "FAR": FA / (H + FA) if H + FA else np.nan,
+                      "success_ratio": H / (H + FA) if H + FA else np.nan,
+                      "CSI": H / (H + M + FA) if H + M + FA else np.nan,
+                      "frequency_bias": (H + FA) / (H + M) if H + M else np.nan,
+                      "POFD": FA / (FA + CN) if FA + CN else np.nan,
+                      "peirce_skill": (H / (H + M) - FA / (FA + CN)) if (H + M) and (FA + CN) else np.nan,
+                      "exceeds_max_neighbor_hidden_high": _share(hid),
+                      "exceeds_max_neighbor_ceiling_low": _share(cl),
+                      "exceeds_max_neighbor_all": _share(pd.Series(True, index=dprim.index)),
+                      "note": "pooled site-day level, design-weighted (frame totals); descriptive"})
+cont = pd.DataFrame(cont_rows)
+cont.to_csv(a.out.replace(".csv", "_contingency.csv"), index=False)
+if "idw" in set(cont.method) and (cont.loc[cont.method == "idw", "exceeds_max_neighbor_all"].fillna(0) > 0).any():
+    sys.exit("REFUSED: IDW exceeded the highest neighbor on some site-day; the IDW arithmetic is broken")
+
 # ---------- per-unit table (v11): every family's own difference, for the dot plot ----------
 if det_b is not None and len(d_u):
     g_ = dprim[pm].groupby("cluster")
@@ -732,11 +814,17 @@ print(f"\nPrimary estimand, full precision: {ir['estimate']:.4f} over {ir['units
       + (f"; finite-frame Taylor 95% [{FF[0]:.4f}, {FF[1]:.4f}] (approximate; {FF[2]} single-row and {FF[3]} "
          f"zero-spread sampled cells); conservative frame bound ±{FHW[0]:.4f}" if np.isfinite(FF[0]) else "")
       + (f"; arm_b repeats straddle 35.5 on {UNSTABLE:.1%} of smoke-supported USG+ site-days (generation "
-         f"variation the frame bound leaves out)" if np.isfinite(UNSTABLE) else ""))
+         f"variation the frame bound leaves out)" if np.isfinite(UNSTABLE) else "")
+      + (f"; known-frame estimate {kf_est:+.4f} ±{KHW[0]:.4f} (AI {ir['known_frame_ai_rate']:.4f} minus exact frame "
+         f"IDW {ir['known_frame_idw_rate']:.4f})" if KF_OK else "")
+      + (f"; single-repeat estimates range [{REP_RANGE[0]:+.4f}, {REP_RANGE[1]:+.4f}] (generation variability)"
+         if np.isfinite(REP_RANGE[0]) else ""))
 print("\nRecovery matrix vs IDW (primary population, counts):")
 print(rec.to_string(index=False))
 print("\nCeiling diagnostic (counts; IDW cannot flag a day whose neighbors all read below 35.5):")
 print(ceil.to_string(index=False))
+print("\nForecast-verification view (v14; pooled, design-weighted, descriptive) and the ceiling mechanism:")
+print(cont.drop(columns=["note"]).round(4).to_string(index=False))
 print(f"\nAI answers above 1,000 ug/m3 (kept as given, v12 policy): {len(OOR)}"
       + (f" -> {OOR.groupby('generation_condition').size().to_dict()}" if len(OOR) else ""))
 print(f"\nPRIMARY VERDICT: {verdict}")

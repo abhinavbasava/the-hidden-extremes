@@ -1,4 +1,4 @@
-# Weakness register (red team, v13, Nov 29, 2026)
+# Weakness register (red team, v14, Nov 30, 2026)
 
 Every reason this entry could fail to place first, as a demanding national
 judge or a statistician would find it. Owner: A = Abhinav, P = Pratyush,
@@ -89,3 +89,18 @@ with evidence. Add to this list; do not delete from it.
 | 58 | Three of ChatGPT's seven review leads and four review rows are Southeast, outside the West primary | Documented in `episodes/review_packet/README.md`: a scope exclusion, not a smoke finding |
 | 59 | The 200 km rebuild was not finished in Claude's sandbox: targets added at 200 km may need NOAA weather files it cannot download, and a run with missing weather would not match a networked rebuild | Open: figures, frame bound and radius check at 200 km are ready; after the decision, rebuild comparator, inputs and prompts on a networked machine in a new folder, then check hashes with `00_download_sources.py` |
 | 60 | No real person has run the e2e test or the self-test | Open: one partner runs both from `requirements.txt` and commits the logs |
+
+## Added in v14 (ChatGPT v13 audit and Claude's topic search; full table in `research/TOPIC_AUDIT_v14.md`)
+
+| # | Weakness | Status and evidence |
+|---|---|---|
+| 61 | The paired frame bound (±9.3 points) is wide | Closed in code v14, PROPOSED: known-frame estimator halves it (±4.65 at cap 15); a census of highs removes high-day sampling error. Team approves the estimator and the cap |
+| 62 | v13 printed a direction verdict for domain-cut cells | Closed v14: no bound, no direction |
+| 63 | Generation variability had only a straddle share | Closed v14: frame estimate from each single repeat, reported as a range |
+| 64 | The model's training data (to June 2026) cover every study year | Partly closed v14: `19_memorization_probe.py` (Bordt et al. 2024); masked arms. Open until the probe runs; a negative probe is not proof of absence |
+| 65 | The AI may anchor on neighbor readings and share IDW's ceiling | Closed as a measurement v14: exceeds-max-neighbor rate by stratum |
+| 66 | Precision from the outcome-enriched sample would be inflated | Closed v14: design-weighted POD, FAR, CSI and Peirce score |
+| 67 | Identifier effect described as training-data knowledge | Closed v14: reworded in `08_prompts.py` |
+| 68 | Dictionary examples typed by hand | Closed v14: generated from the data |
+| 69 | Novelty could be overstated | Open, writing: "in our searches", three closest neighbors named |
+| 70 | Census of highs (31,050 requests) not yet tested for throughput | Open: the 750-request pilot measures it |

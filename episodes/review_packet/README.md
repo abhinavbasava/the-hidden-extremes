@@ -54,6 +54,10 @@ not adjudications.
   (2021-2025). Do not cite it as PM2.5 evidence.
 - Liu et al. (2024, *IJWF*, doi:10.1071/WF23148): an overhead plume does not
   prove surface smoke, which is why rule 4 asks for ground readings.
+- Optional extra surface evidence (v14): corrected PurpleAir sensor data on the
+  AirNow Fire and Smoke Map. EPA's correction (Barkjohn et al. 2022) extends to
+  extreme smoke. Sensors are not regulatory monitors: use them to confirm that
+  smoke reached the ground, never as a reference value.
 
 ## After both files are done
 

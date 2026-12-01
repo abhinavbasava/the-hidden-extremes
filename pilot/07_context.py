@@ -38,6 +38,7 @@ from protocol_lib import config_sha
 
 CONFIRM_COLS = ["family_id", "episode_id", "adjudicated_wildfire", "design_weight", "N_cell", "n_cell",
                 "inclusion_probability", "high", "ceiling"]
+OPTIONAL_COLS = ["cell_idw_miss_rate"]  # v14: exact frame IDW miss rate per cell, for the known-frame estimator
 
 targets_path, sd_path, isd_path, cache, outdir = sys.argv[1:6]
 raw_epa = sys.argv[6:]
@@ -80,7 +81,8 @@ for r in t.itertuples():
     inputs.append({"target_id": r.target_id, "site": r.site, "site_name": r.site_name, "state": r.state,
                    "region": r.region, "lat": r.lat, "lon": r.lon, "date": r.date,
                    "context_json": json.dumps(ctx)})
-    extra = ({c: getattr(r, c) for c in CONFIRM_COLS} if CONFIRM else {"cluster": r.cluster})
+    extra = ({c: getattr(r, c) for c in CONFIRM_COLS + [c for c in OPTIONAL_COLS if c in t.columns]}
+             if CONFIRM else {"cluster": r.cluster})
     stratum = (f"{'high' if r.high else 'low'}_{'ceiling' if r.ceiling else 'open'}" if CONFIRM else r.stratum)
     key.append({"target_id": r.target_id, "stratum": stratum, **extra,
                 "truth_pm25": r.truth_pm25, "baseline_idw": round(idw, 3),

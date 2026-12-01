@@ -3,6 +3,18 @@
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
+- **v14 (Nov 30, 2026), after the ChatGPT v13 audit and a topic-by-topic literature search.**
+  Known-frame estimator (PROPOSED primary): the sampler records each cell's exact frame IDW miss count;
+  the scorer subtracts the exact frame IDW rate from the design-weighted AI rate, halving the conservative
+  bound, and refuses the estimator when a frame count disagrees with the sampled IDW calls. Open-high cap
+  (`all` = census of highs). Single-repeat estimates (generation variability). No bound or verdict when
+  the domain cuts sampling cells; bound wording conditions on fixed potential AI answers. Design-weighted
+  forecaster's scorecard (POD, FAR, CSI, Peirce) and the share of answers above the highest neighbor;
+  performance-diagram figure. `19_memorization_probe.py` (Bordt et al. 2024 memorization tests on EPA
+  daily files). `portfolio/make_data_dictionary.py` (examples read from the data). Figure 2: IDW spelled
+  out, ceiling miniature, 30.3% of misses are hidden extremes; figure 1b: why the screen exists.
+  `research/TOPIC_AUDIT_v14.md`; register additions (Considine 2023, Mangussi 2026, Bordt 2024, GeoLLM,
+  anchoring, Roebber 2009 and others). Self-test 31/31, end-to-end 82/82 (26 refusals), 34 unit tests.
 - **v13 (Nov 29, 2026), after the ChatGPT v12 audit.** Review gate: kept or
   merged episodes need `ground_consistent = yes` from both partners and
   http(s) sources; signed reviewer columns; new `episodes/09_merge_reviews.py`

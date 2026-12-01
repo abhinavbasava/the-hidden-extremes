@@ -31,14 +31,14 @@ snapshot, the registry SHA-256 and the sampling seed. Paste the values that
 | Primary interpretation (PROPOSED v13: the reviewed historical frame of families is the primary claim, with the conservative frame bound; the Q1 t and sign-flip rule is a generalization diagnostic) | | | |
 | Primary population (region, months, adjudicated eligibility; "eligible, adjudicated regional wildfire-smoke events", not all isolated extremes) | | | |
 | Analysis unit and weighting (family, equal weight; design-weighted within family if strata are oversampled) | | | |
-| Primary contrast and metric (arm_b minus IDW, smoke-supported USG+ miss rate) | | | |
+| Primary contrast and metric (arm_b minus IDW, smoke-supported USG+ miss rate). Estimator, PROPOSED v14: write "known-frame" (design-weighted AI miss rate minus the exact frame IDW miss rate; paired estimator as support) or "paired" | | | |
 | Q1 rule, now a generalization diagnostic (unit t interval and sign-flip test: exact enumeration up to 20 nonzero units, 200,000 Monte Carlo draws above), its stated assumption, and the tipping-point report | | | |
 | Q2 (5 and 9 points): descriptive sensitivity only, no claim | | | |
 | Key secondary: ceiling recovery with false alarms, unit counts and missing answers (descriptive) | | | |
 | Guard (20 units, 5 nonzero-net units, no zero spread) | | | |
 | Episode list, low-day footprint rule and family registry (file names and SHA-256) | | | |
 | Localized-extremes supplement: adopt (separate review, excludes primary site-days) or defer, decided before any AI output | | | |
-| Sampling design: strata, caps, seed, inclusion probabilities | | | |
+| Sampling design: strata, caps (low cap; open-high cap or "all" for a census of highs, PROPOSED v14; ceiling highs always census), seed, inclusion probabilities | | | |
 | Generation: provider, exact pinned model ID, temperature (or "omit" where the model requires it), effort, thinking mode, max tokens, repeats, order seed | | | |
 | Budget (number of requests, estimated cost) | | | |
 | Prompts (file SHA-256) | | | |

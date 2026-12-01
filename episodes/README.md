@@ -1,4 +1,4 @@
-# Smoke episode screening and confirmatory registry, v13 (Nov 29, 2026)
+# Smoke episode screening and confirmatory registry, v14 (Nov 30, 2026)
 
 Screening only. These are algorithmic candidates, not confirmed independent
 smoke events, and no AI data has been generated.
@@ -49,6 +49,15 @@ non-ceiling, 1,087 low ceiling. Ledger: of 76 target-eligible high days in
 dropped 1-2 site groups, 58 (76%) are hidden extremes; of 1,419 in kept
 episodes, 141 (10%). These numbers size the decision and the budget; they
 are not the confirmatory sample.
+
+## v14 (after the ChatGPT v13 audit)
+
+- **Frame IDW counts.** `07_sample_confirmatory.py` refuses an eligible row without IDW, writes
+  `idw_miss_N` per cell and `cell_idw_miss_rate` per sampled row (IDW rounded to 3 decimals, as in the
+  scoring key). The scorer's known-frame estimator uses them.
+- **Open-high cap.** `--open-high-cap K` caps high cells that are not ceiling cells separately from
+  `--cap`; `--open-high-cap all` takes every eligible high site-day (a census). Ceiling highs are always
+  a census. The manifest records the choice.
 
 ## v13 (after the ChatGPT v12 audit)
 

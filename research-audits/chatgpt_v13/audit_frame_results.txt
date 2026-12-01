@@ -1,0 +1,20 @@
+150 radius source: 2358 hidden/missed: 120 120 open/missed: 2238 278
+high cap 15 targets 658 requests 9870 old/new bound pp 10.391 5.195
+high cap 30 targets 768 requests 11520 old/new bound pp 6.743 3.372
+high cap 50 targets 893 requests 13395 old/new bound pp 4.719 2.359
+high cap 100 targets 1108 requests 16620 old/new bound pp 2.584 1.292
+high cap None targets 1752 requests 26280 old/new bound pp 0.0 0.0
+ kept_by_screen                                   why_excluded  high_site_days  with_enough_neighbors  ceiling_days_with_enough_neighbors  screening_groups  ceiling_share_of_eligible
+          False                       group has 1-2 high sites             170                     76                                  58                87                      0.763
+          False plume share below 50% (smoke evidence partial)              19                     18                                  11                 5                      0.611
+           True                                            NaN            1912                   1419                                 141                52                      0.099
+200 radius source: 2586 hidden/missed: 133 133 open/missed: 2453 306
+high cap 15 targets 737 requests 11055 old/new bound pp 9.302 4.651
+high cap 30 targets 873 requests 13095 old/new bound pp 5.24 2.62
+high cap 50 targets 1013 requests 15195 old/new bound pp 4.059 2.029
+high cap 100 targets 1252 requests 18780 old/new bound pp 2.278 1.139
+high cap None targets 2070 requests 31050 old/new bound pp 0.0 0.0
+ kept_by_screen                                   why_excluded  high_site_days  with_enough_neighbors  ceiling_days_with_enough_neighbors  screening_groups  ceiling_share_of_eligible
+          False                       group has 1-2 high sites             170                    142                                  96                87                      0.676
+          False plume share below 50% (smoke evidence partial)              19                     19                                  10                 5                      0.526
+           True                                            NaN            1912                   1724                                 177                52                      0.103
