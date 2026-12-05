@@ -36,6 +36,7 @@ Usage: python 06_build_registry.py site_days.csv.gz candidate_smoke_episodes_v2.
 """
 import argparse
 import hashlib
+import json
 import os
 import re
 import sys
@@ -49,6 +50,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import context_lib  # noqa: E402
 from context_lib import km, neighbors  # noqa: E402
 from protocol_lib import config_sha, load_config, signed  # noqa: E402
+from review_lib import canonical_http_url  # noqa: E402
 
 CFG = load_config()
 ap = argparse.ArgumentParser()
@@ -97,6 +99,10 @@ def norm(x):
     return "" if pd.isna(x) else str(x).strip().lower()
 
 
+def canonical_source_url(value):
+    return canonical_http_url(value)
+
+
 def validate_review(rv, ep_all):
     probs = []
     roster = set(ep_all.episode_id[ep_all.eligible])
@@ -108,6 +114,7 @@ def validate_review(rv, ep_all):
                      f"unexpected {sorted(set(ids) - roster)}")
     final = {r.episode_id: norm(r.decision) for r in rv.itertuples()}
     fam0 = ep_all.set_index("episode_id").family_id
+    region0 = ep_all.set_index("episode_id").region
     for r in rv.itertuples():
         e, d, A, B, agree = r.episode_id, norm(r.decision), norm(r.reviewer_A), norm(r.reviewer_B), norm(r.agreement)
         if not VALID.match(d):
@@ -129,16 +136,28 @@ def validate_review(rv, ep_all):
         gc = norm(r.ground_consistent)
         if gc not in ("yes", "no", "unclear"):
             probs.append(f"{e}: ground_consistent must be yes, no or unclear")
+        is_west = norm(region0.get(e, "")) == "west"
+        if not is_west:
+            # The four Southeast candidates are scope exclusions, not smoke adjudications.
+            if d != "exclude":
+                probs.append(f"{e}: non-West primary-scope candidate must be excluded, not adjudicated as {d!r}")
+            if gc != "unclear":
+                probs.append(f"{e}: non-West scope exclusion must keep ground_consistent='unclear', not a smoke finding")
         if d == "keep" or d.startswith("merge_with:"):
-            # v13 (ChatGPT v12 audit): a kept event needs consistent ground evidence and real links. A URL check
-            # cannot prove a source is true; both partners still read every source.
+            # Both independent reviewers must each have read two distinct sources. The script
+            # validates URL structure and distinctness; it cannot certify source independence or truth.
             if gc != "yes":
                 probs.append(f"{e}: kept or merged while ground_consistent is {gc or 'blank'!r} (must be yes)")
-            urls = [u for u in re.split(r"[\s,;|]+", str(r.source_urls or "")) if u and u.lower() != "nan"]
-            if not urls:
-                probs.append(f"{e}: kept or merged without source evidence (source_urls)")
-            elif not all(re.match(r"^https?://[^\s/]+\.[^\s]+", u) for u in urls):
-                probs.append(f"{e}: source_urls must be http(s) links, found {[u for u in urls if not u.startswith('http')][:2]}")
+            for col in ("reviewer_A_source_urls", "reviewer_B_source_urls"):
+                if col not in rv.columns:
+                    probs.append(f"{e}: missing {col}; regenerate the merged sheet with v16.1 09_merge_reviews.py")
+                    continue
+                urls = [u for u in re.split(r"[\s,;|]+", str(getattr(r, col, "") or "")) if u and u.lower() != "nan"]
+                normalized = [canonical_source_url(u) for u in urls]
+                if len([u for u in normalized if u]) < 2 or len(set(u for u in normalized if u)) < 2:
+                    probs.append(f"{e}: {col} needs two distinct valid source URLs actually reviewed by that partner")
+                if any(u is None for u in normalized):
+                    probs.append(f"{e}: {col} contains a non-http(s) or malformed URL")
         if "reviewer_A_signed" in rv.columns:  # v13: each partner's date and initials
             sig = {}
             for col in ("reviewer_A_signed", "reviewer_B_signed"):
@@ -256,13 +275,18 @@ for date, g in reg.groupby("date"):
     g = g.copy()
     g["hms_density"] = density(date, g)
     day = sd_by_date[date]
-    nn, mx, idw = [], [], []
+    nn, mx, idw, neighbor_ids, neighbor_distances = [], [], [], [], []
     for r in g.itertuples():
         nb, v = neighbors(day, r.site, r.lat, r.lon)
         nn.append(len(nb))
         mx.append(max(n["pm25"] for n in nb) if nb else np.nan)
         idw.append(v if v is not None else np.nan)
+        neighbor_ids.append(json.dumps([n["site_id"] for n in nb], separators=(",", ":")))
+        neighbor_distances.append(json.dumps([n["km"] for n in nb], separators=(",", ":")))
     g["n_neighbors"], g["max_neighbor"], g["idw"] = nn, mx, idw
+    # Private registry provenance: enables target AND neighbor instrument sensitivity audits.
+    g["neighbor_site_ids"] = neighbor_ids
+    g["neighbor_distances_km"] = neighbor_distances
     parts.append(g)
 reg = pd.concat(parts, ignore_index=True).rename(columns={"pm25": "truth_pm25"})
 reg["hms_medium_heavy"] = reg.hms_density >= 2

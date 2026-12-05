@@ -11,16 +11,16 @@ Every example below is read from the data file at build time. **These examples c
 | Field | Type | Description | Example |
 |---|---|---|---|
 | `target_id` | text | Withheld site-day the AI was asked about (random ID; no meaning) | `P030` |
-| `generation_condition` | category | Information given to the AI: arm_a (identifiers only), arm_n / arm_n_masked (neighbor distances and values, named or anonymous), arm_b / arm_b_masked (plus smoke plume, weather, wind and neighbor directions) | `arm_b_masked` |
+| `generation_condition` | category | Information given to the AI: arm_a (identifiers only), arm_n / arm_n_masked (neighbor distances and values, identified or identifier-masked), arm_b / arm_b_masked (plus smoke plume, weather, wind and neighbor directions) | `arm_b_masked` |
 | `repeat` | integer | Which of the three identical requests (1-3) | `3` |
 | `ai_pm25_ug_m3` | number (µg/m³) | The AI's generated 24-hour PM2.5 value; blank when the answer was not a JSON number at or above 0 | `23.0` |
 | `parse_ok` | true/false | Whether the answer met the strict JSON-number rule | `True` |
 | `raw_response` | text | The AI's full text answer, unedited | `{"pm25_ug_m3": 23.0}` |
 | `returned_model` | text | Model ID the provider reports for this answer | `mock` |
 | `stop_reason` | category | Why the answer ended (end_turn, or max_tokens if cut off) | `mock` |
-| `truth_pm25` | number (µg/m³) | EPA daily mean measured at the withheld monitor; PRIVATE until scoring, never shown to the AI | `79.0` |
+| `truth_pm25` | number (µg/m³) | PRIVATE study-defined site-day reference: median of retained POC-level 24-hour means at the withheld site/date; not an official EPA AQI site value; never shown to the AI | `79.0` |
 | `baseline_idw` | number (µg/m³) | Inverse-distance-weighted average of the 3-5 neighboring monitors (power 2) | `66.111` |
-| `stratum` | category | high or low (truth at or above 35.5) crossed with ceiling (every neighbor below 35.5) or open | `west_high` |
+| `stratum` | category | threshold-high or below-threshold (study-defined truth at or above 35.5 µg/m³) crossed with ceiling (every neighbor below 35.5) or open | `west_high` |
 | `family_id` | text | Reviewed smoke-event family: the analysis unit, each weighted equally | `(not in this file)` |
 | `design_weight` | number | N / n: site-days in the frame cell per sampled site-day | `(not in this file)` |
 | `cell_idw_miss_rate` | number (0-1) | Exact share of the cell's frame site-days where IDW falls below 35.5 (known-frame estimator, v14) | `(not in this file)` |
@@ -29,6 +29,6 @@ Every example below is read from the data file at build time. **These examples c
 | `nearest_neighbor_km` | number (km) | Distance to the closest neighboring monitor | `35.1` |
 | `date` | date | Day of the measurement (local) | `2020-10-02` |
 | `state` | text | State of the withheld monitor | `California` |
-| `context_json` | JSON text | Everything the AI may see: neighbor readings and distances, plume, weather (masked arms drop names and dates) | `{"neighbors": [{"km": 35.1, "pm25": 47.0, ...}], "hms_plume": "Heavy", ...}` |
+| `context_json` | JSON text | Everything the AI may see: neighbor site-day summaries and distances, plume, weather (identifier-masked arms omit explicit place/date labels; context may still reveal them) | `{"neighbors": [{"km": 35.1, "pm25": 47.0, ...}], "hms_plume": "Heavy", ...}` |
 
 Fields not present in these files (engineering pilot or pre-v14 key): scoring_key.family_id, scoring_key.design_weight, scoring_key.cell_idw_miss_rate

@@ -1,9 +1,15 @@
 """Shared model code for the contextual comparator.
 
+This is a secondary conventional regression, not a fully information-matched
+comparator for arm_b. It receives the same eight-point weather wind-direction
+category as arm_b, encoded as circular sine/cosine features. It still does not
+receive individual neighbor bearings or values; these are compressed to IDW,
+maximum-neighbor and nearest-distance summaries. Therefore arm_b - ctx_reg
+remains exploratory and must not be called a fair model-class comparison.
+
 12_contextual_comparator.py (builds rows, validates, writes frozen predictions)
 and 14_comparator_sensitivity.py (re-checks selection and reproduces the frozen
-predictions from comparator_training.csv) both import this file, so the two
-can never drift apart.
+predictions from comparator_training.csv) both import this file.
 """
 import numpy as np
 
@@ -13,8 +19,16 @@ NAMES = {0: "none", 1: "Light", 2: "Medium", 3: "Heavy"}
 
 USG, SEED, MIN_SMOKE = 35.5, 2026, 30
 DENS = {v: k for k, v in NAMES.items()}
+# Wind direction is supplied to arm_b as one of eight compass categories.
+# Encode it circularly so north is adjacent to northwest and northeast.
+# The comparator remains feature-compressed: it does not receive individual
+# neighbor bearings or values.
+COMPASS_DEG = {"N": 0, "NE": 45, "E": 90, "SE": 135,
+               "S": 180, "SW": 225, "W": 270, "NW": 315}
+FEATURE_SCHEMA_VERSION = "wind_direction_parity_v1"
 FEATURES = ["log_idw", "log_max_nb", "log_near_km", "plume_light", "plume_medium", "plume_heavy",
-            "plume_unavailable", "temp_mean_f", "dewpoint_f", "wind_mean_kt", "precip_in",
+            "plume_unavailable", "temp_mean_f", "dewpoint_f", "wind_mean_kt",
+            "wind_dir_sin", "wind_dir_cos", "wind_dir_missing", "precip_in",
             "precip_missing", "weather_missing", "month_sin", "month_cos", "west"]
 WX = ["temp_mean_f", "dewpoint_f", "wind_mean_kt"]
 VARIANTS = [(w, b) for w in ("unweighted", "ipw") for b in ("median", "smearing")]
@@ -30,6 +44,16 @@ def raw_features(nbs, idw, dens, wx, date, region):
          "west": int(region == "West")}
     for k in WX:
         f[k] = (wx or {}).get(k)
+    # Match the categorical wind-direction information supplied to arm_b.
+    # ContextBuilder uses an eight-point compass rose. Unavailable or
+    # calm/variable directions are encoded as zeros plus an explicit flag.
+    direction = (wx or {}).get("wind_dir_vector_mean")
+    degrees = COMPASS_DEG.get(str(direction).strip().upper()) if direction is not None else None
+    if degrees is None:
+        f["wind_dir_sin"], f["wind_dir_cos"], f["wind_dir_missing"] = 0.0, 0.0, 1
+    else:
+        theta = np.radians(degrees)
+        f["wind_dir_sin"], f["wind_dir_cos"], f["wind_dir_missing"] = float(np.sin(theta)), float(np.cos(theta)), 0
     p = (wx or {}).get("precip_in")
     f["precip_in"], f["precip_missing"] = (0.0, 1) if p is None else (p, 0)
     return f

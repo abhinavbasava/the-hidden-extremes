@@ -22,3 +22,18 @@ def test_kappa_perfect_and_degenerate():
     assert merge.cohen_kappa(["keep", "exclude"], ["keep", "exclude"])[0] == 1.0
     assert math.isnan(merge.cohen_kappa(["keep", "keep"], ["keep", "keep"])[0])  # chance agreement is 1
     assert merge.decision_class("merge_with:E007") == "merge"
+    assert merge.normalized_url("https://EPA.gov/air/1/") == "https://epa.gov/air/1"
+    assert merge.normalized_url("https://epa.gov/air/1?utm_source=mail#top") == "https://epa.gov/air/1"
+    assert merge.normalized_url("https://epa.gov/air/1?b=2&a=1") == "https://epa.gov/air/1?a=1&b=2"
+    assert merge.normalized_url("ftp://epa.gov/file") is None
+    assert merge.scope_errors("E007", "Southeast", "exclude", "exclude", "unclear", "unclear") == []
+    assert len(merge.scope_errors("E007", "Southeast", "keep", "exclude", "yes", "unclear")) == 2
+    assert merge.scope_errors("E001", "West", "keep", "exclude", "yes", "unclear") == []
+
+
+def test_shared_source_url_canonicalizer_rejects_tracking_duplicates():
+    from review_lib import canonical_http_url
+    assert canonical_http_url("https://EPA.gov:443/air//1/?utm_source=x#top") == "https://epa.gov/air/1"
+    assert canonical_http_url("https://epa.gov/air/1?b=2&a=1") == "https://epa.gov/air/1?a=1&b=2"
+    assert canonical_http_url("javascript:alert(1)") is None
+    assert canonical_http_url("https://user:pass@example.gov/source") is None

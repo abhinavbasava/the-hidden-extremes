@@ -13,7 +13,6 @@ Inputs (defaults are the committed files):
   episodes/sizing_200km/exclusion_ledger.csv the 2021-2025 screen: kept and excluded groups
   pilot/comparator_training.csv               the comparator's training rows (for the population check)
   pilot/pilot_targets.csv                     the engineering pilot's 50 targets
-  pilot/truth_instrument_dev_classes.csv      optional, from 21_truth_instrument_audit.py
 Writes pilot/development_findings.csv (one row per number, with its definition) and prints it.
 """
 import argparse

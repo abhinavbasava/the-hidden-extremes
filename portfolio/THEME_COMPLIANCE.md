@@ -18,10 +18,18 @@ a viable response" to a theme, so the state coordinator email (`COORDINATOR_EMAI
 | Cite the model | The exact pinned ID in every row (`requested_model`, `returned_model`), e.g. `claude-haiku-5-5` | `generations.csv` |
 | Cite the prompts | Every prompt verbatim in `prompts.jsonl`, linked to each row by `prompt_sha256`; the five templates shown in the appendix | `pilot/08_prompts.py` |
 
-**What the EPA and NOAA files are.** Reference data used to judge the AI dataset (the "answer key"), plus the inputs
-shown to the model. Write this sentence in the Data Overview: "Our AI-generated dataset is `generations.csv`; EPA
-monitor readings serve only as the reference we score it against." Ask the coordinator whether to submit the
-reference file (question 1 of the email).
+**What the EPA and NOAA files are.** `generations.csv` is the one AI-generated dataset. Separate EPA/AQS and
+NOAA HMS files supply environmental context and reference observations; the withheld target site's reference value
+is never shown to the AI. Write this sentence in the Data Overview:
+
+> Our single AI-generated dataset is `generations.csv`, a structured collection of model-generated PM2.5 site-day
+> estimates. Separate EPA/AQS and NOAA HMS datasets supply the environmental context and reference observations
+> used in the experiment, while the withheld target site's measurement is never provided to the AI.
+
+**Delivery remains unconfirmed.** The preconference instructions list PDF uploads while the theme asks for a
+structured CSV/XLSX/JSON data file. Ask the coordinator whether the actual CSV and exact prompts should be linked
+from the portfolio, submitted separately, or provided through another approved method. Do not assume a PDF
+screenshot of the CSV satisfies the structured-file clause.
 
 **Wording to avoid.** Do not call the five conditions or three repeats "15 datasets". They are columns of one
 dataset (`generation_condition`, `repeat`).

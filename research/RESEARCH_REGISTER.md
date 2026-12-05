@@ -11,6 +11,10 @@ portfolio, and cite only what the check supports.
 |---|---|---|
 | [EPA PM2.5 data advisory (Aug 26, 2024)](https://aqs.epa.gov/aqsweb/airdata/Data_Advisory_PM25_88101_Pregen_Files.pdf) | Exclude T640/T640X method codes 236/238 | ChatGPT read the PDF (Nov 28). Claude's tools could not open it; consistent with EPA's May 13, 2024 T640 quick reference, which Claude read |
 | [EPA AirData files](https://aqs.epa.gov/aqsweb/airdata/download_files.html) | Regulatory source | Used directly; raw archive hashes in `pilot/raw_sources_manifest.csv` |
+| [EPA AQS Technical Note: Guidance on the Use of Parameter Occurrence Codes](https://www.epa.gov/aqs/aqs-tech-note-poc-6-28-13) | Explains that POCs identify individual monitors/samplers but POC number is not a primary-monitor designation; Appendix N site records use a designated primary monitor augmented by collocated values | Claude (Dec 2, 2026, full EPA page): read §§ Summary and PM2.5 data calculations |
+| [EPA AQS Data Dictionary](https://aqs.epa.gov/aqsweb/documents/AQS_Data_Dictionary.html) | Defines POC and explicitly says POC 1 does not mean the primary monitor | Claude (Dec 2, 2026, official dictionary page) |
+| [40 CFR Part 50, Appendix N](https://www.law.cornell.edu/cfr/text/40/appendix-N_to_part_50) | Defines the designated-primary-monitor and collocated-monitor augmentation rule for PM2.5 site records | Claude (Dec 2, 2026, current CFR text via search result; re-open before quoting details in final portfolio) |
+| [EPA Sampling Methods for Criteria Pollutants](https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html) | Dated 2026-12-01 PM2.5 88101 method-code lookup; codes 184, 195, 203, 273 and T640 variants checked against official analysis descriptions | Claude (Dec 2, 2026, official table) |
 | [NC DEQ exceptional-events demonstration](https://www.deq.nc.gov/about/divisions/air-quality/air-quality-planning/attainment/2024-pm25-annual-standard/exceptional-events-demonstration-support-attainment-designation-recommendations-2024-annual-pm25) | NC June-July 2023 Canadian smoke case | ChatGPT (final submission Feb 6, 2025); not rechecked by Claude this round |
 
 ## Wildfire smoke and conventional estimation
@@ -36,7 +40,7 @@ portfolio, and cite only what the check supports.
 | [arXiv 2607.07951](https://arxiv.org/abs/2607.07951) | Foundation models, California wildfire PM2.5 forecasting | Claude: exists (title matches); forecasting, not same-day reconstruction |
 | [arXiv 2510.20351](https://arxiv.org/abs/2510.20351) | Latent knowledge of public tables (contamination) | Claude: exists ("Evaluating Latent Knowledge of Public Tabular Datasets in Large Language Models") |
 | [arXiv 2510.02625](https://arxiv.org/abs/2510.02625) (TabImpute) | Specialized imputation; future work | ChatGPT; not rechecked |
-| Bordt, Nori and Caruana 2024, "Elephants Never Forget", [arXiv 2403.06644](https://arxiv.org/abs/2403.06644) | Method of `pilot/19_memorization_probe.py` | Claude (v14, full text): header, row-completion, feature-completion and first-token tests; any positive test is strong evidence of memorization, power unknown; GPT-4's 98% on Kaggle Titanic "can safely be attributed to memorization" |
+| Bordt, Nori, Rodrigues, Nushi and Caruana 2024, "Elephants Never Forget: Testing the Limits of LLM Memorization", COLM 2024, [peer-reviewed arXiv 2404.06209](https://arxiv.org/abs/2404.06209) | Method of `pilot/19_memorization_probe.py`; prefer the peer-reviewed COLM version over the earlier workshop/preprint record | Claude (v14/v16, full text): header, row-completion, feature-completion and first-token tests; test power is difficult to estimate; positive evidence and negative evidence must be interpreted asymmetrically |
 | [TabPFN, *Nature* 2025](https://doi.org/10.1038/s41586-024-08328-6) | Specialized tabular model; future work | ChatGPT; not rechecked |
 | [Location encoders for PM2.5, 2025](https://doi.org/10.1080/15481603.2025.2594797) | Identifier ablation context | ChatGPT; not rechecked |
 | [PM2.5 imputation, *Sci Rep* 2026](https://www.nature.com/articles/s41598-026-55848-4) | Sensor imputation, different task | ChatGPT; not rechecked |
@@ -157,3 +161,25 @@ in our searches through Dec 1, 2026. Closest new neighbor: Air Quality Arena (Bh
 | Barkjohn, Holder, Frederick and Clements 2022, *Sensors* 22(24):9669 | The PurpleAir extreme-smoke correction Gemini attributed to "Wallace et al." | Claude (Crossref) |
 | Childs et al. 2022, *ES&T* 56(19):13607-13621; Considine et al. 2023, *ES&T* 57(5):2031-2041 | Citation details confirmed | Claude (Crossref) |
 | Orr et al. 2025, *EHP*, [PMC12156208](https://pmc.ncbi.nlm.nih.gov/articles/PMC12156208/) | Review of wildfire-specific PM2.5 methods | Claude (record; Gemini's specific claim not checked in full text) |
+
+
+## Additional EPA reference metadata verified Dec 2, 2026
+
+- **EPA AQS POC definition:** POC distinguishes multiple instruments at one site; POC 1 does not mean primary. https://aqs.epa.gov/aqsweb/documents/codingmanual/html/fromdatabase/POC.html
+- **EPA AQS Primary Monitor Period transaction:** PM2.5 (88101) requires a date-ranged primary-monitor period; records specify the primary POC and begin/end dates. https://aqs.epa.gov/aqsweb/documents/codingmanual/html/fromdatabase/Primary%20Monitor%20Period.html
+- **EPA AQS API profile/monitor output:** the monitor profile includes an as-of-date Primary Indicator, which is not a historical primary-period series. https://aqs.epa.gov/aqsweb/documents/ramltohtml.html
+- **40 CFR Part 50 Appendix N:** describes designated primary monitor values and collocated fallback for the combined site data record. https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol2/xhtml/CFR-2025-title40-vol2-part50-appN.html
+
+
+## Added Dec 2, 2026
+
+| Source | Access actually checked | Relevant details / use | Limitations on use |
+|---|---|---|---|
+| Jaffe, D., Lee, H., Magzamen, S., Goldberg, D. L., & O'Dell, K. (2026). "Health and Regulatory Impacts of PM2.5 From Wildland Fires for 2019-2024 in the US." *GeoHealth*, 10(5), e2025GH001576. https://doi.org/10.1029/2025GH001576 | Publisher full text inspected, including Methods and Discussion/Limitations. | AQS+HMS analysis of 1,455 monitors, 50 states + DC, 2019-2024; site/month HMS=0 median + 0.5 MAD and +1 MAD thresholds; identifies HMS/cloud limitations and ambient exposure limitations. | Different estimand from this project. Its smoke-attribution algorithm must not be presented as our method or used to relabel our confirmatory frame without a predeclared separate analysis. |
+| Garnelo, M., & Czarnecki, W. M. (2026). "Why Large Language Models Fail at Tabular Prediction." arXiv:2608.02412. https://arxiv.org/abs/2608.02412 | Full arXiv text inspected, including experimental setup, memorization screening, limitations and conclusion. | Controlled experiments on generic LLM in-context tabular prediction; dimensionality was the dominant factor in their tested setup; study acknowledges single main model and toy-scale dataset limitations. | Not the same task as our single-target spatial PM2.5 reconstruction. Use as motivation for model/task-specific claims and transparent input dimensionality, not as a direct performance prediction. |
+| Ruan, Y., Lan, X., Ma, J., Dong, Y., He, K., et al. (2026). "Language modeling on tabular data: a survey of foundations, techniques and evolution." *Artificial Intelligence Review*. https://doi.org/10.1007/s10462-026-11726-z | Publisher page inspected; abstract, publication details and metric appendix accessible. Full future-work section not available in the retrieved page. | Systematic survey of tabular data structures, datasets, methods, architectures, tasks and evaluation. Appendix discusses task-aligned metrics and limitations of generic text metrics for structured outputs. | Do not attribute detailed future-work claims to this survey until the complete article is read. |
+
+
+## EPA method-table refresh, Dec 2, 2026
+
+The live EPA [Sampling Methods for Criteria Pollutants](https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html) page is dated **December 1, 2026**. Its 88101 PM2.5 section lists 42 method codes. The project's `aqs_88101_method_classes.csv` was compared against that list: 42 present, 0 missing, 0 extra. The file's snapshot metadata and `EPA_METHODS_SNAPSHOT` code constant are dated 2026-12-01. This does **not** establish that every historical method code appearing in the raw 2018-2025 project archives has been inventoried; that raw-population check remains a pre-freeze gate.

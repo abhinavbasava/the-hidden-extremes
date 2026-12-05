@@ -18,8 +18,9 @@ What it does, offline, in a temporary copy of the repository:
   4. runs the negative cases; each must be refused with the expected reason
 
 Nothing here touches real EPA data or calls a model. Run from anywhere:
-    python pilot/tests/e2e/e2e_confirmatory.py [--keep]
-Exit code 0 means every check passed. About 7 minutes alone (the scorer bootstraps twice).
+    python pilot/tests/e2e/e2e_confirmatory.py [--keep] [--fast]
+`--fast` uses a 50-target/25-family synthetic subset, 100 bootstrap draws and a deterministic timezone stub;
+production settings and the production scorer are unchanged. About 7 minutes for the full fixture.
 """
 import argparse
 import gzip
@@ -185,7 +186,9 @@ def fill_review(blank, out, mutate=None):
         rv.loc[i, ["source_fires", "ground_consistent", "decision", "decision_reason", "reviewer_A", "reviewer_B",
                    "agreement"]] = ["fixture fire", "yes", dec, f"fixture: {dec}", a_, b_,
                                     "yes" if a_ == b_ else "no"]
-        rv.loc[i, "source_urls"] = "" if dec == "exclude" else "https://example.org/fixture-incident"
+        rv.loc[i, "source_urls"] = "" if dec == "exclude" else "https://example.org/fixture-incident-a https://example.net/fixture-incident-b"
+        rv.loc[i, "reviewer_A_source_urls"] = "" if a_ == "exclude" else "https://example.org/fixture-incident-a https://example.net/fixture-incident-b"
+        rv.loc[i, "reviewer_B_source_urls"] = "" if b_ == "exclude" else "https://example.org/fixture-incident-a https://example.net/fixture-incident-b"
         rv.loc[i, "resolved_note"] = "2026-11-28 fixture: no incident record, settled exclude" if a_ != b_ else ""
         rv.loc[i, ["reviewer_A_signed", "reviewer_B_signed"]] = ["2026-11-28 AB", "2026-11-28 PS"]
     if mutate:
@@ -237,6 +240,7 @@ def recompute(P):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true", help="keep the temporary folder")
+    ap.add_argument("--fast", action="store_true", help="test-only: use 100 bootstrap draws and cap 1 in the temporary fixture")
     a = ap.parse_args()
     T = tempfile.mkdtemp(prefix="e2e_confirmatory_")
     print(f"working copy: {T}")
@@ -248,9 +252,21 @@ def main():
                                       "inference_simulation.csv", "inference_simulation_q2_rule.csv", "analysis_plan.json",
                                       "rare_effect_stress.csv"):
             shutil.copy2(os.path.join(ROOT, "pilot", f), P)
+    # Test-only stub: the execution image may not include timezonefinder. The synthetic fixture
+    # contains only West sites, so a deterministic Pacific timezone is sufficient for this test.
+    with open(os.path.join(P, "timezonefinder.py"), "w") as f:
+        f.write("class TimezoneFinder:\n    def timezone_at(self, lng=None, lat=None):\n        return 'America/Los_Angeles'\n")
+    if a.fast:
+        scorer = os.path.join(P, "10_score.py")
+        code = open(scorer).read()
+        patched = code.replace('B, Q2_DRAWS = 2000, 4999', 'B, Q2_DRAWS = 100, 100')
+        if patched == code:
+            raise SystemExit("--fast patch could not find the production bootstrap defaults")
+        open(scorer, "w").write(patched)
+        print("TEST ONLY: temporary end-to-end copy uses 100 bootstrap draws and cap 1; production settings unchanged")
     shutil.copy2(os.path.join(ROOT, "pilot", "tests", "e2e", "fake_provider.py"), os.path.join(P, "tests", "e2e"))
     for f in os.listdir(os.path.join(ROOT, "episodes")):
-        if f.endswith(".py"):
+        if f.endswith(".py") or f in ("aqs_88101_method_classes.csv", "primary_monitor_periods_TEMPLATE.csv"):
             shutil.copy2(os.path.join(ROOT, "episodes", f), E)
     shutil.copy2(os.path.join(ROOT, "PROTOCOL_APPROVAL.md"), T)
     APPROVAL = os.path.join(T, "PROTOCOL_APPROVAL.md")
@@ -281,13 +297,13 @@ def main():
         label="NEG 06 refuses 'include' and an agreement that contradicts the two reviewers")
     def weak(rv):  # v13 gate: kept without consistent ground evidence, a non-link source, one person signing twice
         rv.loc[rv.episode_id == "E007", "ground_consistent"] = "no"
-        rv.loc[rv.episode_id == "E008", "source_urls"] = "not a URL"
+        rv.loc[rv.episode_id == "E008", "reviewer_A_source_urls"] = "not a URL"
         rv.loc[rv.episode_id == "E009", "reviewer_B_signed"] = "2026-11-28 AB"
         rv.loc[rv.episode_id == "E010", "reviewer_A_signed"] = "2026-02-31 AB"
     fill_review(os.path.join(FX, "review_blank.csv"), os.path.join(FX, "review_weak.csv"), weak)
     run(["06_build_registry.py", *reg_args, os.path.join(FX, "review_weak.csv"), os.path.join(FX, "cache"),
          os.path.join(FX, "reg_x")], E, expect_ok=False,
-        expect=["E007: kept or merged while ground_consistent is 'no'", "E008: source_urls must be http(s) links",
+        expect=["E007: kept or merged while ground_consistent is 'no'", "E008: reviewer_A_source_urls contains a non-http(s) or malformed URL",
                 "E009: reviewer_A_signed and reviewer_B_signed carry the same initials",
                 "E010: reviewer_A_signed 2026-02-31 is not a real calendar date"],
         label="NEG 06 refuses weak evidence, a non-link source, one initials twice and an impossible date")
@@ -298,7 +314,8 @@ def main():
         for e in blank.episode_id:
             dec = {"E026": "exclude" if who == "A" else "keep", "E027": "merge_with:E003"}.get(e, "keep")
             rows.append({"episode_id": e, "independent_decision": dec, "reason": f"fixture reviewer {who}: {dec}",
-                         "source_1_url": "https://example.org/fixture-incident", "source_2_url": "",
+                         "source_1_url": f"https://example.org/fixture-{who}-incident-a",
+                         "source_2_url": f"https://example.net/fixture-{who}-incident-b",
                          "surface_smoke_evidence": "yes", "alternative_sources_checked": "none found",
                          "proposed_family": "", "review_date": "2026-11-28", "initials": ini})
         pd.DataFrame(rows).to_csv(os.path.join(FX, f"reviewer_{who}.csv"), index=False)
@@ -322,10 +339,13 @@ def main():
     check(list(dis.episode_id) == ["E026"], "merge lists exactly the one disagreement (E026)")
     agr = pd.read_csv(os.path.join(FX, "merged_agreement.csv"))  # v16 (Gemini audit): Cohen's kappa
     n_ep = len(mg)
-    check(len(agr) == 2 and abs(agr.observed_agreement.iloc[0] - (n_ep - 1) / n_ep) < 1e-9
-          and agr.cohen_kappa.iloc[0] <= agr.observed_agreement.iloc[0],
-          f"merge writes agreement before settling: decision agreement {agr.observed_agreement.iloc[0]:.2f}, "
-          f"Cohen's kappa {agr.cohen_kappa.iloc[0]:.2f}")
+    conf = pd.read_csv(os.path.join(FX, "merged_agreement_confusion.csv"))
+    check(len(agr) == 5 and agr.episodes.iloc[0] == n_ep
+          and abs(agr.observed_agreement.iloc[0] - (n_ep - 1) / n_ep) < 1e-9
+          and agr.cohen_kappa.iloc[0] <= agr.observed_agreement.iloc[0]
+          and conf[conf.item.str.startswith("decision category")]["count"].sum() == n_ep,
+          f"merge reports substantive agreement before settling: decision agreement {agr.observed_agreement.iloc[0]:.2f}, "
+          f"Cohen's kappa {agr.cohen_kappa.iloc[0]:.2f}, plus exact-target and confusion outputs")
     run(["06_build_registry.py", *reg_args, os.path.join(FX, "review.csv"), os.path.join(FX, "cache"),
          os.path.join(FX, "reg_x"), "--max-km", "200"], E, expect_ok=False, expect=["differ from pilot/design_config"],
         label="NEG 06 refuses a reviewed registry with a radius other than the config")
@@ -333,6 +353,11 @@ def main():
          os.path.join(FX, "reg")], E, label="06 builds the reviewed registry")
     reg = pd.read_csv(os.path.join(FX, "reg", "PRIVATE_registry.csv.gz"))
     man = json.load(open(os.path.join(FX, "reg", "registry_manifest.json")))
+    neighbor_ids = json.loads(reg.iloc[0].neighbor_site_ids)
+    neighbor_distances = json.loads(reg.iloc[0].neighbor_distances_km)
+    check(len(neighbor_ids) == int(reg.iloc[0].n_neighbors) == len(neighbor_distances)
+          and reg.iloc[0].site not in neighbor_ids,
+          "private registry retains selected neighbor site IDs/distances for target-and-neighbor instrument audit")
     check(not reg.episode_id.isin(["E026", "E027", "E025"]).any(), "registry: excluded, merged-away and rejected IDs absent")
     m27 = reg[reg.date == "2021-08-16"]
     check(len(m27) and (m27.episode_id == "E003").all() and (m27.family_id == "F03").all(),
@@ -380,7 +405,51 @@ def main():
          "--seed", str(SEED)], E, expect_ok=False, expect=["mixes populations"],
         label="NEG sampler refuses a mixed-population registry")
     check(not os.path.exists(os.path.join(FX, "samp_mixed")), "the refused sampler wrote no output folder or file")
-    run(["07_sample_confirmatory.py", os.path.join(FX, "reg"), os.path.join(FX, "sample"), "--cap", "2",
+    if a.fast:
+        # Keep all 25 families and both outcomes, but shrink the test-only frame to
+        # 25 high + 25 low site-days. Five high and five low cells have N=2 so the
+        # design-weight path is still exercised. The hidden-high census remains.
+        rp = os.path.join(FX, "reg", "PRIVATE_registry.csv.gz")
+        r = pd.read_csv(rp)
+        high_double, low_double = [], []
+        for fam, g in r.groupby("family_id", sort=True):
+            if len(g[(g.high.astype(bool)) & (~g.ceiling.astype(bool))]) >= 2 and len(high_double) < 5:
+                high_double.append(fam)
+        for fam, g in r.groupby("family_id", sort=True):
+            if fam not in high_double and len(g[(~g.high.astype(bool)) & (~g.ceiling.astype(bool))]) >= 2 and len(low_double) < 5:
+                low_double.append(fam)
+        picked = []
+        for fam, g in r.groupby("family_id", sort=True):
+            hi = g[g.high.astype(bool)]
+            lo = g[(~g.high.astype(bool)) & g.hms_medium_heavy.astype(bool)]
+            if hi.empty or lo.empty:
+                raise SystemExit(f"--fast fixture cannot retain both outcomes for family {fam}")
+            if fam in high_double:
+                picked.extend(hi[~hi.ceiling.astype(bool)].sort_values(["site", "date"]).head(2).index.tolist())
+            else:
+                h = hi[hi.ceiling.astype(bool)]
+                picked.append((h if not h.empty else hi).sort_values(["site", "date"]).index[0])
+            l = lo[~lo.ceiling.astype(bool)]
+            if l.empty:
+                l = lo
+            l = l.sort_values(["site", "date"])
+            picked.append(l.index[0])
+            if fam in low_double:
+                picked.append(l.index[1])
+        r = r.loc[picked].copy().sort_values(["family_id", "high", "ceiling", "site", "date"])
+        if r.family_id.nunique() < 20 or r[r.high.astype(bool)].family_id.nunique() < 20:
+            raise SystemExit("--fast fixture reduction fell below the 20-family guard")
+        r.to_csv(rp, index=False, compression="gzip")
+        mp = os.path.join(FX, "reg", "registry_manifest.json")
+        rm = json.load(open(mp))
+        rm["rows"] = len(r)
+        rm["families"] = int(r.family_id.nunique())
+        rm["private_registry_sha256"] = hashlib.sha256(open(rp, "rb").read()).hexdigest()
+        rm["fast_e2e_subset"] = True
+        json.dump(rm, open(mp, "w"), indent=2)
+        print(f"  TEST ONLY: reduced registry to {len(r)} rows across {r.family_id.nunique()} families")
+    sample_cap = "1" if a.fast else "2"
+    run(["07_sample_confirmatory.py", os.path.join(FX, "reg"), os.path.join(FX, "sample"), "--cap", sample_cap,
          "--seed", str(SEED)], E, label="sampler writes the PRIVATE confirmatory sample")
     samp = pd.read_csv(os.path.join(FX, "sample", "PRIVATE_sample.csv"))
     check(samp[samp.high & samp.ceiling].design_weight.eq(1).all(), "sample: ceiling highs are a census (weight 1)")
@@ -477,6 +546,14 @@ def main():
           "plan activates family_id, adjudicated_wildfire and 2021-2025")
     check(plan["generation"]["model"] == MODEL and plan["approval"]["record_sha256"] == sha(APPROVAL),
           "plan freezes the snapshot and the approval record hash")
+    check(plan["comparator"]["feature_schema_version"] == "wind_direction_parity_v1"
+          and {"wind_dir_sin", "wind_dir_cos", "wind_dir_missing"} <= set(plan["comparator"]["feature_schema"]),
+          "freeze binds the wind-direction-parity comparator feature schema")
+    check(all(plan["comparator"].get(k) for k in
+              ["model_sha256", "training_sha256", "predictions_sha256",
+               "all_variant_predictions_sha256", "comparator_lib_sha256",
+               "comparator_builder_sha256", "context_builder_sha256"]),
+          "freeze binds comparator model, training, predictions and feature-building code hashes")
 
     print("\n[6] generation")
     gen_cmd = ["prompts.jsonl", "pilot_inputs.csv", "gen_e2e.csv", "--provider", "anthropic", "--model", MODEL,
@@ -527,6 +604,14 @@ def main():
 
     print("\n[7] scoring")
     sc = ["10_score.py", "scoring_key.csv", "gen_e2e.csv", "prompts.jsonl", "scores_e2e.csv", "--approval", APPROVAL]
+    # The frozen plan binds the comparator model as well as its predictions.
+    cmp_model_path = os.path.join(P, "comparator_model.json")
+    cmp_model_original = open(cmp_model_path, "rb").read()
+    open(cmp_model_path, "wb").write(cmp_model_original + b" ")
+    run(sc + ["--detector", "detector_predictions.csv", "--comparator", "comparator_predictions.csv"],
+        P, expect_ok=False, expect=["comparator model_sha256 missing or changed"],
+        label="NEG 10 refuses a comparator model changed after freeze")
+    open(cmp_model_path, "wb").write(cmp_model_original)
     run(sc + ["--detector", "detector_predictions.csv"], P, expect_ok=False, expect=["requires --comparator"],
         label="NEG 10 refuses confirmatory scoring without the comparator")
     run(sc + ["--comparator", "comparator_predictions.csv"], P, expect_ok=False, expect=["pass --detector"],
@@ -568,9 +653,10 @@ def main():
             if n_ < N_ and len(h) >= 2:
                 var += (N_ / Nf) ** 2 * (1 - n_ / N_) * h.y.var(ddof=1) / n_
     half = 1.959963984540054 * math.sqrt(var) / len(per)
-    check(half > 0 and abs(inf.finite_frame_ci95_low - (mine - half)) < 1e-9
+    check(half >= 0 and abs(inf.finite_frame_ci95_low - (mine - half)) < 1e-9
           and abs(inf.finite_frame_ci95_high - (mine + half)) < 1e-9,
-          f"finite-frame design interval matches a hand stratified-variance formula (+/-{half:.4f}; t interval "
+          f"finite-frame design interval matches a hand stratified-variance formula (+/-{half:.4f}; zero width is "
+          f"valid for a census/zero within-cell variance; t interval "
           f"+/-{(inf.t_ci95_high - inf.t_ci95_low) / 2:.4f}; Hoeffding +/-{(inf.hoeffding_ci95_high - inf.hoeffding_ci95_low) / 2:.4f})")
     # v13 conservative frame bound: sqrt(2 log 40 sum a^2 / n) over sampled cells, a = (N_h / N_family) / U
     s2 = 0.0
@@ -643,14 +729,15 @@ def main():
         else pd.Series(dtype=float)
     check(len(reps_) == 3 and np.isfinite(reps_).all(), f"single-repeat estimates reported (generation variability: "
           f"{', '.join(f'{v:+.3f}' for v in reps_)})")
-    # v16 (Gemini audit): a stated direction needs every single repeat on the same side of zero, and every
-    # miss result carries its false-alarm price; the scorecard adds SEDI
-    stated = "AI missed FEWER" in out or "AI missed MORE" in out
-    agree_ = (reps_ < 0).all() if "AI missed FEWER" in out else ((reps_ > 0).all() if "AI missed MORE" in out else True)
+    # v16.1: a direction is descriptive only and requires three repeat estimates to agree.
+    stated = "repeat-consistent descriptive direction" in out
+    fewer = "fewer misses for arm_b" in out
+    agree_ = (reps_ < 0).all() if fewer else ((reps_ > 0).all() if stated else True)
     check((not stated or agree_) and ("direction NOT stated" in out) == (not stated and bool(
         (inf.frame_bound_high < 0 or inf.frame_bound_low > 0))),
-          f"direction rule: {'stated' if stated else 'not stated'}; single repeats agree = {bool(agree_)}")
-    check("FALSE-ALARM PRICE" in out and np.isfinite(inf.false_alarm_smoke_arm_b)
+          f"direction rule: {'repeat-consistent descriptive' if stated else 'not stated'}; single repeats agree = {bool(agree_)}")
+    check("FALSE-ALARM PRICE" in out and "family-weighted missing-answer ranges" in out
+          and "design-weighted answered-case scorecard rates" in out and np.isfinite(inf.false_alarm_smoke_arm_b)
           and np.isfinite(inf.false_alarm_smoke_idw),
           f"false-alarm price printed with the miss result (arm_b {inf.false_alarm_smoke_arm_b:.3f}, "
           f"IDW {inf.false_alarm_smoke_idw:.3f})")
@@ -659,8 +746,10 @@ def main():
     sedi_ = ((np.log(f_) - np.log(h_) - np.log(1 - f_) + np.log(1 - h_)) / (np.log(f_) + np.log(h_) + np.log(1 - f_)
              + np.log(1 - h_))) if 0 < h_ < 1 and 0 < f_ < 1 else np.nan
     check("SEDI" in cont.columns and ((np.isnan(sedi_) and np.isnan(cont.loc["arm_b", "SEDI"]))
-                                      or abs(cont.loc["arm_b", "SEDI"] - sedi_) < 1e-12),
-          f"SEDI in the scorecard matches Ferro and Stephenson's formula (arm_b {cont.loc['arm_b', 'SEDI']:.3f})")
+                                      or abs(cont.loc["arm_b", "SEDI"] - sedi_) < 1e-12)
+          and cont.loc["arm_b", "POFD_if_missing_low_answers_quiet"] <= cont.loc["arm_b", "POFD"] + 1e-12
+          and cont.loc["arm_b", "POFD"] <= cont.loc["arm_b", "POFD_if_missing_low_answers_alarm"] + 1e-12,
+          f"SEDI matches Ferro-Stephenson; low-day missingness endpoints bracket answered-case POFD ({cont.loc['arm_b', 'SEDI']:.3f})")
     ci = cont.loc["idw"]
     pod_i = float((x.design_weight * (x.baseline_idw >= 35.5)).sum() / x.design_weight.sum())
     check(ci.exceeds_max_neighbor_all == 0 and abs(ci.POD - pod_i) < 1e-12

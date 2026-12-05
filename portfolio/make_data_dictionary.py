@@ -23,8 +23,8 @@ import pandas as pd
 FIELDS = [
     ("generations", "target_id", "text", "Withheld site-day the AI was asked about (random ID; no meaning)"),
     ("generations", "generation_condition", "category",
-     "Information given to the AI: arm_a (identifiers only), arm_n / arm_n_masked (neighbor distances and values, "
-     "named or anonymous), arm_b / arm_b_masked (plus smoke plume, weather, wind and neighbor directions)"),
+     "Information given to the AI: arm_a (identifiers only), arm_n / arm_n_masked (neighbor distances and site-day "
+     "values, identified or identifier-masked), arm_b / arm_b_masked (plus smoke plume, weather, wind and neighbor directions)"),
     ("generations", "repeat", "integer", "Which of the three identical requests (1-3)"),
     ("generations", "ai_pm25_ug_m3", "number (µg/m³)",
      "The AI's generated 24-hour PM2.5 value; blank when the answer was not a JSON number at or above 0"),
@@ -33,11 +33,11 @@ FIELDS = [
     ("generations", "returned_model", "text", "Model ID the provider reports for this answer"),
     ("generations", "stop_reason", "category", "Why the answer ended (end_turn, or max_tokens if cut off)"),
     ("scoring_key", "truth_pm25", "number (µg/m³)",
-     "EPA daily mean measured at the withheld monitor; PRIVATE until scoring, never shown to the AI"),
+     "PRIVATE study-defined site-day reference: median of retained POC-level 24-hour means at the withheld site/date; not an official EPA AQI site value; never shown to the AI"),
     ("scoring_key", "baseline_idw", "number (µg/m³)",
      "Inverse-distance-weighted average of the 3-5 neighboring monitors (power 2)"),
     ("scoring_key", "stratum", "category",
-     "high or low (truth at or above 35.5) crossed with ceiling (every neighbor below 35.5) or open"),
+     "threshold-high or below-threshold (study-defined truth at or above 35.5 µg/m³) crossed with ceiling (every neighbor below 35.5) or open"),
     ("scoring_key", "family_id", "text", "Reviewed smoke-event family: the analysis unit, each weighted equally"),
     ("scoring_key", "design_weight", "number", "N / n: site-days in the frame cell per sampled site-day"),
     ("scoring_key", "cell_idw_miss_rate", "number (0-1)",
@@ -48,7 +48,7 @@ FIELDS = [
     ("inputs", "date", "date", "Day of the measurement (local)"),
     ("inputs", "state", "text", "State of the withheld monitor"),
     ("inputs", "context_json", "JSON text",
-     "Everything the AI may see: neighbor readings and distances, plume, weather (masked arms drop names and dates)"),
+     "Everything the AI may see: neighbor site-day summaries and distances, plume, weather (identifier-masked arms omit explicit place/date labels; context may still reveal them)"),
 ]
 
 

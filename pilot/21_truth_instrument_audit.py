@@ -1,101 +1,155 @@
-"""Step 21 (v15): which instrument made each "truth" value, and how much does that matter in smoke?
+"""Step 21: method-code-based target AND neighbor method-class audit (v16.1).
 
-Why: the v15 check of the strongest development case (Mammoth Lakes, 06-051-0001, Oct 23, 2020: 295.2
-µg/m³ with every neighbor below 25) found that its only reading that day came from a Teledyne T640X
-(method 738, corrected), and that the site's collocated filter FRM (method 145) read about half of the
-T640X on every smoky sampling day that autumn (Sep 6 to Oct 24, 2020). EPA's laboratory work found
-"large positive and negative" T640 artifacts in biomass smoke (Long et al. 2023, J. Air Waste Manag.
-Assoc., PMC10112149), and a national FRM/FEM comparison found light-scattering FEMs read 28% above
-collocated FRMs on average (Khan et al. 2024, Atmosphere). Filters are not perfect in smoke either:
-semi-volatile organics can evaporate from FRM filters (Holder et al. 2020, Sensors, PMC7506753).
-So a hidden extreme can partly be an instrument effect. This script measures how much of the
-development set and of the 2021-2025 automated frame rests on a T640 alone.
+Uses the dated EPA AQS method-code map in episodes/aqs_88101_method_classes.csv.
+Unknown PM2.5 method codes stop the audit; Method Name substring guessing is not
+allowed. The primary reference remains the median of POC-level daily values.
 
-The site-day value is rebuilt with the same rules as episodes/01_site_days.py (24-hour rows,
-Event Type not "Excluded", Observation Percent >= 75, T640 originals 236/238 dropped, median within a
-POC-day, then median across POCs), so the script can check itself against the radius rows.
-
-Instrument classes (from the AQS Method Name):
-  t640    : "Teledyne T640" (corrected or aligned codes 736/738/636/638)
-  filter  : gravimetric filter samplers (FRM), excluding continuous FDMS/TEOM monitors
-  bam     : beta attenuation monitors (BAM-1020, BAM-1022, Thermo 5014i/5030, Teledyne 602)
-  other   : any other continuous monitor (FDMS TEOM, GRIMM, ...)
+The 0.75/0.60/0.50 T640-only multipliers below are illustrative stress scenarios,
+not validated corrections or universal calibration factors. A full non-T640
+sensitivity reselects the target reference and the neighbor network, then reports
+aggregate counts only for the confirmatory frame. It does not re-score AI answers:
+that would require regenerating prompts from the changed neighbor values.
 
 Usage:
-  python pilot/21_truth_instrument_audit.py --aqs <daily_88101_YYYY.csv ...> \
-      --dev-rows pilot/radius_rows_smoke_usg.csv [--registry PRIVATE_registry.csv.gz] --out pilot/truth_instrument
-Writes only aggregate tables (no withheld value is printed for the 2021-2025 frame):
-  <out>_site_day_classes.csv.gz (site, date, instrument classes; no values: the input to
-  10_score.py --truth-classes), <out>_dev_classes.csv, <out>_collocated_smoke_ratio.csv, <out>_dev_sensitivity.csv,
-  <out>_frame_classes.csv (if --registry), <out>_case_06-051-0001.csv (the development case study)
+  python pilot/21_truth_instrument_audit.py --aqs daily_88101_YYYY.csv ... \
+      --dev-rows pilot/radius_rows_smoke_usg.csv [--registry PRIVATE_registry.csv.gz] \
+      --out pilot/truth_instrument [--radius 150]
 """
 import argparse
+import json
 import os
 import sys
 
 import numpy as np
 import pandas as pd
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+EPISODES = os.path.join(HERE, "..", "episodes")
+sys.path.insert(0, EPISODES)
+from aqs_method_lib import (DEFAULT_MAP, EPA_METHODS_URL, EPA_METHODS_SNAPSHOT,
+                            classify_method_code, load_method_classes)  # noqa: E402
+from reference_lib import (ALL_STATES, EXCLUDED_METHODS, WEST, haversine_km, non_t640_neighbors,
+                           read_poc_days, site_day_table, threshold_status, truth_class)  # noqa: E402
+
+METHOD_CLASSES = load_method_classes()
+
+
+def instrument_class(method_code):
+    """Compatibility helper; classification is by official numeric AQS Method Code."""
+    return classify_method_code(method_code, METHOD_CLASSES)
+
 USG = 35.5
-EXCLUDED_METHODS = {236, 238}
-WEST = ["California", "Oregon", "Washington", "Idaho", "Montana", "Nevada", "Utah", "Arizona", "New Mexico",
-        "Colorado"]
-COLS = ["State Code", "County Code", "Site Num", "POC", "Sample Duration", "Date Local", "Event Type",
-        "Observation Percent", "Arithmetic Mean", "State Name", "Method Code", "Method Name"]
-
-
-def instrument_class(name):
-    n = str(name).lower()
-    if "teledyne t640" in n:
-        return "t640"
-    if "beta" in n:
-        return "bam"
-    if "gravimetric" in n and "fdms" not in n and "teom" not in n:
-        return "filter"
-    return "other"
-
-
-def poc_days(path, states=WEST):
-    d = pd.read_csv(path, usecols=COLS, low_memory=False)
-    d = d[d["State Name"].isin(states)]
-    d = d[d["Sample Duration"].isin(["24 HOUR", "24-HR BLK AVG"])]
-    d = d[d["Event Type"].fillna("None") != "Excluded"]
-    d = d[d["Observation Percent"] >= 75]
-    d = d[~pd.to_numeric(d["Method Code"], errors="coerce").isin(EXCLUDED_METHODS)]
-    d["site"] = (d["State Code"].astype(str).str.zfill(2) + "-" + d["County Code"].astype(str).str.zfill(3) + "-"
-                 + d["Site Num"].astype(str).str.zfill(4))
-    d["cls"] = d["Method Name"].map(instrument_class)
-    g = d.groupby(["site", "Date Local", "POC"]).agg(v=("Arithmetic Mean", "median"), cls=("cls", "first"),
-                                                       method=("Method Code", "first")).reset_index()
-    return g.rename(columns={"Date Local": "date"})
-
-
-def site_day_table(pocs):
-    """One row per site-day: the truth as 01_site_days.py builds it, plus per-class medians."""
-    base = pocs.groupby(["site", "date"]).agg(truth=("v", "median"), n_poc=("POC", "nunique"),
-                                              classes=("cls", lambda s: "+".join(sorted(set(s))))).reset_index()
-    per = pocs.pivot_table(index=["site", "date"], columns="cls", values="v", aggfunc="median")
-    per.columns = [f"v_{c}" for c in per.columns]
-    out = base.merge(per.reset_index(), on=["site", "date"], how="left")
-    non = pocs[pocs.cls != "t640"].groupby(["site", "date"]).v.median().rename("v_non_t640")
-    return out.merge(non.reset_index(), on=["site", "date"], how="left")
-
-
-def truth_class(classes):
-    s = set(classes.split("+"))
-    if s == {"t640"}:
-        return "T640 only"
-    if "t640" not in s:
-        return "no T640 (filter, BAM or other)"
-    return "T640 plus another instrument"
 
 
 def class_table(df, label):
     rows = []
-    for name, sub in df.groupby(df.classes.map(truth_class)):
-        rows.append({"set": label, "truth_instruments": name, "site_days": len(sub),
+    for name, sub in df.groupby("truth_class"):
+        rows.append({"set": label, "truth_method_classes": name, "site_days": len(sub),
                      "share": len(sub) / len(df) if len(df) else np.nan})
     return pd.DataFrame(rows)
+
+
+def _neighbor_audit(reg, sd, radius, min_km, k, min_neighbors):
+    required = {"neighbor_site_ids", "neighbor_distances_km", "n_neighbors", "ceiling", "lat", "lon", "site", "date"}
+    missing_columns = required - set(reg.columns)
+    if missing_columns:
+        raise ValueError(f"registry lacks required neighbor provenance columns: {sorted(missing_columns)}; rebuild it with v16.1")
+    lookup = sd.set_index(["site", "date"])
+    # Registry construction selects neighbors from the complete 15-state source table.
+    # Keep that same geographic universe for validation and non-T640 reselection.
+    by_date = {str(d): g for d, g in sd.groupby("date")}
+    rows, sensitivity = [], []
+    no_non_t640_target = 0
+    insufficient_non_t640_neighbors = 0
+    for r in reg.itertuples():
+        date = str(r.date)
+        try:
+            neighbor_ids = json.loads(r.neighbor_site_ids)
+            neighbor_distances = json.loads(r.neighbor_distances_km)
+        except Exception as exc:
+            raise ValueError(f"invalid neighbor provenance JSON for {r.site} {date}: {exc}") from exc
+        if not isinstance(neighbor_ids, list) or not isinstance(neighbor_distances, list):
+            raise ValueError(f"neighbor IDs/distances must be JSON lists for {r.site} {date}")
+        if len(neighbor_ids) != len(neighbor_distances) or len(neighbor_ids) != int(r.n_neighbors):
+            raise ValueError(f"neighbor ID/distance/count mismatch for {r.site} {date}")
+        ids = list(map(str, neighbor_ids))
+        if len(set(ids)) != len(ids) or str(r.site) in set(ids):
+            raise ValueError(f"duplicate or self-neighbor in registry for {r.site} {date}")
+        day = by_date.get(date)
+        if day is None:
+            raise ValueError(f"no source site-days available for registry date {date}")
+        candidates = day[day.site != str(r.site)].copy()
+        candidates["dist_raw"] = haversine_km(float(r.lat), float(r.lon),
+                                                candidates.lat.to_numpy(), candidates.lon.to_numpy())
+        candidates = candidates[(candidates.dist_raw >= min_km) & (candidates.dist_raw <= radius)]
+        candidates = candidates.nsmallest(k, "dist_raw")
+        expected_ids = candidates.site.astype(str).tolist()
+        expected_distances = candidates.dist_raw.round(1).astype(float).tolist()
+        try:
+            stored_distances = np.asarray(neighbor_distances, dtype=float)
+        except (TypeError, ValueError):
+            raise ValueError(f"non-numeric neighbor distance for {r.site} {date}") from None
+        if expected_ids != ids or not np.allclose(expected_distances, stored_distances, rtol=0, atol=1e-9):
+            raise ValueError(f"stored neighbor IDs/distances do not reproduce from the frozen source frame for {r.site} {date}")
+
+        neighbor_classes = []
+        missing = []
+        for site in ids:
+            key = (site, date)
+            if key not in lookup.index:
+                missing.append(site)
+            else:
+                neighbor_classes.append(str(lookup.loc[key, "truth_class"]))
+        if missing:
+            raise ValueError(f"selected neighbors lack method metadata for {r.site} {date}: {missing[:5]}")
+        n_t640 = sum("T640" in c for c in neighbor_classes)
+        rows.append({"target_truth_class": str(r.truth_class), "n_neighbors": len(ids),
+                     "n_neighbor_sites_with_t640": n_t640,
+                     "n_neighbor_sites_without_t640": len(neighbor_classes) - n_t640,
+                     "n_neighbor_sites_missing_method_metadata": 0,
+                     "any_t640_neighbor": n_t640 > 0})
+
+        target_key = (str(r.site), date)
+        if target_key not in lookup.index:
+            raise ValueError(f"target lacks method metadata: {r.site} {date}")
+        target = lookup.loc[target_key]
+        if pd.isna(target.truth_non_t640):
+            no_non_t640_target += 1
+            continue
+        nb, idw = non_t640_neighbors(day, str(r.site), float(r.lat), float(r.lon), min_km, radius, k)
+        if len(nb) < min_neighbors or not np.isfinite(idw):
+            insufficient_non_t640_neighbors += 1
+            continue
+        truth_nt = float(target.truth_non_t640)
+        max_nt = max(x["pm25"] for x in nb)
+        nt_status = threshold_status(truth_nt, [x["pm25"] for x in nb], USG)
+        high_nt = nt_status["high"]
+        ceiling_nt = nt_status["ceiling"]
+        hidden_nt = nt_status["hidden_extreme"]
+        high_primary = bool(getattr(r, "high", False))
+        ceiling_primary = bool(getattr(r, "ceiling", False))
+        sensitivity.append({"target_high_primary": high_primary,
+                            "target_high_non_t640": high_nt,
+                            "target_ceiling_primary": ceiling_primary,
+                            "target_ceiling_non_t640": ceiling_nt,
+                            "target_high_status_changed": high_primary != high_nt,
+                            "neighbor_ceiling_status_changed": ceiling_primary != ceiling_nt,
+                            "target_hidden_non_t640": hidden_nt,
+                            "idw_miss_non_t640": bool(high_nt and idw < USG),
+                            "n_non_t640_neighbors": len(nb)})
+    ndf = pd.DataFrame(rows)
+    sdf = pd.DataFrame(sensitivity)
+    summary = [{"metric": "registry target site-days", "value": len(reg)},
+               {"metric": "target rows with at least one T640 neighbor", "value": int(ndf.any_t640_neighbor.sum()) if len(ndf) else 0},
+               {"metric": "target rows with missing neighbor method metadata", "value": 0},
+               {"metric": "targets lacking any non-T640 target reference", "value": no_non_t640_target},
+               {"metric": "targets lacking enough reselected non-T640 neighbors", "value": insufficient_non_t640_neighbors},
+               {"metric": "targets with non-T640 reference and enough reselected non-T640 neighbors", "value": len(sdf)},
+               {"metric": "primary high-status changes under non-T640 target reference", "value": int(sdf.target_high_status_changed.sum()) if len(sdf) else 0},
+               {"metric": "primary ceiling-status changes under non-T640 neighbor rebuild", "value": int(sdf.neighbor_ceiling_status_changed.sum()) if len(sdf) else 0},
+               {"metric": "non-T640 hidden extremes (target high AND all reselected neighbors below 35.5)", "value": int(sdf.target_hidden_non_t640.sum()) if len(sdf) else 0},
+               {"metric": "non-T640 IDW misses among non-T640 high targets", "value": int(sdf.idw_miss_non_t640.sum()) if len(sdf) else 0}]
+    return ndf, pd.DataFrame(summary), sdf
 
 
 def main():
@@ -104,39 +158,53 @@ def main():
     ap.add_argument("--dev-rows", required=True)
     ap.add_argument("--registry")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--radius", type=int, default=200)
+    ap.add_argument("--method-map", default=DEFAULT_MAP)
+    ap.add_argument("--radius", type=float, default=None)
     a = ap.parse_args()
 
-    pocs = pd.concat([poc_days(p) for p in a.aqs], ignore_index=True)
+    cfg = json.load(open(os.path.join(HERE, "design_config.json")))
+    radius = float(a.radius if a.radius is not None else cfg["neighbor_max_km"])
+    min_km, k, min_neighbors = float(cfg["neighbor_min_km"]), int(cfg["neighbors_k"]), int(cfg["min_neighbors"])
+    method_classes = load_method_classes(a.method_map)
+    # Audit every retained method code in the project's 15-state source population,
+    # not only target sites in the West confirmatory frame.
+    pocs = pd.concat([read_poc_days(p, ALL_STATES, method_classes) for p in a.aqs], ignore_index=True)
     sd = site_day_table(pocs)
-    print(f"{len(sd):,} West site-days rebuilt from {len(a.aqs)} archive(s)")
-    # instrument classes only (no values): the input to 10_score.py --truth-classes
-    sd[["site", "date", "classes", "n_poc"]].to_csv(f"{a.out}_site_day_classes.csv.gz", index=False,
-                                                     compression="gzip")
+    if sd.duplicated(["site", "date"]).any():
+        raise SystemExit("REFUSED: duplicate site/date after combining AQS archives; check overlapping years/files")
+    print(f"{len(sd):,} site-days across the 15-state source population rebuilt from {len(a.aqs)} archive(s); EPA method map {EPA_METHODS_SNAPSHOT}")
+    print(f"Method map source: {EPA_METHODS_URL}")
+    # No concentrations are written. The narrow file is the legacy scorer lookup;
+    # the detail file is for auditing target and neighbor composition.
+    sd[["site", "date", "classes", "n_poc"]].to_csv(
+        f"{a.out}_site_day_classes.csv.gz", index=False, compression="gzip")
+    sd[["site", "date", "classes", "truth_class", "n_poc", "n_t640_poc", "n_non_t640_poc",
+        "n_mixed_method_poc"]].to_csv(
+        f"{a.out}_site_day_classes_detail.csv.gz", index=False, compression="gzip")
 
-    # ---------- development set (2018-2020 smoke-supported USG+ rows) ----------
-    R = a.radius
+    # Development rows: rebuild the primary median exactly before comparing alternatives.
     dev = pd.read_csv(a.dev_rows, dtype={"site": str})
-    dev = dev[dev[f"n_{R}"] >= 3].copy()
-    dev["hidden"] = dev[f"max_{R}"] < USG
+    n_col = f"n_{int(radius)}"
+    if n_col not in dev:
+        raise SystemExit(f"REFUSED: {a.dev_rows} has no {n_col} column; supply the matching radius rows")
+    dev = dev[dev[n_col] >= min_neighbors].copy()
+    dev["hidden"] = dev[f"max_{int(radius)}"] < USG
     m = dev.rename(columns={"truth": "truth_dev"}).merge(sd, on=["site", "date"], how="left")
     if m.truth.isna().any():
-        sys.exit(f"REFUSED: {int(m.truth.isna().sum())} development rows have no rebuilt site-day; pass all "
-                 f"2018-2020 archives")
+        raise SystemExit(f"REFUSED: {int(m.truth.isna().sum())} development rows have no rebuilt site-day; pass all "
+                         "2018-2020 archives")
     gap = (m.truth - m.truth_dev).abs()
     if (gap > 1e-6).any():
-        sys.exit(f"REFUSED: rebuilt truth differs from the radius rows on {int((gap > 1e-6).sum())} rows; the "
-                 f"rules here no longer match 01_site_days.py")
-    print(f"self-check: rebuilt truth matches all {len(m):,} development rows exactly")
-    tabs = [class_table(m, f"development {R} km: all smoke-supported USG+"),
-            class_table(m[m.hidden], f"development {R} km: hidden extremes")]
-    dev_classes = pd.concat(tabs, ignore_index=True)
-    dev_classes.to_csv(f"{a.out}_dev_classes.csv", index=False)
-    print(dev_classes.to_string(index=False))
+        raise SystemExit(f"REFUSED: rebuilt primary median differs from radius rows on {int((gap > 1e-6).sum())} rows")
+    print(f"self-check: primary median-of-POC medians matches all {len(m):,} development rows exactly")
 
-    # ---------- collocated ratio on smoke-supported USG+ days: filter (or BAM) over T640 ----------
+    tabs = [class_table(m, f"development {radius:g} km: all smoke-supported USG+"),
+            class_table(m[m.hidden], f"development {radius:g} km: hidden extremes")]
+    pd.concat(tabs, ignore_index=True).to_csv(f"{a.out}_dev_classes.csv", index=False)
+
+    # Collocated technology ratios: diagnostic only, not a calibration equation.
     rows = []
-    for ref in ("filter", "bam"):
+    for ref in ("filter", "bam", "fdms", "optical_other"):
         col = f"v_{ref}"
         if col not in m or "v_t640" not in m:
             continue
@@ -147,65 +215,57 @@ def main():
             s = c[(c.v_t640 >= lo) & (c.v_t640 < hi)]
             if not len(s):
                 continue
-            r = s[col] / s.v_t640
-            rows.append({"reference": ref, "t640_bin": lab, "site_days": len(s), "sites": s.site.nunique(),
-                         "median_ratio_ref_over_t640": r.median(), "q25": r.quantile(0.25),
-                         "q75": r.quantile(0.75), "share_ref_below_35_5": float((s[col] < USG).mean())})
-    coll = pd.DataFrame(rows)
-    coll.to_csv(f"{a.out}_collocated_smoke_ratio.csv", index=False)
-    print(coll.to_string(index=False))
+            ratio = s[col] / s.v_t640
+            rows.append({"reference_class": ref, "t640_bin": lab, "site_days": len(s), "sites": s.site.nunique(),
+                         "median_ratio_reference_over_t640": ratio.median(), "q25": ratio.quantile(0.25),
+                         "q75": ratio.quantile(0.75), "share_reference_below_35_5": float((s[col] < USG).mean())})
+    pd.DataFrame(rows).to_csv(f"{a.out}_collocated_smoke_ratio.csv", index=False)
 
-    # ---------- sensitivity: how many hidden extremes survive a smaller T640 reading? ----------
+    # Illustrative stress scenarios only; 0.5 is not a validated correction factor.
     h = m[m.hidden].copy()
-    sens = []
-    alt = h.v_non_t640.where(h.v_non_t640.notna(), np.nan)
-    sens.append({"rule": "as built (median of all instruments)", "hidden_extremes": len(h),
-                 "still_at_or_above_35_5": int((h.truth >= USG).sum())})
-    both = h[h.v_non_t640.notna() & h.v_t640.notna()]
-    sens.append({"rule": "T640 plus another instrument: use the non-T640 reading", "hidden_extremes": len(both),
-                 "still_at_or_above_35_5": int((both.v_non_t640 >= USG).sum())})
-    only = h[h.classes.map(truth_class) == "T640 only"]
-    for f in (0.75, 0.6, 0.5):
-        sens.append({"rule": f"T640 only: reading x {f}", "hidden_extremes": len(only),
-                     "still_at_or_above_35_5": int((only.truth * f >= USG).sum())})
-    # whole set under the harshest rule: T640-only x 0.5, mixed -> non-T640, no-T640 unchanged
-    adj = np.where(h.classes.map(truth_class) == "T640 only", h.truth * 0.5,
-                   np.where(alt.notna(), alt, h.truth))
-    sens.append({"rule": "all hidden extremes, harshest rule (T640 only x 0.5; mixed -> non-T640)",
-                 "hidden_extremes": len(h), "still_at_or_above_35_5": int((adj >= USG).sum())})
-    sens = pd.DataFrame(sens)
-    sens.to_csv(f"{a.out}_dev_sensitivity.csv", index=False)
-    print(sens.to_string(index=False))
+    only = h[h.truth_class == "T640-only method class"]
+    mixed = h[h.truth_class == "T640 plus another method class"]
+    non_t640 = h[h.truth_class == "no T640 method class (filter, BAM, FDMS or optical other)"]
+    sens = [{"scenario": "primary median of POC medians", "n_targets": len(h),
+             "still_at_or_above_35_5": int((h.truth >= USG).sum()), "interpretation": "primary reference"}]
+    for factor in (0.75, 0.60, 0.50):
+        sens.append({"scenario": f"T640-only POC-day x {factor:.2f}", "n_targets": len(only),
+                     "still_at_or_above_35_5": int((only.truth * factor >= USG).sum()),
+                     "interpretation": "illustrative stress factor, not a validated correction"})
+    # Mixed target site-days use only non-T640 POC-days; no-T640 rows retain the primary median.
+    adjusted = pd.concat([mixed.assign(adjusted=mixed.truth_non_t640),
+                          non_t640.assign(adjusted=non_t640.truth)], ignore_index=True)
+    sens.append({"scenario": "mixed target site-days use non-T640 POC median; no-T640 unchanged",
+                 "n_targets": len(adjusted), "still_at_or_above_35_5": int((adjusted.adjusted >= USG).sum()),
+                 "interpretation": "instrument-composition sensitivity, not a correction"})
+    pd.DataFrame(sens).to_csv(f"{a.out}_dev_sensitivity.csv", index=False)
 
-    # ---------- the development case study ----------
-    case = pocs[(pocs.site == "06-051-0001") & (pocs.date.between("2020-09-01", "2020-11-30"))]
+    # Spanish Fork case remains a development illustration, not confirmatory evidence.
+    case = pocs[(pocs.site == "06-051-0001") & pocs.date.between("2018-09-01", "2018-09-30")]
     if len(case):
-        cp = case.pivot_table(index="date", columns="cls", values="v", aggfunc="median").reset_index()
-        if {"filter", "t640"} <= set(cp.columns):
-            cp["filter_over_t640"] = cp["filter"] / cp["t640"]
+        cp = case.pivot_table(index="date", columns="classes", values="v", aggfunc="median").reset_index()
         cp.to_csv(f"{a.out}_case_06-051-0001.csv", index=False)
-        both = cp.dropna(subset=["filter", "t640"]) if "filter" in cp else cp.iloc[0:0]
-        smoky = both[both.t640 >= 100]
-        if len(smoky):
-            print(f"case 06-051-0001: on {len(smoky)} sampling days with T640 >= 100, the filter FRM read "
-                  f"{smoky.filter_over_t640.median():.2f} x the T640 (range {smoky.filter_over_t640.min():.2f}-"
-                  f"{smoky.filter_over_t640.max():.2f})")
 
-    # ---------- the 2021-2025 automated frame (counts only) ----------
     if a.registry:
+        if not np.isclose(radius, float(cfg["neighbor_max_km"])):
+            raise SystemExit("REFUSED: registry audit radius must match design_config.json; rebuild registry and all dependent inputs first")
         reg = pd.read_csv(a.registry, dtype={"site": str})
-        reg = reg[reg.eligible_row.astype(bool)] if "eligible_row" in reg else reg
-        rr = reg.merge(sd[["site", "date", "classes"]], on=["site", "date"], how="left")
-        if rr.classes.isna().any():
-            print(f"note: {int(rr.classes.isna().sum())} registry rows have no rebuilt site-day (archives missing?)")
-        rr = rr.dropna(subset=["classes"])
+        if "eligible_row" in reg:
+            reg = reg[reg.eligible_row.astype(bool)].copy()
+        rr = reg.merge(sd[["site", "date", "classes", "truth_class"]], on=["site", "date"], how="left")
+        if rr.truth_class.isna().any():
+            raise SystemExit(f"REFUSED: {int(rr.truth_class.isna().sum())} registry targets lack method metadata")
         hi = rr.high.astype(bool)
         ce = rr.ceiling.astype(bool)
         ft = pd.concat([class_table(rr[hi], "2021-2025 frame: eligible highs"),
                         class_table(rr[hi & ce], "2021-2025 frame: hidden extremes (ceiling highs)"),
                         class_table(rr[~hi], "2021-2025 frame: eligible lows")], ignore_index=True)
         ft.to_csv(f"{a.out}_frame_classes.csv", index=False)
-        print(ft.to_string(index=False))
+        nd, ns, _ = _neighbor_audit(rr, sd, radius, min_km, k, min_neighbors)
+        nd.to_csv(f"{a.out}_frame_neighbor_classes.csv", index=False)
+        ns.to_csv(f"{a.out}_frame_non_t640_sensitivity_summary.csv", index=False)
+        print("Frame target and neighbor method-class counts written; non-T640 sensitivity reselects neighbors and "
+              "reports aggregates only. A corresponding AI comparison requires regenerated inputs/prompts.")
 
 
 if __name__ == "__main__":

@@ -1,40 +1,41 @@
-# Smoke episode screening and confirmatory registry, v14 (Nov 30, 2026)
+# Smoke episode screening and confirmatory registry, v16.1 (Dec 2, 2026)
 
 Screening only. These are algorithmic candidates, not confirmed independent
 smoke events, and no AI data has been generated.
 
 ## Reproduce from scratch
 
-1. Download EPA AirData daily PM2.5 (parameter 88101) for 2021, 2022, 2023,
-   2024, 2025 from https://aqs.epa.gov/aqsweb/airdata/download_files.html
-   (`daily_88101_<year>.zip`) and unzip.
-2. `python 01_site_days.py daily_88101_2021.csv ... daily_88101_2025.csv site_days.csv.gz`
-   Expected: 592,273 site-days, 430 sites (v10; also writes `site_days_qc.csv`).
-3. `python 02_hms_overlay.py site_days.csv.gz hms_cache/ high_with_hms.csv.gz`
-   Downloads NOAA HMS smoke polygons for the 755 high dates. Expected: 4,107 high
-   site-days; plume density 0/1/2/3 = 1,478/351/572/1,706.
-4. `python 03_episodes.py high_with_hms.csv.gz episodes.csv site_days_episode.csv.gz`
-   Expected: 545 candidates, 56 eligible.
-5. `python 04_families.py episodes.csv candidate_smoke_episodes_v2.csv family_sensitivity.csv`
-   Expected: 27 families under the primary 800 km / 3 day rule.
-6. `python 05_review_sheet.py candidate_smoke_episodes_v2.csv review_sheet.csv`
-   v13: each partner fills their own copy in `review_packet/` alone, then
-   `python 09_merge_reviews.py review_sheet.csv review_packet/primary_reviewer_A.csv review_packet/primary_reviewer_B.csv merged_review_sheet.csv`
-   writes the sheet step 7 reads and a list of disagreements to settle in
-   writing (see `review_packet/README.md`).
-
-7. `python 06_build_registry.py site_days.csv.gz candidate_smoke_episodes_v2.csv site_days_episode.csv.gz review_sheet.csv hms_cache/ registry/ [--automated] [--max-km 150]`
-   (v11, PROPOSED) Every West site-day inside a kept episode's footprint
-   (within 150 km of a same-day episode high), high or below the line, with
-   plume density, neighbors, and the ceiling flag. Refuses until every review
-   decision is filled in, unless `--automated` (a labeled sizing run). Also
-   writes the exclusion ledger. `PRIVATE_registry.csv.gz` holds reference
-   values and is not committed.
-8. `python 07_sample_confirmatory.py registry/ sample/ --cap 15 --seed <seed>`
-   (v11, PROPOSED) Stratified sample per family x high/low x ceiling, ceiling
-   highs in full, with inclusion probabilities and design weights. Adapted
-   from ChatGPT's v10 scaffold. Refuses an unreviewed registry unless
-   `--sizing-only`. Tests: `python -m pytest tests`.
+1. Download EPA AirData daily PM2.5 (parameter 88101) for 2018-2025 from
+   https://aqs.epa.gov/aqsweb/airdata/download_files.html (`daily_88101_<year>.zip`) and unzip.
+2. `python 01_site_days.py daily_88101_2018.csv ... daily_88101_2025.csv site_days.csv.gz`
+   writes POC-day median aggregation, `n_pocs` (and legacy `n_instruments` alias), and `site_days_qc.csv`.
+3. **Reference aggregation sensitivity (before protocol freeze)** --
+   `python 10_reference_sensitivity.py daily_88101_2018.csv ... daily_88101_2025.csv --out reference_sensitivity`.
+   Runs across all 15 project states; compares median-of-POC medians with maximum-POC and non-T640 alternatives,
+   counts threshold flips and reports method-class composition. For a designated-primary sensitivity, obtain the
+   date-ranged AQS Primary Monitor Periods export and pass `--primary-periods primary_monitor_periods.csv`.
+   The script uses the primary POC when present and averages available collocated POC-day values when it is missing.
+   See `PRIMARY_MONITOR_PERIODS.md`; do not use lowest POC or POC 1 as a proxy. This is Appendix N-inspired, not
+   an official regulatory site record.
+4. `python 02_hms_overlay.py site_days.csv.gz hms_cache/ high_with_hms.csv.gz`
+   downloads NOAA HMS smoke polygons for the high dates.
+5. `python 03_episodes.py high_with_hms.csv.gz episodes.csv site_days_episode.csv.gz`
+   builds candidate smoke episodes.
+6. `python 04_families.py episodes.csv candidate_smoke_episodes_v2.csv family_sensitivity.csv`
+   assigns episode families.
+7. `python 05_review_sheet.py candidate_smoke_episodes_v2.csv review_sheet.csv`
+   creates the review roster. Each partner fills their own copy in `review_packet/` alone, then runs:
+   `python 09_merge_reviews.py review_sheet.csv review_packet/primary_reviewer_A.csv review_packet/primary_reviewer_B.csv merged_review_sheet.csv`.
+   This writes the merged sheet, disagreements, category-level kappa for the 52 substantive West candidates,
+   separate scope agreement for the four Southeast exclusions, exact merge-target agreement and confusion matrices.
+   For each West keep/merge, both reviewers must each supply two distinct source URLs they actually read.
+8. `python 06_build_registry.py site_days.csv.gz candidate_smoke_episodes_v2.csv site_days_episode.csv.gz merged_review_sheet.csv hms_cache/ registry/ [--automated] [--max-km 150]`
+   builds the reviewed West site-day frame, footprints, neighbors and ceiling flags. It refuses until every review
+   decision is filled in, unless `--automated` (a labeled sizing run). The private registry stores exact selected
+   neighbor site IDs/distances for target-and-neighbor method auditing; reference values are not committed.
+9. `python 07_sample_confirmatory.py registry/ sample/ --cap 15 --seed <seed>`
+   creates the stratified sample with inclusion probabilities and design weights. It refuses an unreviewed
+   registry unless `--sizing-only`.
 
 Shortcut: `high_with_hms.csv.gz` and `site_days_episode.csv.gz` are included,
 so steps 4-6 run without any downloads.
@@ -50,10 +51,35 @@ dropped 1-2 site groups, 58 (76%) are hidden extremes; of 1,419 in kept
 episodes, 141 (10%). These numbers size the decision and the budget; they
 are not the confirmatory sample.
 
+## v16.1 (reference and review integrity)
+
+- `01_site_days.py` explicitly calls the grouping unit a POC-day, records POC counts (with `n_instruments` retained
+  as a legacy alias), multi-POC site-days and POC-days with multiple method codes.
+- `aqs_88101_method_classes.csv` is a dated, fail-closed method-code lookup. Unknown method codes stop the audit;
+  273 (Met One OPX 1025) is not grouped with T640, and FDMS is not collapsed into generic "other". The old v15
+  target-only CSVs are archived under `pilot/archive/v15_target_only/` and must not be used as v16.1 evidence.
+- `10_reference_sensitivity.py` compares median-of-POC medians with maximum-POC and non-T640 alternatives. It now
+  also accepts authoritative date-ranged AQS Primary Monitor Periods metadata through `--primary-periods`; the
+  normalized input schema and limitations are in `PRIMARY_MONITOR_PERIODS.md`. The daily AirData file alone does
+  not include those historical designations. No lowest-POC proxy is permitted.
+- `06_build_registry.py` writes private `neighbor_site_ids` and `neighbor_distances_km`. `21_truth_instrument_audit.py`
+  classifies targets AND selected neighbors, then reselects a non-T640 neighbor set for an aggregate frame
+  sensitivity. 0.75/0.60/0.50 multipliers are stress scenarios, not validated corrections.
+- `09_merge_reviews.py` computes kappa only on substantive West candidates; scope-only Southeast exclusions are
+  reported separately. It adds exact merge-target agreement and confusion matrices. Each reviewer needs two
+  distinct source URLs for every West keep/merge; `06_build_registry.py` rechecks the merged output.
+- `08_prompts.py` asks for the actual site-day median of POC-level 24-hour values, and calls masked prompts
+  identifier-masked rather than anonymous.
+- The regression comparison `arm_b - ctx_reg` is exploratory/unequal-information, not a fair model-class test.
+- The scorer reports family-weighted and design-weighted false-alarm prices, low-answer missingness scenarios,
+  and SEDI's answered-low denominator explicitly. A repeat-consistent frame direction is descriptive, not a
+  significance test or winner declaration.
+
 ## v16 (after the Gemini audit)
 
 - `09_merge_reviews.py` writes `<out>_agreement.csv`: observed agreement and Cohen's kappa for the decision (keep,
-  exclude, merge) and for surface smoke evidence, computed before disagreements are settled. Test:
+  exclude, merge) and for surface smoke evidence, computed before disagreements are settled. v16.1 restricts this
+  kappa to the 52 substantive West candidates and reports scope exclusions separately. Test:
   `tests/test_merge_kappa.py`; the e2e checks it.
 - `07_sample_confirmatory.py` refuses an IDW value in [35.4995, 35.5), where 3-decimal rounding and EPA's one-decimal
   truncation would disagree (none in 2018-2025).
@@ -68,8 +94,9 @@ are not the confirmatory sample.
   "No Events" / "Events Included" / "Events Excluded", drops "Concurred Events Excluded" rows and stops on
   anything unknown. Checked against the live API (test account) and the 2020 file on Dec 1, 2026. Test:
   `tests/test_aqs_api.py`. Uses: post-cutoff probe controls and the optional Study 2.
-- The 2021-2025 automated frame's truth instruments (`../pilot/21_truth_instrument_audit.py`): 172 of 177
-  hidden extremes rest on filter, beta or other non-T640 instruments; 5 on a T640 alone.
+- The v16 target-only audit found 172 of 177 hidden extremes on non-T640 target streams. v16.1 supersedes that
+  limited check with method-code-based target AND neighbor classification; run it on the rebuilt registry before
+  using the old count as a portfolio claim.
 
 ## v14 (after the ChatGPT v13 audit)
 
@@ -83,8 +110,8 @@ are not the confirmatory sample.
 ## v13 (after the ChatGPT v12 audit)
 
 - **Review gate.** `06_build_registry.py` refuses a kept or merged episode
-  unless `ground_consistent = yes` (both reviewers) and every source is an
-  http(s) link, and needs `reviewer_A_signed` and `reviewer_B_signed`
+  unless `ground_consistent = yes` (both reviewers) and each reviewer supplies
+  two distinct http(s) source links, and needs `reviewer_A_signed` and `reviewer_B_signed`
   ("YYYY-MM-DD INITIALS", a real date, different initials). A link check
   cannot prove a source is true; both partners still read every source.
 - **Independent reviews.** `09_merge_reviews.py` (new) merges the two files,
@@ -151,7 +178,7 @@ are not the confirmatory sample.
   file: `site_days_2021_2025_qc.csv`.
 - Effect on 2021-2025: 64,444 site-days changed value (median 0.5 ug/m3),
   1,576 disappeared (mostly 2025 days with only the original stream), and 32
-  fell from USG+ to below the line. Eligible candidates went from 59 to 56 and
+  fell from 35.5-threshold-high to below the line. Eligible candidates went from 59 to 56 and
   families from 29 to 27. Lost: E046 (New Mexico, Jun 8-9, 2021), two July 2021
   Southeast candidates; E043 (Colorado, Aug 2021) shrank to one day. The
   January 2025 Los Angeles candidate is now E028.
@@ -179,4 +206,5 @@ are not the confirmatory sample.
 - Several fires feeding one plume over the same region and days count as ONE
   exposure episode.
 - QC choices (sample durations kept, exceptional-event rows, 75% completeness,
-  median across instruments) need sensitivity checks before the protocol freeze.
+  median across POC-day summaries) need the maximum-POC and non-T640 sensitivities
+  before the protocol freeze. POC is not assumed to be a unique physical instrument.

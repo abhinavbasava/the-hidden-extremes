@@ -43,13 +43,15 @@ def test_unknown_estimator_refused():
 
 def test_instrument_classes():
     t = load("21_truth_instrument_audit.py")
-    assert t.instrument_class("Teledyne T640X at 16.67 LPM (Corrected) - Broadband spectroscopy") == "t640"
-    assert t.instrument_class("Met One BAM-1020 Mass Monitor w/VSCC - Beta Attenuation") == "bam"
-    assert t.instrument_class("R & P Model 2025 PM-2.5 Sequential Air Sampler w/VSCC - Gravimetric") == "filter"
-    assert t.instrument_class("Thermo Scientific TEOM 1405-DF Dichotomous FDMS - FDMS Gravimetric") == "other"
-    assert t.truth_class("t640") == "T640 only"
-    assert t.truth_class("filter+t640") == "T640 plus another instrument"
-    assert t.truth_class("bam+filter") == "no T640 (filter, BAM or other)"
+    assert t.instrument_class(638) == "t640"  # aligned T640X
+    assert t.instrument_class(184) == "bam"  # Thermo SHARP / beta attenuation
+    assert t.instrument_class(118) == "filter"  # gravimetric FRM
+    assert t.instrument_class(182) == "fdms"  # FDMS gravimetric, not generic "other"
+    assert t.instrument_class(195) == "optical_other"  # GRIMM light scattering
+    assert t.instrument_class(273) == "optical_other"  # Met One OPX 1025, not T640
+    assert t.truth_class("t640") == "T640-only method class"
+    assert t.truth_class("filter+t640") == "T640 plus another method class"
+    assert t.truth_class("bam+filter") == "no T640 method class (filter, BAM, FDMS or optical other)"
 
 
 def test_development_findings_reproduce_the_audited_numbers():

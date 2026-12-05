@@ -1,5 +1,10 @@
-"""Step 12: the contextual conventional comparator (a non-AI method with the same
-environmental information as arm_b). v7.1.
+"""Step 12: a secondary contextual conventional regression comparator. v7.1.
+
+The regression receives the same eight-point wind-direction category as arm_b,
+encoded as circular sine/cosine features. It remains feature-compressed:
+arm_b also receives individual neighbor bearings and values, while the regression
+uses IDW, maximum-neighbor and nearest-distance summaries. Its arm_b comparison
+is exploratory, not a fair model-class comparison.
 
 Everything below is fixed BEFORE any AI result exists. Nothing may change after
 the team sees AI output.
@@ -26,9 +31,12 @@ against context_lib.plume and the run stops on any disagreement. Rows need
 Model: least squares on y = log(max(PM2.5, 0) + 1). Predictors:
   log(IDW + 1), log(max neighbor + 1), log(nearest neighbor km),
   plume Light / Medium / Heavy (none = reference), plume-unavailable flag,
-  mean temperature F, dew point F, mean wind knots, precipitation in,
-  precipitation-missing flag, weather-missing flag,
+  mean temperature F, dew point F, circular sine/cosine of the same eight-point
+  wind-direction category shown to arm_b, wind-direction-missing flag,
+  precipitation in, precipitation-missing flag, weather-missing flag,
   sin and cos of month, West-region flag.
+  Not supplied: individual neighbor bearings or individual neighbor values.
+  Arm B sees those additional features, so arm_b - ctx_reg is exploratory only.
 Missing weather -> training means + flag. Missing precipitation -> 0 + flag.
 Missing HMS file -> plume dummies 0 + plume-unavailable flag (never "no smoke").
 Negative EPA readings are floored at 0 inside this model only.
@@ -84,7 +92,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-from comparator_lib import DENS, FEATURES, SEED, USG, VARIANTS, fit, predict, raw_features, scores
+from comparator_lib import DENS, FEATURES, FEATURE_SCHEMA_VERSION, SEED, USG, VARIANTS, fit, predict, raw_features, scores
 from context_lib import NAMES as CONTEXT_NAMES
 from context_lib import Context, RANK, neighbors
 
@@ -214,7 +222,9 @@ allv.to_csv(os.path.join(a.outdir, "comparator_predictions_all_variants.csv"), i
 allv[["target_id"]].assign(ctx_reg=allv[chosen]).to_csv(os.path.join(a.outdir, "comparator_predictions.csv"), index=False)
 from protocol_lib import config_sha  # noqa: E402  (v12: stamp the design rule the comparator was built under)
 
-json.dump({"selected_variant": chosen, "lowest_mae_variant": mae_best, "design_config_sha256": config_sha(),
+json.dump({"selected_variant": chosen, "lowest_mae_variant": mae_best,
+           "feature_schema_version": FEATURE_SCHEMA_VERSION,
+           "design_config_sha256": config_sha(),
            "selection_rule": ("lowest pooled leave-one-year-out balanced error on smoke-supported days "
                               "(0.5 miss rate + 0.5 false-alarm rate, Medium/Heavy HMS); ties -> lower population MAE"),
            "excluded_target_site_days": int(is_target.sum()),

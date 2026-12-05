@@ -7,7 +7,7 @@ or document in v15; "Team" means only the partners can do it.
 
 | Weakness | Evidence | Fix | Status |
 |---|---|---|---|
-| A "truth" value can be an instrument artifact in smoke | The largest development hidden extreme (Mammoth Lakes, Oct 23, 2020, 295.2) rests on a T640X alone; its collocated filter read 0.54 of the T640X on smoky days. EPA: "large positive and negative" T640 artifacts in smoke (Long et al. 2023); light-scattering FEMs read 28% above filters on average (Khan et al. 2024) | `21_truth_instrument_audit.py`: 120 of 133 development hidden extremes survive the harshest correction; 172 of 177 frame hidden extremes rest on non-T640 instruments; descriptive sensitivity in the scorer | Done (PROPOSED) |
+| A "truth" value can be an instrument artifact in smoke | The largest development hidden extreme (Mammoth Lakes, Oct 23, 2020, 295.2) rests on a T640X alone; its collocated filter read 0.54 of the T640X on smoky days. The v15 source access for some instrument papers was abstract-level. | v15 target-only name-based counts (120/133 and 172/177) are preliminary, do not audit neighbors and are superseded by v16.1 method-code/neighbor sensitivity. 0.5 is a stress scenario, not a correction. | Open until raw archive and rebuilt registry audit is run |
 | The poster case was not checked | Same | Spanish Fork, UT, Sep 14, 2018 (filter 71.5, beta 68.6, neighbors at most 9.6) | Done (`portfolio/CASE_STUDY_VALIDATION.md`) |
 | Row sets differ between figures (2,339 vs 2,358) | ChatGPT v14 | `portfolio/SOURCE_POPULATIONS.md`; `20_development_findings.py` | Done |
 | Development years unbalanced | 71.7% of rows from 2020; 2019 has 7 | Say "2018-2020 observations" | Done (docs); Team (writing) |

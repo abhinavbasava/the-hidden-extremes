@@ -1,12 +1,14 @@
-# Pilot, v14 (Nov 30, 2026)
+# Engineering pilot and confirmatory pipeline, v16.1 (Dec 2, 2026)
 
 Engineering pilot on 50 site-days from **2020**, kept out of the 2021-2025
 confirmatory data. Pilot numbers never enter the final analysis, and nobody
 changes the hypothesis because of them. A null pilot is fine; its job is to
 find code and prompt problems.
 
-Terminology: 35.5 ug/m3 is where the 24-hour PM2.5 AQI enters "Unhealthy for
-Sensitive Groups." Days at or above it are **USG+ days**. "Hazardous" is a
+Terminology: 35.5 ug/m3 is the 24-hour PM2.5 AQI concentration breakpoint associated with the
+start of "Unhealthy for Sensitive Groups." Because this study scores a median across POC-level
+site-day summaries rather than the designated-primary/combined site record, call outcomes
+**35.5-threshold-high site-days**, not official EPA AQI-category days. "Hazardous" is a
 different AQI category (225.5 and up); never use it for this threshold.
 
 ## Run it
@@ -46,6 +48,13 @@ scoring key, the analysis plan or the comparator predictions changed after
 they were frozen; `raw_sources_manifest.csv` hashes the original EPA archives. `00_download_sources.py sources_manifest.csv downloads/`
 re-downloads every source file and checks its SHA-256
 (`comparator_sources_manifest.csv` lists the 1,822 comparator training files).
+Both `pilot/01_site_days.py` and `episodes/01_site_days.py` now fail closed on any retained
+88101 method code absent from the dated EPA map `episodes/aqs_88101_method_classes.csv`.
+The map hash and snapshot date are recorded by `13_freeze_plan.py`. A successful code-map
+lookup does not prove the map covers every historical code until all 2018-2025 raw archives
+have been processed. The research-defined median of POC-level values is not represented as
+EPA's designated-primary or combined site record; POC 1 is not a primary-monitor flag.
+
 Keep API keys in environment variables (`ANTHROPIC_API_KEY` or
 `OPENAI_API_KEY`), never in a file, the ZIP or a chat. Cost: 750 short
 requests, under $0.20 on Claude Haiku 5.5 (v13 estimate) and roughly $1-2 on a
@@ -56,7 +65,7 @@ mid-tier model.
 |  | Neighbors only (km + values) | + Environment (plume, weather, wind, neighbor directions) |
 |---|---|---|
 | **Identified** (site, place, date, neighbor names) | arm_n | arm_b |
-| **Anonymous** (no place, region, month or date) | arm_n_masked | arm_b_masked |
+| **Identifier-masked** (no explicit place, region, month or date) | arm_n_masked | arm_b_masked |
 
 - arm_a: identifiers only, no data ("just ask the AI").
 - idw: inverse-distance weighting of the same neighbors.
@@ -65,23 +74,28 @@ mid-tier model.
   leave-one-site-out code as the AI inputs (`context_lib.py`), validated
   leave-one-year-out on 2018, 2019 and 2020. Details below.
 
-**Primary (practical):** arm_b vs IDW, miss rate on smoke-supported USG+ days
-(truth >= 35.5 under a Medium or Heavy HMS plume), in the **primary
-population: Western states, adjudicated wildfire-smoke episodes, any month**
-(proposed in v9; May-October and July-October are pre-specified season
-sensitivities; the scorer enforces whatever `analysis_plan.json` says).
-Directional hypothesis (AI misses more), two-sided intervals. The estimand is
-the mean over units (smoke-event families in the confirmatory study) of the
-within-unit difference in miss rate. Two separate questions, both reported:
-- Q1 difference: does the 95% unit t interval exclude 0, AND does the exact
-  sign-flip test give p < 0.05? (v10)
-- Q2 equivalence: does the 98% studentized bootstrap interval sit inside
-  +/-5 points? Inside +/-9? (v10; see "Interval rules" below)
+**Primary (finite-frame):** arm_b minus IDW in the family-weighted miss rate on smoke-supported 35.5-threshold-high site-days
+(truth >= 35.5 under a Medium or Heavy HMS plume), within the **primary population: Western states,
+adjudicated wildfire-smoke episodes, any month** (the scorer enforces `analysis_plan.json`). The known-frame
+estimator subtracts the exact IDW frame miss rate from the design-weighted AI miss-rate estimate. Its bound covers
+the design-based high-day sampling component only, conditional on selected reference values and realized outputs.
+The directional hypothesis is AI misses more, but the finite-frame result is descriptive and is not a
+significance test or a claim about future fires.
 
-The ratio of miss rates (AI / IDW) sits beside every difference, so 25% vs 17%
-reads as "47% more misses", whatever Q2 says. "No difference detected" is
-never reported as "AI matches IDW". Everything is also scored for all regions
-and months, labelled exploratory.
+The primary site-day AI estimate is the median of three repeats when at least two parse; fewer than two valid
+repeats is unavailable. Each single-repeat estimate and the repeat-straddle share are reported separately as a
+generation-stability diagnostic. Measurement, episode-adjudication, generation, selection and external-
+generalization uncertainties remain.
+
+**Generalization/diagnostic questions (not the primary finite-frame claim):**
+- Q1: does the 95% unit t interval exclude 0 AND does the sign-flip test give p < 0.05? Its 5% error guarantee
+  depends on the family-difference assumptions described in the analysis plan; it is a diagnostic, not a
+  finite-frame winner test.
+- Q2: does the 98% studentized bootstrap interval sit inside +/-5 or +/-9 points? Descriptive sensitivity only;
+  no equivalence or safety claim.
+
+The ratio of miss rates (AI / IDW) sits beside every difference. "No difference detected" is never reported as
+"AI matches IDW". Everything is also scored for all regions and months, labelled exploratory.
 
 **Interval rules (v10), chosen by `15_inference_simulation.py` before any AI
 output.** The simulation uses the real family sizes (22 May-October, 23 all
@@ -134,18 +148,19 @@ recoveries and losses cancelled.
 
 **Ceiling diagnostic (v9, exploratory, input-known):** IDW is a weighted
 average, so it can never exceed its largest neighbor. On 2018-2020 data
-(v10 rebuild), 120 of 2,339 smoke-supported USG+ days had every neighbor
+(200 km development sizing, v10 rebuild), 120 of 2,339 smoke-supported USG+ days had every neighbor
 below 35.5, and IDW missed all 120 (30% of its misses; ChatGPT found this in
-v8, and it reproduces). The selected regression missed all 120 too.
+v8, and it reproduces). The selected regression missed all 120 too. Recompute
+this denominator for the jointly approved frozen radius and adjudicated frame.
 The scorer reports misses and false alarms separately for these days, so the
 poster can ask whether the AI recovers extremes IDW cannot see, and at what
 false-alarm cost.
 
-**Key secondary:** arm_n_masked vs IDW (identical information); arm_b vs
-ctx_reg (similar information).
-**Exploratory** (labelled in every output, no claims without replication):
-arm_a vs IDW, ctx_reg vs IDW, environment effect, identifier effect,
-interaction, failure analysis, compression slope, all secondary metrics.
+**Key secondary:** arm_n_masked vs IDW (the same neighbor values and distances are supplied to both methods).
+**Exploratory:** arm_b vs ctx_reg is an unequal-information comparison. Arm B receives wind direction and neighbor
+bearings; the regression does not, and it compresses neighbor-level values into IDW/max/nearest-distance summaries.
+Do not describe it as a fair model-class comparison. Other exploratory analyses: arm_a vs IDW, ctx_reg vs IDW,
+environment effect, identifier effect, interaction, failure analysis, compression slope and other secondary metrics.
 The identifier effect and interaction show reliance on identity; they do not
 prove memorization.
 
@@ -398,23 +413,53 @@ helped choose the variant (only the 50 target site-days were excluded).
   neighbor below 35.5), so the pilot cannot test the ceiling key secondary.
   It tests plumbing (ChatGPT v10 audit).
 
+## v16.1: reference, review and scoring integrity fixes
+
+**Reference target.** The prompt now asks for the site-day summary actually used as truth: the median of retained
+POC-level 24-hour averages at that site/date. POC is an AQS parameter-occurrence code, not proof of a distinct
+physical instrument. `episodes/10_reference_sensitivity.py` compares the primary median with maximum-POC and
+non-T640 alternatives. A designated-primary-monitor sensitivity is not claimed because the daily input has no such
+flag.
+
+**Method-code audit.** `episodes/aqs_88101_method_classes.csv` is a dated EPA method-code map. Unknown codes stop
+the audit. The target AND every selected neighbor are classified; a non-T640 sensitivity reselects the neighbor
+network as well as the target reference. The 0.75/0.60/0.50 T640-only multipliers are illustrative stress scenarios,
+not validated correction factors. A full AI sensitivity under changed neighbor inputs would require new prompts and
+AI outputs.
+
+**Direction is descriptive.** The frame bound covers the design-based high-day sampling component, conditional on
+the chosen reference values and realized model outputs. A direction is described only when the bound excludes zero
+and all three single-repeat estimates agree. It is not a significance test or winner declaration. Measurement,
+adjudication, generation, selection and external-generalization uncertainties remain.
+
+**False-alarm price and SEDI.** The miss result is paired with family-weighted answered-case false alarms, the
+family-weighted all-missing-quiet/all-missing-alarm scenarios, and design-weighted answered-case scorecard rates.
+SEDI is design-weighted and conditional on answered low days; low-day coverage and missingness scenarios are
+reported separately. These are descriptive metrics, not extra hypothesis tests.
+
+**Comparator fairness.** `arm_b - ctx_reg` is exploratory and unequal-information: arm B receives wind direction
+and neighbor bearings that the regression does not. The shared-input secondary is `arm_n_masked - idw`.
+
+**Review agreement.** `09_merge_reviews.py` calculates kappa on substantive West candidates only; Southeast scope
+exclusions are reported separately. Exact merge-target agreement and confusion matrices are also written. Every
+West keep/merge needs two distinct source URLs from each reviewer, rechecked by the registry builder.
+
+**Identifier masking.** The masked prompts omit explicit identifiers but are not guaranteed unidentifiable;
+neighbor and weather context can still permit location or event inference.
+
 ## v16: after the Gemini audit
 
-**Direction needs repeat agreement (PROPOSED).** The frame result states "AI missed FEWER/MORE" only when the frame
-bound excludes zero and all three single-repeat estimates lie on that side of zero. Under a census of highs the
-bound has zero width, so the verdict now says so and prints the generation range beside it.
+**Direction needs repeat agreement (v16; wording superseded by v16.1).** The frame result requires all three
+single-repeat estimates to agree with the bound's direction. v16.1 now calls this a descriptive stability screen,
+not a significance test or winner declaration.
 
-**False-alarm price (PROPOSED).** Every miss result is printed with arm_b's and IDW's false-alarm rates on the same
-families' smoke-supported days below the line (`false_alarm_smoke_arm_b`, `false_alarm_smoke_idw` in the inference
-table). An over-predicting method can no longer look good on misses alone. The scorecard adds SEDI (Ferro and
-Stephenson 2011), which keeps its meaning as events get rarer.
+**False-alarm price (v16; weighting and missingness disclosure superseded by v16.1).** The scorecard adds SEDI;
+v16.1 distinguishes family-weighted primary false-alarm rates from design-weighted scorecard rates and exposes
+missing-low-answer scenarios.
 
 **Threshold rule.** EPA's AQI rules truncate PM2.5 to one decimal before comparing (40 CFR 58 App. G). On the 0.1
 grid that equals comparing the raw value, which the code does. The sampler refuses an IDW value in [35.4995, 35.5),
 the only place 3-decimal rounding could disagree; none exists in 2018-2025.
-
-**Reviewer agreement.** `../episodes/09_merge_reviews.py` writes observed agreement and Cohen's kappa for the
-decision and the surface-smoke answer before any disagreement is settled.
 
 **Checked and already in place:** prompts never mention 35.5, USG+ or severity, and list neighbors by distance; the
 regression comparator fits log(PM2.5 + 1); the compression slope is on the log scale; effort and thinking are frozen;
@@ -438,13 +483,13 @@ missing, extra, duplicated or re-prompted answer or mixed returned models. A par
 `max_tokens` stops makes the result INCONCLUSIVE. Weak (2-decimal) matches are reported beside verbatim
 (4-decimal) ones. Fixed a v14 defect: one row could be drawn into two strata. Run it with the frozen settings.
 
-**Truth instrument (Claude's check of ChatGPT's case study).** `21_truth_instrument_audit.py` rebuilds every West
-site-day with the `01_site_days.py` rules (it checks itself against all 2,586 development rows) and records which
-instrument classes made each truth value. Development hidden extremes: 114 of 133 rest on non-T640 instruments;
-under the harshest rule (T640-only readings halved) 120 of 133 survive. The 2021-2025 frame: 172 of 177. The
-largest development case (Mammoth Lakes, 295.2) rests on a T640X whose collocated filter read 0.54 of it on smoky
-days, so the figures now annotate Spanish Fork, UT (filter 71.5, beta 68.6; neighbors at most 9.6).
-`10_score.py --truth-classes` adds a descriptive sensitivity without T640-only truths (PROPOSED).
+**Truth instrument (v16.1 replaces the v15 target-only audit).** `episodes/aqs_88101_method_classes.csv` classifies
+88101 methods by numeric EPA Method Code and fails closed on unknown codes. `21_truth_instrument_audit.py` audits
+targets AND selected neighbors, reselects the non-T640 neighbor network and reports aggregate frame sensitivity.
+Run it on every raw 2018-2025 archive and a rebuilt private registry before reporting any instrument counts. The
+0.75/0.60/0.50 T640-only multipliers are illustrative stress scenarios, not calibrated corrections. A full AI
+comparison under a changed neighbor network requires regenerated prompts and outputs. Spanish Fork, UT (filter
+71.5, beta 68.6; neighbors at most 9.6) remains a development case candidate, pending neighbor method audit.
 
 **Development findings in one command.** `20_development_findings.py` writes `development_findings.csv`:
 severity of hidden extremes, the year imbalance (71.7% from 2020), the common-target radius comparison (398 vs
@@ -475,13 +520,17 @@ answer. (v15 correction: v14 added that "the claim matches the unit it generaliz
 how the reviewed events count; it does not make the result transfer to future fires. That question is the
 assumption-dependent Q1 diagnostic, and the primary claim stays inside the reviewed historical frame.)
 
-**What the bound covers.** Sampling only, conditional on fixed potential AI answers under the frozen
-settings (one realization per site-day). Generation variability: the frame estimate from each single arm_b
-repeat, reported as a range, plus the straddle share. Generalization to other fires: the Q1 diagnostic.
+**What the bound covers.** The bound covers the design-based high-day sampling component, conditional on the
+selected reference values and realized outputs under frozen settings. The primary site-day estimate is the median
+of three repeats when at least two parse; fewer than two is unavailable. The three single-repeat estimates and
+repeat-straddle share describe generation variability. Measurement, episode-adjudication, generation, selection and
+external-generalization uncertainty remain. Generalization to other fires: the assumption-dependent Q1 diagnostic.
 When the domain cuts through sampling cells, the scorer states no bound and no direction.
 
 **Forecaster's scorecard.** `<scores>_contingency.csv`: design-weighted POD, FAR, success ratio, CSI,
-frequency bias, POFD and Peirce skill score per method, the measures air-quality forecasters use; and
+frequency bias, answered-low POFD and Peirce skill score per method, plus SEDI. The SEDI/POFD answered-low
+values are conditional on answered low days; low-day answer coverage and SEDI/POFD missing-quiet versus
+missing-alarm scenarios are shown separately (not confidence intervals); and
 `exceeds_max_neighbor_*`, the share of answers above the highest neighbor reading (the only way to catch a
 hidden extreme; IDW is zero by construction, and the scorer refuses the run otherwise).
 `figures/make_figures.py --contingency <file>` draws Roebber's (2009) performance diagram from it.
@@ -518,8 +567,7 @@ difference across the reviewed families, with the conservative frame bound
 `sqrt(2 log 40 sum a_h^2 / n_h)` over sampled cells (Hoeffding 1963, Thm 4;
 derived by ChatGPT, checked by a unit test and the e2e). It holds whatever
 the miss pattern, including a sampled cell with no spread, but only for these
-families and fixed potential AI answers under the frozen settings (v15 wording;
-v13 said "recorded answers"). Q1 prints after it as a GENERALIZATION
+families and realized outputs under the frozen settings. Q1 prints after it as a GENERALIZATION
 DIAGNOSTIC (assumption-dependent). The Taylor interval stays, labeled
 approximate, with a count of degenerate cells. The scorer also prints the
 share of primary site-days whose three arm_b answers straddle 35.5.

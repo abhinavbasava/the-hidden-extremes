@@ -19,6 +19,8 @@ weighting and a contextual regression)?
 | `semifinal/` | Semifinal practice plan and drill records |
 | `WEAKNESSES.md` | Red-team register: every known reason this entry could fall short |
 | `PROJECT_STATUS.md` | Current state, blockers and decisions. Read first |
+| `CURRENT_PROTOCOL.md` | Consolidated v16.1 engineering protocol draft; not approved for confirmatory generation |
+| `V16_1_APPLY.md` | Instructions for applying the v16.1 patch to the exact PR #4 base tree |
 | `AGENTS.md` | Rules for any AI session in this repo |
 | `PROTOCOL_APPROVAL.md` | Dated, itemized sign-off by both partners (20 rows); in confirmatory mode the freeze refuses unless every row is dated by both and matches what is frozen |
 

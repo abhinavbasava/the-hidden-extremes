@@ -1,0 +1,76 @@
+working copy: /tmp/e2e_confirmatory_vqov0pj1
+
+[1] synthetic fixture
+  392 site-days 2021-2025, 420 site-days 2018-2020, 66 cached HMS/ISD files
+
+[2] review sheet and registry
+  PASS  05 writes the blank review sheet
+  PASS  NEG 06 refuses a blank review without --automated
+  PASS  06 --automated writes a labeled sizing registry
+  PASS  NEG 06 refuses 'include' and an agreement that contradicts the two reviewers
+  PASS  NEG 06 refuses weak evidence, a non-link source, one initials twice and an impossible date
+  PASS  NEG 09_merge_reviews refuses an impossible review date
+  PASS  09_merge_reviews merges two independent reviews and lists the disagreement
+  PASS  NEG 06 refuses the merged sheet until the disagreement is settled in writing
+  PASS  merge lists exactly the one disagreement (E026)
+  PASS  merge reports substantive agreement before settling: decision agreement 0.96, Cohen's kappa 0.65, plus exact-target and confusion outputs
+  PASS  NEG 06 refuses a reviewed registry with a radius other than the config
+  PASS  06 builds the reviewed registry
+  PASS  private registry retains selected neighbor site IDs/distances for target-and-neighbor instrument audit
+  PASS  registry: excluded, merged-away and rejected IDs absent
+  PASS  registry: E027 rows carry E003 and family F03 after the merge
+  PASS  registry manifest records the merge
+  PASS  NEG 06 refuses a reviewed supplement without --exclude-registry
+  PASS  06 builds a supplement registry that excludes the other population's site-days
+  PASS  supplement: the 2 site-days already in the other registry are dropped, logged and hash-bound
+  PASS  registry: overlapping footprints counted
+  PASS  registry: the isolated monitor (2 neighbors) is in the footprint but not eligible
+  PASS  registry: Light-plume rows are not eligible
+  PASS  registry: overlap goes to the nearest episode high
+
+[3] sampler
+  PASS  NEG sampler refuses an automated registry without --sizing-only
+  PASS  sampler writes a SIZING sample
+  PASS  NEG sampler refuses a mixed-population registry
+  PASS  the refused sampler wrote no output folder or file
+  PASS  sampler writes the PRIVATE confirmatory sample
+  PASS  sample: ceiling highs are a census (weight 1)
+  PASS  sample: some strata are subsampled (weights above 1)
+  125 targets, 25 families, weights 1.00-5.00
+
+[4] confirmatory inputs, prompts, comparator
+  PASS  NEG 07_context refuses a sample whose IDW no longer matches the registry
+  PASS  NEG 07_context refuses a SIZING sample
+  PASS  07_context builds confirmatory inputs, key and manifest
+  PASS  inputs carry no truth, family, stratum or weight fields 
+  PASS  scoring key carries family, episode, eligibility and design weight
+  PASS  evaluation manifest: kind confirmatory, design-config hash recorded
+  PASS  08 writes prompts (masking asserts pass)
+  PASS  12 fits the comparator and stamps the config
+  PASS  17 fits the proposed detection benchmark and writes frozen flags
+  PASS  validator preflight on the confirmatory inputs
+
+[5] confirmatory freeze and approval
+  PASS  NEG 13 refuses a SIZING sample
+  PASS  NEG 13 refuses the unsigned approval record
+  PASS  NEG 13 refuses a pre-4.6 dateless model name (an alias that can move)
+  PASS  NEG 13 refuses an approval row whose hash differs from the file being frozen
+  PASS  NEG 13 refuses an approval row dated 2026-02-31
+  PASS  NEG 13 refuses a known-frame freeze when the approval row names another estimator (v14)
+  PASS  NEG 13 refuses an approval table missing a required row
+  PASS  NEG 13 refuses engineering-pilot inputs in confirmatory mode
+  PASS  a refused freeze leaves analysis_plan.json untouched
+  PASS  13 confirmatory freeze succeeds with signed, matching rows
+  PASS  plan activates family_id, adjudicated_wildfire and 2021-2025
+  PASS  plan freezes the snapshot and the approval record hash
+
+[6] generation
+  PASS  NEG 09 refuses the mock provider in confirmatory mode
+  PASS  NEG 09 stops when the provider returns a different model
+  PASS  NEG 09 refuses an approval record edited after the freeze
+  PASS  NEG 09 refuses a design config changed after the inputs
+  PASS  09 runs the full grid
+  PASS  generation grid complete (1875 rows)
+  PASS  every request omitted temperature and carried effort low, thinking disabled and max_tokens 400
+  PASS  the number inside every thinking block was ignored (text blocks only)
+  PASS  strict parser rejects 1 string/true/prose answers

@@ -1,0 +1,43 @@
+parameter_code,method_code,instrument_class,epa_analysis_description,epa_method_type,notes,epa_source_url,snapshot_date
+88101,116,filter,Gravimetric,FRM,BGI PQ200 filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,117,filter,Gravimetric,FRM,R and P Model 2000 filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,118,filter,Gravimetric,FRM,R and P Model 2025 sequential filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,119,filter,Gravimetric,FRM,Andersen RAAS2.5-100 filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,120,filter,Gravimetric,FRM,Andersen RAAS2.5-300 filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,123,filter,Gravimetric,FRM,Thermo Env Model 605 CAPS filter method,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,128,filter,Gravimetric,FRM,Andersen RAAS2.5-2000 audit filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,129,filter,Gravimetric,FRM,R and P Model 2000 audit filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,135,filter,Gravimetric,FRM,URG-MASS100 filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,136,filter,Gravimetric,FRM,URG-MASS300 sequential filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,142,filter,Gravimetric,FRM,BGI PQ200-VSCC filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,143,filter,Gravimetric,FRM,R and P Model 2000 VSCC filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,144,filter,Gravimetric,FRM,R and P Model 2000 audit VSCC filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,145,filter,Gravimetric,FRM,R and P Model 2025 sequential VSCC filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,153,filter,Gravimetric,FRM,Thermo RAAS2.5-100 VSCC filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,154,filter,Gravimetric,FRM,Thermo RAAS2.5-200 audit VSCC filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,155,filter,Gravimetric,FRM,Thermo RAAS2.5-300 sequential VSCC filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,170,bam,Beta Attenuation,FEM,Met One BAM-1020,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,177,filter,Gravimetric,FEM,Thermo Partisol 2000-D dichotomous filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,179,filter,Gravimetric,FEM,Thermo Partisol-Plus 2025-D sequential filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,181,fdms,FDMS Gravimetric,FEM,Thermo TEOM 1400/1405 FDMS,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,182,fdms,FDMS Gravimetric,FEM,Thermo TEOM 1405-DF FDMS,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,183,bam,Beta Attenuation,FEM,Thermo 5014i or FH62C14-DHS,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,184,bam,Beta Attenuation,FEM,Thermo 5030 SHARP,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,195,optical_other,Laser Light Scattering,FEM,GRIMM EDM 180,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,203,bam,Beta Attenuation,FEM,Opsis SM200-Dust Monitor (AQS analysis method),https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,204,bam,Beta Attenuation,FEM,Teledyne Model 602 Beta Plus,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,209,bam,Beta Attenuation,FEM,Met One BAM-1022,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,219,filter,Gravimetric,FRM,Tisch TE-Wilbur2.5 filter sampler,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,221,filter,Gravimetric,FRM,Met One E-FRM with WINS,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,235,filter,Gravimetric,FEM,Met One E-FRM with URG cyclone,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,236,t640,Broadband spectroscopy,FEM,Teledyne T640 original unaligned; excluded from primary site-day build,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,238,t640,Broadband spectroscopy,FEM,Teledyne T640X original unaligned; excluded from primary site-day build,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,245,filter,Gravimetric,FRM,Met One E-SEQ-FRM with WINS,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,273,optical_other,Broadband spectroscopy,FEM,Met One OPX 1025; not a T640,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,521,filter,Gravimetric,FRM,Met One E-FRM with VSCC,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,545,filter,Gravimetric,FRM,Met One E-SEQ-FRM with VSCC,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,581,fdms,FDMS Gravimetric,FEM,Thermo 1405-F FDMS,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,636,t640,Broadband spectroscopy,FEM,Teledyne T640 with Network Data Alignment,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,638,t640,Broadband spectroscopy,FEM,Teledyne T640X with Network Data Alignment,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,736,t640,Broadband spectroscopy,FEM,Teledyne T640 corrected,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01
+88101,738,t640,Broadband spectroscopy,FEM,Teledyne T640X corrected,https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html,2026-12-01

@@ -1,24 +1,23 @@
 """Step 10: validate the run, then score every AI condition and both conventional methods.
 
-Threshold: 35.5 ug/m3, where the 24-hour PM2.5 AQI enters "Unhealthy for
-Sensitive Groups" (USG). Days at or above it are USG+ days. They are NOT
-"Hazardous", a separate AQI category starting at 225.5. Secondary: 55.5.
+Threshold: 35.5 ug/m3 is the 24-hour PM2.5 AQI concentration breakpoint associated with the start of
+"Unhealthy for Sensitive Groups". Because the study's primary reference is a median across POC-level site-day
+summaries, outcomes are called 35.5-threshold-high site-days, NOT official EPA AQI-category days. This is not
+the "Hazardous" category, which begins at 225.5. Secondary threshold: 55.5.
 
-PRIMARY OUTCOME (practical): arm_b minus IDW in miss rate on smoke-supported
-USG+ days (truth >= 35.5 under a Medium/Heavy HMS plume). Directional
-hypothesis (AI misses MORE), two-sided intervals. Two SEPARATE questions,
-answered independently (both can be true at once):
-  Q1 difference   does the 95% unit t interval exclude 0 AND is the
-                  sign-flip p < 0.05? (v10)  -> "detectably more" / "detectably
-                  fewer" / "not established" / "no difference detected"
-  Q2 equivalence  is the unit t interval at the plan's q2_interval_level inside
-                  +/-bound? Reported at EACH bound in analysis_plan.json (5 and 9
-                  points); never a safety claim. v10: the level comes from the
-                  plan, chosen by 15_inference_simulation.py so that the worst
-                  false-equivalence rate AT the bound stays <= 5%; a 90%
-                  interval reached 17% when AI and IDW miss on the same days.
-The ratio of miss rates (condition / IDW) is printed beside the difference.
-"Not detected" is never reported as "AI matches IDW".
+PRIMARY OUTCOME (finite frame): arm_b minus IDW in the family-weighted miss rate on smoke-supported
+35.5-threshold-high site-days. The known-frame estimator subtracts the exact frame IDW miss rate from the design-weighted AI
+miss-rate estimate. Its bound covers the design-based high-day sampling component only, conditional on the
+selected reference values and realized outputs. It is not a significance test or a claim about future fires.
+The primary AI site-day estimate is the median of three repeats when at least two parse; fewer than two is
+unavailable. Single-repeat estimates and repeat-straddle share describe generation variability. Measurement,
+episode-adjudication, generation, selection and external-generalization uncertainties remain.
+
+Q1 is a generalization diagnostic: the 95% unit t interval must exclude 0 AND the sign-flip p must be < 0.05.
+Its nominal error rate depends on the family-difference assumptions in analysis_plan.json; it is not the
+finite-frame primary decision. Q2 is a DESCRIPTIVE SENSITIVITY ONLY: the 98% studentized bootstrap interval is
+compared with +/-5 and +/-9 points; no equivalence or safety claim. The ratio of miss rates (condition / IDW)
+is printed beside the difference. "Not detected" is never reported as "AI matches IDW".
 
 PRIMARY POPULATION: the regions, months and eligibility column in
 analysis_plan.json (proposed in v9: West, adjudicated wildfire smoke, all months). Primary and key secondary contrasts are
@@ -37,8 +36,9 @@ average, so it can never exceed its largest neighbor. Misses and false alarms
 are reported separately for targets whose neighbors all read below 35.5 and
 targets with at least one neighbor at or above it (<out>_ceiling.csv).
 
-KEY SECONDARY: FAIR arm_n_masked - idw (identical information); arm_b -
-ctx_reg (AI vs a conventional model with similar information). EXPLORATORY
+KEY SECONDARY: FAIR arm_n_masked - idw (same neighbor values and distances supplied to both methods).
+EXPLORATORY: arm_b - ctx_reg is an unequal-information AI vs regression contrast; the regression lacks wind
+ direction and neighbor bearings.
 (labelled as such, no claims without replication): arm_a - idw; environment
 effect; identifier effect; INTERACTION (arm_b - arm_n) - (arm_b_masked -
 arm_n_masked), i.e. does context help differently when the model knows the
@@ -67,7 +67,7 @@ Validation (refuses to score if any check fails):
   - no mock rows unless --allow-mock
 
 Per target x condition: AVAILABLE only if >= 2 of the repeats parse; value =
-MEDIAN of valid repeats. Unavailable on a USG+ day counts as a miss; on a
+MEDIAN of valid repeats. Unavailable on a 35.5-threshold-high day counts as a miss; on a
 below-line day it is reported, never counted as correct.
 
 Also reported: compression slope (OLS slope of log estimate on log truth; < 1
@@ -77,15 +77,16 @@ severity, neighbor distance, neighbor disagreement and region
 
 Usage: python 10_score.py scoring_key.csv generations.csv prompts.jsonl scores.csv
            [--inputs pilot_inputs.csv] [--comparator comparator_predictions.csv]
-           [--allow-mock] [--accept-estimator-deviation] [--truth-classes truth_instrument_site_days.csv.gz]
+           [--allow-mock] [--accept-estimator-deviation] [--truth-classes target_only_site_day_classes.csv.gz]
 
 v15 (ChatGPT v14 audit): if the plan approves the known-frame estimator and it fails its integrity checks,
 the scorer STOPS (v14 fell back to the paired estimator with a printed note). --accept-estimator-deviation
 reports the paired estimator instead, labeled PROTOCOL DEVIATION in the verdict and the inference table.
 Exports name the estimator they describe: frame_* fields describe the estimator USED; paired_frame_* and
-known_frame_* fields always describe those two estimators. --truth-classes (from 21_truth_instrument_audit.py)
-adds a descriptive truth-instrument sensitivity: the primary contrast without site-days whose truth rests on a
-Teledyne T640 alone.
+known_frame_* fields always describe those two estimators. --truth-classes (the narrow site/date/classes output from 21_truth_instrument_audit.py)
+adds a target-only descriptive sensitivity without site-days whose target truth rests on a T640-only POC set.
+It does NOT audit or adjust the neighbor inputs; the separate v16.1 neighbor sensitivity is aggregate-only unless
+AI prompts and outputs are regenerated under the changed neighbor network.
 """
 import argparse
 import hashlib
@@ -118,10 +119,20 @@ ap.add_argument("--allow-mock", action="store_true")
 ap.add_argument("--accept-estimator-deviation", action="store_true",
                 help="v15: if the approved known-frame estimator fails, report the paired one as a PROTOCOL DEVIATION")
 ap.add_argument("--truth-classes", default=None,
-                help="v15: site,date,classes table from 21_truth_instrument_audit.py (descriptive sensitivity)")
+                help="v16.1: site,date,classes,n_poc lookup; target-only descriptive sensitivity, not neighbor adjustment")
 ap.add_argument("--approval", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
                                                    "PROTOCOL_APPROVAL.md"))
 a = ap.parse_args()
+# Test-only acceleration. Production uses 2,000 score-view draws and 4,999 Q2 bootstrap-t draws.
+B, Q2_DRAWS = 2000, 4999
+_TEST_DRAWS = os.environ.get("HTE_TEST_BOOTSTRAP_DRAWS")
+if _TEST_DRAWS is not None:
+    B = Q2_DRAWS = int(_TEST_DRAWS)
+    if B < 100 or B > 2000:
+        sys.exit("REFUSED: HTE_TEST_BOOTSTRAP_DRAWS must be between 100 and 2000")
+    if not a.allow_mock:
+        sys.exit("REFUSED: reduced bootstrap draws are test-only and require --allow-mock")
+    print(f"TEST ONLY: using {B} draws; this run is not confirmatory evidence")
 TC = None
 if a.truth_classes:  # v15: checked before any work, so a bad file fails fast
     TC = pd.read_csv(a.truth_classes, dtype=str)
@@ -129,7 +140,7 @@ if a.truth_classes:  # v15: checked before any work, so a bad file fails fast
         sys.exit("REFUSED: --truth-classes needs the columns site, date and classes")
     if set(TC.columns) - {"site", "date", "classes", "n_poc"}:
         sys.exit("REFUSED: --truth-classes must carry instrument classes only, never values")
-USG, UNH, B = 35.5, 55.5, 2000
+USG, UNH = 35.5, 55.5
 
 
 def sha(p):
@@ -181,6 +192,23 @@ if CONFIRM and (not os.path.exists(a.approval)
     problems.append("PROTOCOL_APPROVAL.md missing or changed since the plan froze its hash (v11)")
 if CONFIRM and not a.comparator:
     problems.append("confirmatory scoring requires --comparator (the frozen contextual regression) (v11)")
+if a.comparator and plan.get("comparator"):
+    _cmp = plan["comparator"]
+    if str(_cmp.get("status", "")).startswith("STALE"):
+        problems.append("comparator artifacts are marked stale in the analysis plan; rebuild and refreeze before scoring")
+    _cmp_dir = os.path.dirname(os.path.abspath(a.comparator))
+    _cmp_hashes = [
+        ("model_sha256", os.path.join(_cmp_dir, "comparator_model.json")),
+        ("training_sha256", os.path.join(_cmp_dir, "comparator_training.csv")),
+        ("predictions_sha256", a.comparator),
+        ("all_variant_predictions_sha256", os.path.join(_cmp_dir, "comparator_predictions_all_variants.csv")),
+        ("comparator_lib_sha256", os.path.join(_cmp_dir, "comparator_lib.py")),
+        ("comparator_builder_sha256", os.path.join(_cmp_dir, "12_contextual_comparator.py")),
+        ("context_builder_sha256", os.path.join(_cmp_dir, "context_lib.py")),
+    ]
+    for _key, _path in _cmp_hashes:
+        if _cmp.get(_key) and (not os.path.exists(_path) or _cmp[_key] != sha(_path)):
+            problems.append(f"comparator {_key} missing or changed since the plan was frozen")
 _cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "design_config.json")
 for _k in ("design_config_sha256", "design_config_frozen_sha256"):
     if em.get(_k) and (not os.path.exists(_cfg_path) or em[_k] != sha(_cfg_path)):
@@ -216,7 +244,7 @@ Q2M = INF.get("q2_method", "unit_t")  # v10 plan: bootstrap_t at 0.98 (simulatio
 
 
 def q2_interval(x):
-    return bootstrap_t_interval(x, Q2L) if Q2M == "bootstrap_t" else t_interval(x, Q2L)
+    return bootstrap_t_interval(x, Q2L, draws=Q2_DRAWS) if Q2M == "bootstrap_t" else t_interval(x, Q2L)
 GUARD = INF.get("guard", {"min_units": 20, "min_discordant_units": 5, "max_share_empty_bootstrap_draws": 0.05})
 ELIG = POP.get("eligibility_column")
 key = pd.read_csv(a.key)
@@ -358,7 +386,12 @@ def metrics(d, c, w="unit"):
             "false_alarm": wrate(d, low & avail, flag, w),
             "false_alarm_all_targets": wrate(d, low, flag, w),
             "false_alarm_smoke": wrate(d, low & d.smoke & avail, flag, w),
+            # Missing low-day answers are shown as a sensitivity interval: all quiet vs all alarms.
+            "false_alarm_smoke_missing_quiet": wrate(d, low & d.smoke, flag, w),
+            "false_alarm_smoke_missing_alarm": wrate(d, low & d.smoke,
+                                                       flag.where(avail, 1.0), w),
             "unavailable_on_low_days": int((low & ~avail).sum()),
+            "unavailable_on_smoke_low_days": int((low & d.smoke & ~avail).sum()),
             "miss_unhealthy": 1 - wrate(d, unh, (v >= UNH).astype(float), w),
             "median_ratio_usg": float((v / t)[usg & avail].median()) if (usg & avail).any() else np.nan,
             "compression_slope": slope,
@@ -368,7 +401,7 @@ def metrics(d, c, w="unit"):
 CONTRASTS = {
     "PRIMARY arm_b - idw": [(1, "arm_b"), (-1, "idw")],
     "KEY FAIR arm_n_masked - idw": [(1, "arm_n_masked"), (-1, "idw")],
-    "KEY arm_b - ctx_reg": [(1, "arm_b"), (-1, "ctx_reg")],
+    "exploratory (unequal information): arm_b - ctx_reg": [(1, "arm_b"), (-1, "ctx_reg")],
     "exploratory: ctx_reg - idw": [(1, "ctx_reg"), (-1, "idw")],
     "exploratory: arm_a - idw": [(1, "arm_a"), (-1, "idw")],
     "exploratory: environment effect": [(.5, "arm_b"), (-.5, "arm_n"), (.5, "arm_b_masked"), (-.5, "arm_n_masked")],
@@ -379,7 +412,7 @@ skipped = [k for k, v in CONTRASTS.items() if not all(c in conds for _, c in v)]
 CONTRASTS = {k: v for k, v in CONTRASTS.items() if k not in skipped}
 if any(k.startswith("KEY") for k in skipped):
     print(f"WARNING: key secondary contrast(s) not computed: {[k for k in skipped if k.startswith('KEY')]}"
-          " (pass --comparator for arm_b - ctx_reg)\n")
+          " (pass --comparator for exploratory, unequal-information arm_b - ctx_reg)\n")
 DIFF_METRICS = ["miss_usg_smoke", "miss_usg", "false_alarm", "mae", "compression_slope"]
 
 
@@ -409,7 +442,7 @@ def score_view(d, label, w="unit"):
     rows = []
     for c in conds:
         for k, v in point[c].items():
-            lo, hi = (np.nan, np.nan) if k == "unavailable_on_low_days" else np.nanpercentile(boot[(c, k)], [2.5, 97.5])
+            lo, hi = (np.nan, np.nan) if k in {"unavailable_on_low_days", "unavailable_on_smoke_low_days"} else np.nanpercentile(boot[(c, k)], [2.5, 97.5])
             rows.append({"population": label, "comparison": c, "metric": k, "estimate": v,
                          "ci95_low": lo, "ci95_high": hi})
     for name, terms in CONTRASTS.items():
@@ -534,9 +567,8 @@ REP_RANGE = (min(REP_EST.values()), max(REP_EST.values())) if REP_EST else (np.n
 if np.isfinite(f_hw) and f_exact:
     flo, fhi = max(-1.0, f_est - f_hw), min(1.0, f_est + f_hw)
     fdir = "FEWER" if fhi < 0 else ("MORE" if flo > 0 else None)
-    # v16 (Gemini audit, PROPOSED): a direction also needs every single-repeat estimate on the same side of
-    # zero. Under a census of highs the sampling bound shrinks to zero width, and then only generation
-    # variability is left; a direction the three repeats disagree on is not stated.
+    # v16.1: require all three single-repeat estimates to share the frame-bound direction.
+    # This is a descriptive stability screen, not a significance test or winner declaration.
     rep_vals = list(REP_EST.values())
     REP_AGREE = (not rep_vals or (fdir == "FEWER" and all(v_ < 0 for v_ in rep_vals))
                  or (fdir == "MORE" and all(v_ > 0 for v_ in rep_vals)))
@@ -547,16 +579,18 @@ if np.isfinite(f_hw) and f_exact:
     else:
         fdir_note = ""
     frame_txt = (f"FRAME RESULT ({'primary' if PRIMARY_FRAME else 'secondary'}{', SUPPLEMENT' if SUPPLEMENT else ''}; "
-                 f"{f_name}): across these {len(d_u)} families, {f_est:+.3f} in the smoke-supported USG+ miss rate; "
+                 f"{f_name}): across these {len(d_u)} families, {f_est:+.3f} in the smoke-supported 35.5-threshold-high site-day miss rate; "
                  f"conservative frame bound [{flo:+.3f}, {fhi:+.3f}] "
-                 + ("(zero width: every frame site-day in the result was scored, so sampling adds no error; "
-                    f"generation range across single repeats [{REP_RANGE[0]:+.3f}, {REP_RANGE[1]:+.3f}]) "
+                 + ("(zero width: the design-based high-day sampling component is zero for this finite frame; "
+                    f"single-repeat estimate range [{REP_RANGE[0]:+.3f}, {REP_RANGE[1]:+.3f}]) "
                     if f_hw == 0 and np.isfinite(REP_RANGE[0]) else "")
-                 + f"(sampling only, exact cells; conditional on "
-                 f"fixed potential AI answers under the frozen generation settings, one realization per site-day; "
-                 f"says nothing about future fires) -> "
-                 + (f"AI missed {fdir} smoke-supported USG+ site-days than IDW in this frame" if fdir
-                    else "no difference shown for this frame (not proof of equality)") + fdir_note + f_note)
+                 + f"(design-based sampling component only; conditional on the selected reference values and "
+                 f"realized outputs under the frozen generation settings. Measurement, episode-adjudication, "
+                 f"generation, selection and external-generalization uncertainties remain) -> "
+                 + (f"repeat-consistent descriptive direction: all three single-repeat estimates indicate "
+                    f"{fdir.lower()} misses for arm_b than IDW; not a significance test or proof of practical "
+                    f"superiority" if fdir else "no repeat-consistent direction shown (not proof of equality)")
+                 + fdir_note + f_note)
 elif np.isfinite(f_hw):  # v14 (ChatGPT v13 audit): no formal bound claim when the domain cuts through cells
     flo = fhi = np.nan
     frame_txt = (f"FRAME RESULT: {f_est:+.3f} ({f_name}); bound NOT stated because the domain cuts through "
@@ -574,7 +608,7 @@ if not ok:
     verdict = "DESCRIPTIVE ONLY: " + "; ".join(why) + ". Q1/Q2 not stated."
     if recov == 0 and loss == 0:
         verdict += (f" Observation: AI and IDW made the same call on every one of the {int(pm.sum())} "
-                    f"smoke-supported USG+ days ({len(d_u)} units).")
+                    f"smoke-supported 35.5-threshold-high days ({len(d_u)} units).")
     elif len(d_u) and (np.abs(d_u.values) < 1e-12).all():
         verdict += (f" Observation: net differences are zero, but AI recovered {recov} days IDW missed and "
                     f"lost {loss} days IDW caught; they cancel within units.")
@@ -607,13 +641,20 @@ else:
                     f"observed opposite difference, would put 0 back in the 95% interval")
 verdict = (frame_txt + " | GENERALIZATION DIAGNOSTIC (Q1, assumption-dependent): " + verdict if PRIMARY_FRAME
            else verdict + " | " + frame_txt)
-# v16 (Gemini audit, PROPOSED): a method that over-predicts lowers its miss rate for free, so every miss-rate
-# claim travels with its false-alarm price on the same families (unit-weighted, answered smoke-supported lows;
-# missing-answer bounds stay in the recovery table)
+# v16.1: pair the family-weighted primary miss estimand with family-weighted
+# answered-case false alarms and show design-weighted scorecard rates separately.
+# Missing low-day outputs are bounded by treating them all as quiet vs all as alarms.
 if {"arm_b", "idw"} <= set(dprim.columns):
-    FA_B, FA_I = metrics(dprim, "arm_b")["false_alarm_smoke"], metrics(dprim, "idw")["false_alarm_smoke"]
-    verdict += (f" | FALSE-ALARM PRICE (always reported with the miss result): arm_b flagged {FA_B:.1%} and IDW "
-                f"{FA_I:.1%} of smoke-supported days below the line")
+    mb_u, mi_u = metrics(dprim, "arm_b", "unit"), metrics(dprim, "idw", "unit")
+    mb_w, mi_w = metrics(dprim, "arm_b", "pooled"), metrics(dprim, "idw", "pooled")
+    FA_B, FA_I = mb_u["false_alarm_smoke"], mi_u["false_alarm_smoke"]
+    verdict += (f" | FALSE-ALARM PRICE (family-weighted; answered smoke-supported lows): "
+                f"arm_b {FA_B:.1%}, IDW {FA_I:.1%}; "
+                f"family-weighted missing-answer ranges arm_b [{mb_u['false_alarm_smoke_missing_quiet']:.1%}, "
+                f"{mb_u['false_alarm_smoke_missing_alarm']:.1%}], IDW "
+                f"[{mi_u['false_alarm_smoke_missing_quiet']:.1%}, {mi_u['false_alarm_smoke_missing_alarm']:.1%}]; "
+                f"design-weighted answered-case scorecard rates arm_b {mb_w['false_alarm_smoke']:.1%}, "
+                f"IDW {mi_w['false_alarm_smoke']:.1%}")
 else:
     FA_B = FA_I = np.nan
 infl = leave_one_out(d_u.values)
@@ -798,7 +839,7 @@ ceil.to_csv(a.out.replace(".csv", "_ceiling.csv"), index=False)
 # alarm ratio (FAR), success ratio (1 - FAR), critical success index (CSI), frequency bias and the Peirce
 # skill score (POD minus false alarm rate). NOAA draws PM2.5 forecast skill on Roebber's (2009) performance
 # diagram. Here the table is pooled at site-day level and DESIGN-WEIGHTED, so it estimates frame totals
-# (a raw table from an outcome-enriched sample would inflate precision). Highs: smoke-supported USG+ days,
+# (a raw table from an outcome-enriched sample would inflate precision). Highs: smoke-supported 35.5-threshold-high study-defined site-days,
 # an unavailable answer counts as a miss. Lows: smoke-supported days below the line with an answer.
 # exceeds_max_neighbor_*: share of answers above the highest neighbor reading, the only way any method
 # can flag a hidden extreme (IDW never does, by construction; a check on the arithmetic).
@@ -818,6 +859,12 @@ for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET
     f_ = flag.astype(float)
     H, M = float((w_all * f_)[pm].sum()), float((w_all * (1 - f_))[pm].sum())
     FA, CN = float((w_all * f_)[lo_s & av].sum()), float((w_all * (1 - f_))[lo_s & av].sum())
+    LOW_ALL = float(w_all[lo_s].sum())
+    LOW_MISSING = float(w_all[lo_s & ~av].sum())
+    POFD_ANSWERED = FA / (FA + CN) if FA + CN else np.nan
+    POFD_MISSING_QUIET = FA / LOW_ALL if LOW_ALL else np.nan
+    POFD_MISSING_ALARM = (FA + LOW_MISSING) / LOW_ALL if LOW_ALL else np.nan
+    POD_ = H / (H + M) if H + M else np.nan
     over = (dprim[c] > dprim.max_neighbor + 1e-9) if c in dprim and c != "det_flag" else None
     hid, cl = pm & (dprim.max_neighbor < USG), lo_s & (dprim.max_neighbor < USG)
 
@@ -830,15 +877,26 @@ for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET
                       "success_ratio": H / (H + FA) if H + FA else np.nan,
                       "CSI": H / (H + M + FA) if H + M + FA else np.nan,
                       "frequency_bias": (H + FA) / (H + M) if H + M else np.nan,
-                      "POFD": FA / (FA + CN) if FA + CN else np.nan,
-                      "peirce_skill": (H / (H + M) - FA / (FA + CN)) if (H + M) and (FA + CN) else np.nan,
-                      # v16 (Gemini audit): symmetric extremal dependence index (Ferro and Stephenson 2011),
-                      # which does not shrink toward a trivial value as the event gets rarer; undefined at 0 or 1
-                      "SEDI": sedi(H / (H + M) if H + M else np.nan, FA / (FA + CN) if FA + CN else np.nan),
+                      "POFD": POFD_ANSWERED,  # backward-compatible alias: conditional on answered smoke-supported lows
+                      "POFD_answered_low": POFD_ANSWERED,
+                      "POFD_if_missing_low_answers_quiet": POFD_MISSING_QUIET,
+                      "POFD_if_missing_low_answers_alarm": POFD_MISSING_ALARM,
+                      "low_answer_coverage": (FA + CN) / LOW_ALL if LOW_ALL else np.nan,
+                      "weighted_missing_smoke_low_days": LOW_MISSING,
+                      "peirce_skill": (POD_ - POFD_ANSWERED) if np.isfinite(POD_) and np.isfinite(POFD_ANSWERED) else np.nan,
+                      "peirce_skill_answered_low": (POD_ - POFD_ANSWERED) if np.isfinite(POD_) and np.isfinite(POFD_ANSWERED) else np.nan,
+                      # SEDI is shown on answered low days; the two additional values are missingness scenarios,
+                      # not confidence intervals. Undefined when POD or POFD is 0 or 1.
+                      "SEDI": sedi(POD_, POFD_ANSWERED),  # backward-compatible alias, answered low days only
+                      "SEDI_answered_low": sedi(POD_, POFD_ANSWERED),
+                      "SEDI_if_missing_low_answers_quiet": sedi(POD_, POFD_MISSING_QUIET),
+                      "SEDI_if_missing_low_answers_alarm": sedi(POD_, POFD_MISSING_ALARM),
                       "exceeds_max_neighbor_hidden_high": _share(hid),
                       "exceeds_max_neighbor_ceiling_low": _share(cl),
                       "exceeds_max_neighbor_all": _share(pd.Series(True, index=dprim.index)),
-                      "note": "pooled site-day level, design-weighted (frame totals); descriptive"})
+                      "note": ("pooled site-day level, design-weighted (frame totals); descriptive. SEDI and "
+                              "POFD_answered_low are conditional on answered low days; missing-low scenarios are "
+                              "reported separately and are not confidence intervals")})
 cont = pd.DataFrame(cont_rows)
 cont.to_csv(a.out.replace(".csv", "_contingency.csv"), index=False)
 if "idw" in set(cont.method) and (cont.loc[cont.method == "idw", "exceeds_max_neighbor_all"].fillna(0) > 0).any():
@@ -875,10 +933,10 @@ for factor, b in bins.items():
 pd.DataFrame(fa).round(3).to_csv(a.out.replace(".csv", "_failures.csv"), index=False)
 
 n_usg = int(usg.sum())
-print(f"unit: {UNIT} (equal weight) | all: {n_usg} USG+ / {len(df) - n_usg} below-line site-days, {n_cl_a} units | "
+print(f"unit: {UNIT} (equal weight) | all: {n_usg} threshold-high / {len(df) - n_usg} below-line site-days, {n_cl_a} units | "
       f"primary population {POP['regions']} months {POP['months']}"
       + (f" eligible={ELIG}" if ELIG else "") + f": {len(dprim)} site-days, {n_cl_p} units, "
-      f"{int(pm.sum())} smoke-supported USG+ in {len(d_u)} units\n")
+      f"{int(pm.sum())} smoke-supported threshold-high in {len(d_u)} units\n")
 op = out[out.population == "primary"]
 print("PRIMARY POPULATION")
 print(op[op.comparison.isin(conds)].pivot(index="metric", columns="comparison", values="estimate")[conds].to_string())
@@ -901,7 +959,7 @@ print(f"\nPrimary estimand, full precision: {ir['estimate']:.4f} over {ir['units
       + (f"; finite-frame Taylor 95% [{FF[0]:.4f}, {FF[1]:.4f}] (approximate; {FF[2]} single-row and {FF[3]} "
          f"zero-spread sampled cells); paired conservative frame bound ±{FHW[0]:.4f}" if np.isfinite(FF[0]) else "")
       + (f"; frame estimator used: {FRAME_USED}" + (f" ({DEVIATION})" if DEVIATION else "") if HAS_CELLS else "")
-      + (f"; arm_b repeats straddle 35.5 on {UNSTABLE:.1%} of smoke-supported USG+ site-days (generation "
+      + (f"; arm_b repeats straddle 35.5 on {UNSTABLE:.1%} of smoke-supported threshold-high site-days (generation "
          f"variation the frame bound leaves out)" if np.isfinite(UNSTABLE) else "")
       + (f"; known-frame estimate {kf_est:+.4f} ±{KHW[0]:.4f} (AI {ir['known_frame_ai_rate']:.4f} minus exact frame "
          f"IDW {ir['known_frame_idw_rate']:.4f})" if KF_OK else "")

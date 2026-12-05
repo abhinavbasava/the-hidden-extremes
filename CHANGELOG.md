@@ -3,6 +3,8 @@
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
+- **v16.1 follow-up (Dec 2, 2026), comparator parity and freeze integrity.** Added circular sine/cosine encoding of the same eight-point wind-direction category supplied to `arm_b`, plus a missing-direction flag, to the secondary contextual regression. The regression remains feature-compressed and its comparison with `arm_b` remains exploratory. Versioned the feature schema; old comparator training/model/prediction artifacts are stale and now fail closed in sensitivity and freeze workflows. The analysis plan/scorer bind comparator model, training, predictions and feature-building code with SHA-256. Refreshed the 88101 method-map snapshot to EPA's Dec 1, 2026 page date (42 codes matched; historical raw-archive completeness remains open). Tightened the poster blueprint and added targeted tests. This does not approve the protocol or authorize confirmatory generation.
+- **v16.1 (Dec 2, 2026), reference, review and scoring integrity patch.** Prompts identify the reference as a study-defined AQS site-day summary, not EPA's official combined site record. Both site-day builders and the raw-data freeze path fail closed on missing, fractional or unmapped retained 88101 method codes. Target-plus-neighbor audit validates exact selected neighbor IDs/distances, uses the same 15-state source universe as registry construction, refuses missing neighbor method metadata, and separately measures ceiling-status changes and hidden-extreme status. The supplied audit's proposed lowest-POC/primary-monitor proxy was rejected: EPA explicitly says POC 1 does not mean primary. Reviewer source URLs are canonicalized before distinct-source checks. Added `CURRENT_PROTOCOL.md`, `portfolio/POSTER_BLUEPRINT.md` (retains all four impact lenses), and a detailed audit note. Corrected the execution schedule so the 750-request pilot follows radius selection and the complete rebuild. Regenerated prompts and refreshed the plan/manifest through `13_freeze_plan.py --reuse-collocated`. Initial validation: self-test 31/31; unit tests 63 passed; fast synthetic e2e 93/93. Final validation and the later method-type guard are recorded in the v16.1 validation entry at the end of this file. No raw 2018-2025 method-class audit, human review, live API test, approval or confirmatory generation is completed.
 - **v16 (Dec 1, 2026), after the Gemini audit.** The frame result states a direction only when the three single
   repeats agree; a zero-width (census) bound is labeled with the generation range beside it. Every miss result
   carries both methods' false-alarm rates; SEDI joins the scorecard. Sampler refuses IDW values where rounding and
@@ -10,7 +12,7 @@ Details live in `pilot/README.md` ("Changes from ...").
   corrected (AI allowed, no internet or electricity provided, hotspot allowed); coordinator email narrowed;
   `portfolio/THEME_COMPLIANCE.md`; comparator asymmetry stated. Gemini's 36 points classified in
   `research-audits/gemini_v15/NOTE.md`.
-- **v15 (Dec 1, 2026), after the ChatGPT v14 audit and a future-work reading of the literature.**
+- **v15 (Dec 1, 2026), after the ChatGPT v14 audit and a future-work reading of the literature.** v16.1 supersedes the target-only method-name instrument counts and the earlier 0.5 "harshest correction" phrasing; rerun the target-and-neighbor method-code audit before reporting instrument robustness.
   No silent estimator substitution: the scorer stops when the approved known-frame estimator fails;
   `--accept-estimator-deviation` reports the paired estimator labeled PROTOCOL DEVIATION. Exports name their
   estimator (`frame_*` = used, `paired_frame_*`, `known_frame_*`). Plan wording corrected and refrozen; new
@@ -109,3 +111,14 @@ Details live in `pilot/README.md` ("Changes from ...").
 - **v7 (Nov 25).** Bootstrap multiplicity fix; reworked comparator;
   analysis plan frozen.
 - v3-v6: earlier pilot builds (superseded).
+
+
+## v16.1 (December 2, 2026)
+
+- Tightened reference truth language: the median across retained POC-level site-day summaries is a study-defined research reference, not EPA's designated-primary or official combined site record. Results use "35.5-threshold-high" rather than claiming official site AQI categories.
+- Added optional date-ranged AQS Primary Monitor Period sensitivity input. It requires exactly one active designated-primary period for every site-date, uses the primary POC when available, and averages retained collocated POC-day values only when the primary value is missing. It refuses to infer primary status from POC order or a single observed POC.
+- Added tests for designated primary selection, collocated fallback, missing periods and overlapping periods.
+- Corrected documentation and approval language for the four impact lenses, execution order, data-delivery question, and remaining team-only gates.
+- No new AI arms, no new ML comparator, no change to the primary estimator or active 150 km design. No confirmatory AI output or protocol approval.
+
+- Validation: 70 unit tests passed and self-test 31/31. The v16.1-core synthetic end-to-end passed 93/93 (1,875 fake-provider rows) before the final FRM/FEM/ARM method-type suitability gate; the latest rerun after that gate passed through all 1,875 generation checks but timed out before scoring/terminal assertions. The new helper/CLI path is covered by the 69 unit tests. Patch application checked on a clean clone of the exact PR #4 tree. No real API calls or confirmatory AI results.

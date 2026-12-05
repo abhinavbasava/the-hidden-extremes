@@ -113,7 +113,7 @@ with evidence. Add to this list; do not delete from it.
 | 72 | Exported half-width belonged to a different estimator than the exported bound | Closed v15: exports name their estimator; e2e consistency check |
 | 73 | Plan text still said ±9.3 points and "recorded AI answers" | Closed v15: plan, library docstring and README corrected; plan refrozen |
 | 74 | Probe: no positive control, no null, no integrity checks; one row could appear twice | Closed in code v15; open until the probe runs with the frozen settings |
-| 75 | A truth value can be a T640 artifact in smoke | Measured v15: 120 of 133 development hidden extremes survive the harshest correction; 172 of 177 frame hidden extremes rest on non-T640 instruments; descriptive sensitivity PROPOSED |
+| 75 | A truth value can be a T640 artifact in smoke | v15 target-only name-based counts are preliminary and superseded; v16.1 requires method-code audit of targets and selected neighbors. 0.5 is a stress scenario, not a correction. Raw archive/registry rerun pending |
 | 76 | The proposed poster case rests on a disputed instrument | Closed v15: Spanish Fork 2018 (two instruments agree) annotated instead |
 | 77 | Withheld monitors are not unmonitored communities | Stated v15 (preferential sampling); scope written into the portfolio sources table |
 | 78 | Development years unbalanced (71.7% from 2020) | Stated v15 |
@@ -129,6 +129,28 @@ with evidence. Add to this list; do not delete from it.
 | 83 | A method that over-predicts wins on misses alone | Closed v16, PROPOSED: false-alarm price printed with every miss result; SEDI in the scorecard |
 | 84 | Threshold rule not tied to EPA's truncation convention | Closed v16: equivalence documented, ambiguous IDW refused, golden test |
 | 85 | Inter-rater agreement not reported | Closed v16: Cohen's kappa in the merge output (team still has to review) |
-| 86 | Regression comparator lacks wind direction and neighbor bearings that arm B sees | Open, team decision: state it, or add an upwind feature at the rebuild |
+| 86 | Regression comparator had less directional information than arm B | Partially closed in v16.1 Dec 2: it now receives the same eight-point wind-direction category using circular sine/cosine features; it still lacks individual neighbor bearings and values, so the contrast remains exploratory and the model must be rebuilt before freeze |
 | 87 | Semifinal plan assumed no AI and unreliable internet | Closed v16: AI allowed; no internet or electricity provided; hotspot allowed; drills on battery |
 | 88 | Theme compliance not written down | Closed v16: `portfolio/THEME_COMPLIANCE.md` (exact theme text, file, model, prompts) |
+
+## Added in v16.1 (red-team fixes; execution gates remain open)
+
+| # | Weakness | Status and evidence |
+|---|---|---|
+| 89 | The prompt described a single EPA monitor reading while the scored truth is a median of POC-level 24-hour values | Closed in prompt code: `08_prompts.py` now states the site-day aggregation; confirm prompt hashes are regenerated before any real API call |
+| 90 | `Method Name` substring classification could misclassify non-T640 optical methods and FDMS | Closed in code: dated EPA 88101 method-code map; unknown codes fail closed. **Run pending** on all 2018-2025 raw archives across the 15-state source population; map completeness is not yet established historically |
+| 91 | The target-only instrument audit did not establish the method classes of IDW neighbors | Closed in code: private registry records neighbor IDs/distances; v16.1 reselects non-T640 neighbors. **Run pending** on rebuilt private registry and raw AQS archives; a full AI sensitivity requires regenerated inputs/prompts/outputs |
+| 92 | The v16 reviewer kappa could include four Southeast scope exclusions and collapsed different merge targets | Closed in code: kappa only on substantive West rows; scope agreement separate; exact merge-target agreement and confusion matrices added. **Human reviews pending** |
+| 93 | A kept event could pass with one combined source link rather than two independently reviewed sources from each partner | Closed in code: each reviewer must supply two distinct valid source URLs for every West keep/merge; registry builder rechecks. **Human reviews and source reading pending** |
+| 94 | `arm_b - ctx_reg` was described as similar-information/fair despite regression missing wind direction and neighbor bearings | Closed in interpretation: exploratory unequal-information contrast; `arm_n_masked - idw` remains the shared-input comparison |
+| 95 | False-alarm rates used different weights from the primary miss estimand without sufficient distinction | Closed in reporting: family-weighted answered-case price + family-weighted missing-answer scenarios; design-weighted scorecard separately |
+| 96 | SEDI was conditional on answered low days without displaying low-day coverage and missingness sensitivity | Closed in reporting: coverage, POFD and SEDI with missing-low-answers-quiet/alarm scenarios; descriptive only, not another test |
+| 97 | A zero-width high-day sampling bound was described as leaving generation variability as the only uncertainty | Closed in wording: bound covers design-based high-day sampling only; measurement, adjudication, generation, selection and external-generalization uncertainties remain |
+| 98 | Three-repeat sign agreement could be mistaken for a significance test or practical superiority | Closed in wording: repeat-consistent direction is explicitly descriptive; no winner declaration or significance claim |
+| 99 | Identifier-masked prompts were described as anonymous despite possible contextual re-identification | Closed in wording: all documentation says identifier-masked, not anonymous or guaranteed unidentifiable |
+| 100 | The required structured CSV dataset's delivery path is not clear from the PDF-only portal instructions | Open, coordinator clarification: ask how `generations.csv` and exact prompts should be submitted; draft updated, not sent |
+| 101 | The future-work map overstated full-text access and used the earlier Bordt workshop version | Closed in documentation: access levels governed by `RESEARCH_REGISTER.md`; COLM 2024 version cited; exact numerical claims from abstract-only sources flagged for verification |
+| 102 | Active radius and 200 km sizing artifacts could be mistaken for one frozen design | Open, both partners: `design_config.json` remains 150 km; 200 km is only recommended. No confirmatory rebuild until joint decision |
+| 103 | The supplied Git bundle has external prerequisites and cannot restore from a clean clone by itself | Open, packaging: it is incremental rather than self-contained, not evidence of repository corruption; regenerate from a complete clone with `git bundle create ... --all`; ZIP and live GitHub branch remain working sources |
+
+| 104 | Study-defined POC median was described too loosely as a USG+ AQI day; the official site-level record uses date-ranged primary-monitor designation and collocated fallback | Corrected in v16.1 docs and scorer terminology: use "35.5-threshold-high site-day" and explicitly say it is not an official EPA AQI-category assignment. Optional Appendix N-inspired sensitivity is implemented but blocked until authoritative date-ranged AQS Primary Monitor Periods are obtained for every site-date. Do not use lowest POC, POC 1, current-only flags, or observed single-POC counts as proxies. | `CURRENT_PROTOCOL.md`, `episodes/PRIMARY_MONITOR_PERIODS.md`, `episodes/primary_monitor_lib.py`; EPA AQS POC and Primary Monitor Period documentation | Team: obtain and verify primary-period export; rerun sensitivity before protocol freeze |

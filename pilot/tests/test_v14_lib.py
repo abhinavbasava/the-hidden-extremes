@@ -69,3 +69,13 @@ def test_census_frame_gives_zero_sampling_bound():
     assert hw == 0.0 and exact
     est, _ = known_frame_estimate(d, pd.Series(True, index=d.index), d.ai_miss.values, "cluster", "stratum")
     assert np.isfinite(est)
+
+
+def test_constant_scaling_of_design_weights_does_not_change_known_frame_estimate():
+    d = _frame()
+    m = pd.Series(True, index=d.index)
+    est1, _ = known_frame_estimate(d, m, d.ai_miss.values, "cluster", "stratum")
+    scaled = d.copy()
+    scaled["design_weight"] *= 2.0
+    est2, _ = known_frame_estimate(scaled, m, scaled.ai_miss.values, "cluster", "stratum")
+    assert math.isclose(est1, est2, rel_tol=0, abs_tol=1e-12)
