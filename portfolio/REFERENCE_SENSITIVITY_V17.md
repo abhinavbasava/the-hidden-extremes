@@ -24,5 +24,9 @@ are extreme do not depend on the contested T640 instrument or on the POC rule.
 (25%) in 2021–2025. T640-only site-days: 30,006 and 115,039. No POC-day mixes method classes.
 
 **Limits.** These counts cover all site-days in the 15 states, not only the reviewed smoke episodes; the
-hidden-extreme-specific audit (targets and neighbors) is `pilot/21_truth_instrument_audit.py`. The primary-
+hidden-extreme-specific audit (targets and neighbors) is `pilot/21_truth_instrument_audit.py`. On Dec 6 it
+passed its self-check on the restored data (the POC-median rule reproduces all 2,586 development rows exactly),
+then refused as designed: the private registry was built at 200 km with v12/v13 code, `design_config.json`
+still says 150 km, and v16.1 requires stored neighbor IDs and distances. It runs after the radius decision and
+the registry rebuild (`pilot/test_logs/truth_instrument_audit_v17_refusal.txt`). The primary-
 monitor row is approximate until date-ranged periods are obtained from the state agencies or AQS.

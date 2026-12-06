@@ -25,7 +25,7 @@
 | Dec 6 | First two-hour semifinal drill | — | Both |
 | Dec 6–8 | 52 Western reviews, each partner alone; 4 Southeast scope notes | — | Abhinav, Pratyush |
 | Dec 9 | Merge reviews; kappa; settle disagreements | Both reviews done | Both (Claude runs the merge) |
-| Dec 9–10 | Radius decision (200 vs 150 km) from reviewed family counts; rebuild registry, sample, prompts | Merge | Both decide; Claude rebuilds |
+| Dec 9–10 | Radius decision (200 vs 150 km) from reviewed family counts; rebuild registry (v16.1 neighbor provenance), sample, prompts; run the target-plus-neighbor instrument audit | Merge | Both decide; Claude rebuilds |
 | Dec 10 | Five-request smoke test; memorization probe (~170 requests) | API key; rebuild | Abhinav runs; Claude scores |
 | Dec 11–12 | 750-request pilot on the rebuilt pipeline; parse, cost, latency, repeat stability | Smoke test | Abhinav runs; Claude analyses |
 | Dec 13–15 | Date and initial the 20 approval rows; refreeze | Pilot reviewed | Both |
