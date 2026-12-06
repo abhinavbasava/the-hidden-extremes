@@ -750,6 +750,17 @@ def main():
           and cont.loc["arm_b", "POFD_if_missing_low_answers_quiet"] <= cont.loc["arm_b", "POFD"] + 1e-12
           and cont.loc["arm_b", "POFD"] <= cont.loc["arm_b", "POFD_if_missing_low_answers_alarm"] + 1e-12,
           f"SEDI matches Ferro-Stephenson; low-day missingness endpoints bracket answered-case POFD ({cont.loc['arm_b', 'SEDI']:.3f})")
+    # v17: F1, the always-high reference row, and the descriptive strata file
+    hb, mb, fb = (cont.loc["arm_b", k] for k in ("weighted_hits", "weighted_misses", "weighted_false_alarms"))
+    ref = cont.loc["always_usg_reference"]
+    check(abs(cont.loc["arm_b", "F1"] - 2 * hb / (2 * hb + mb + fb)) < 1e-12 and ref.POD == 1
+          and ref.weighted_misses == 0 and ref.POFD == 1 and np.isnan(ref.SEDI) and "REFERENCE" in ref.note,
+          f"v17: F1 = 2H/(2H+M+FA) and the always-high reference row has POD 1, POFD 1, SEDI undefined")
+    st = pd.read_csv(os.path.join(P, "scores_e2e_strata.csv"))
+    check(set(st.stratum_variable) == {"hms_plume", "nearest_neighbor_km"} and set(st.method) >= {"arm_b", "idw"}
+          and st.miss_rate.dropna().between(0, 1).all() and st.false_alarm_rate.dropna().between(0, 1).all()
+          and st.groupby(["stratum_variable", "method"]).smoke_usg_site_days.sum().max() <= int(x[x.truth_pm25 >= 35.5].shape[0]),
+          f"v17: strata file has plume and distance bands for every method ({len(st)} rows)")
     ci = cont.loc["idw"]
     pod_i = float((x.design_weight * (x.baseline_idw >= 35.5)).sum() / x.design_weight.sum())
     check(ci.exceeds_max_neighbor_all == 0 and abs(ci.POD - pod_i) < 1e-12

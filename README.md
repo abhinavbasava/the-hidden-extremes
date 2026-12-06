@@ -19,6 +19,9 @@ weighting and a contextual regression)?
 | `semifinal/` | Semifinal practice plan and drill records |
 | `WEAKNESSES.md` | Red-team register: every known reason this entry could fall short |
 | `PROJECT_STATUS.md` | Current state, blockers and decisions. Read first |
+| `portfolio/SOURCE_RESTORATION_REPORT.md` | v17: raw EPA/NOAA sources restored and hash-verified; comparator rebuild |
+| `portfolio/THREATS_SCHEDULE_TASKS.md` | v17: ranked threats, dated schedule, who does what |
+| `portfolio/WINNERS_AND_RUBRIC_DEC5.md` | v17: verified national placements and the 230-point scoring matrix |
 | `CURRENT_PROTOCOL.md` | Consolidated v16.1 engineering protocol draft; not approved for confirmatory generation |
 | `V16_1_APPLY.md` | Instructions for applying the v16.1 patch to the exact PR #4 base tree |
 | `AGENTS.md` | Rules for any AI session in this repo |

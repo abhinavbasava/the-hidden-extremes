@@ -12,6 +12,7 @@ a viable response" to a theme, so the state coordinator email (`COORDINATOR_EMAI
 | Theme clause | What we submit | Where it comes from |
 |---|---|---|
 | One AI-generated dataset | `generations.csv`: one file, one row per AI answer (target x information condition x repeat) | `pilot/09_generate.py` |
+| 500-row data source, counted honestly (v17) | `ai_generated_dataset.csv`: one row per distinct target site-day with per-condition medians, ranges and prompt hashes; warns below 500. Derived from `generations.csv`, which stays the raw record | `pilot/22_ai_dataset_summary.py` |
 | Related to climate and environmental sustainability | Daily PM2.5 during wildfire smoke, a climate-driven hazard (Feng et al. 2025: climate change drove 58% of the 2010-2020 rise in western smoke PM2.5) | Portfolio introduction |
 | Structured format | CSV with a data dictionary built from the file (`make_data_dictionary.py`) | `portfolio/DATA_DICTIONARY_GENERATED.md` |
 | Cite the tool | Anthropic Claude API | Portfolio, AI Reflection |

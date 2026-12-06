@@ -1,6 +1,42 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** December 2, 2026 (Eastern Time). **Working code:** v16.1 (working tree based on the v16 ZIP and PR #4 head; GitHub PR for v16.1 not yet created), engineering pilot plus a tested confirmatory pipeline; confirmatory protocol not approved. No real AI results. v13 reached GitHub `main` through pull request #1; v14 is pull request #2 and v15 pull request #3 (both open); v16 goes up the same way and includes both. Version tags still have to be created on GitHub by a partner.
+**Snapshot:** December 6, 2026 (Eastern Time). **Working code:** v17 on branch `claude/v17-release`
+(contains v16.1 as received, commit dc14c01, on `claude/v16.1-release`). **Main:** still v13; PRs #2–#4 open.
+**AI results: none.** No confirmatory or pilot AI generation has been run with the v17 pipeline.
+
+## v17: restored sources, rebuilt comparator, ChatGPT Dec 2–5 audit (Dec 5–6, 2026)
+
+- **Sources restored and verified.** All 1,828 raw files named in the project's manifests (AQS daily PM2.5
+  2018–2020, 1,096 HMS smoke days, 724 ISD-Lite station-years, the ISD station list, the site-day table)
+  match their recorded SHA-256. Fresh downloads of the AQS archives and random HMS/ISD samples were identical
+  to the live EPA and NOAA servers. Raw data stay outside GitHub; `pilot/23_verify_sources.py` re-verifies or
+  re-downloads them. Report: `portfolio/SOURCE_RESTORATION_REPORT.md`.
+- **Comparator rebuilt** under the wind-direction schema from the restored inputs: identical training rows
+  (16,520), same selected variant, pooled leave-one-year-out miss 13.5% (v10 13.3%), false alarm 6.5%.
+  Sensitivity reproduced exactly; plan refrozen; self-test 31/31.
+- **Scorer:** adds RMSE, median absolute error, mean bias, F1, an always-high reference row and descriptive
+  strata by HMS density and nearest-neighbor distance.
+- **Theme file:** `pilot/22_ai_dataset_summary.py` writes `ai_generated_dataset.csv`, one row per distinct
+  target site-day (the honest count for the 500-row rule).
+- **Reference sensitivity on real data** (`portfolio/REFERENCE_SENSITIVITY_V17.md`): across 592,273
+  site-days (2021–2025), switching truth from the POC median to the maximum POC, the non-T640 median or the
+  approximate designated primary monitor flips high/low status on 167, 31 and 119 site-days. 2018–2020:
+  146, 16 and 87 of 299,008. The extremes do not depend on the contested T640 or the POC rule.
+- **Reports:** `portfolio/PROJECT_HISTORY_LEDGER.md`, `portfolio/WINNERS_AND_RUBRIC_DEC5.md` (verified
+  placements; honest score about 97/230 today, 196–222 with execution), `research/LITERATURE_NOVELTY_DEC5.md`,
+  `portfolio/THREATS_SCHEDULE_TASKS.md`, `portfolio/EXPERT_REVIEW_LEADS.md`,
+  `research-audits/chatgpt_dec5/NOTE.md`.
+- **New facts that matter:** Reagan HS (NC) placed 3rd nationally in 2026, so one of NC's three slots is
+  contested by a podium team. AAPCA and Georgia EPD told EPA in 2026 that aligned T640 data still run high;
+  EPA says an assessment is under way.
+
+### Team gates, in order (unchanged by v17)
+
+1. Send the coordinator email (an unsent draft is in Abhinav's Gmail).
+2. Each partner reviews the 52 Western episodes alone; then merge (West-only kappa).
+3. Radius decision from reviewed family counts; rebuild registry, sample and prompts.
+4. Five-request smoke test, memorization probe, 750-request pilot.
+5. Date and initial the 20 approval rows; refreeze; only then confirmatory generation.
 
 ## v16.1: reference, review and scoring integrity (Dec 2, 2026)
 

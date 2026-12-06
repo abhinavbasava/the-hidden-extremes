@@ -1,4 +1,4 @@
-# Engineering pilot and confirmatory pipeline, v16.1 (Dec 2, 2026)
+# Engineering pilot and confirmatory pipeline, v17 (Dec 5, 2026)
 
 Engineering pilot on 50 site-days from **2020**, kept out of the 2021-2025
 confirmatory data. Pilot numbers never enter the final analysis, and nobody
@@ -10,6 +10,25 @@ start of "Unhealthy for Sensitive Groups." Because this study scores a median ac
 site-day summaries rather than the designated-primary/combined site record, call outcomes
 **35.5-threshold-high site-days**, not official EPA AQI-category days. "Hazardous" is a
 different AQI category (225.5 and up); never use it for this threshold.
+
+## v17 steps (Dec 5, 2026)
+
+Raw sources live outside the repository (here: `../source_data`). Verify or re-download them first:
+
+```
+python 23_verify_sources.py --data-dir ../../source_data [--download-missing]   # 1,828 files, all must match
+python 01_site_days.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv site_days_2018_2020.csv.gz
+python 12_contextual_comparator.py site_days_2018_2020.csv.gz isd-history.csv cache/ pilot_inputs.csv . \
+       --years 2018 2019 2020 --final-train-years 2018 2019      # cache/ holds the HMS zips and ISD-Lite files
+python 14_comparator_sensitivity.py comparator_training.csv pilot_inputs.csv
+python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv \
+       --comparator comparator_predictions.csv --reuse-collocated
+python 11_selftest.py                                               # 31/31
+python 22_ai_dataset_summary.py generations.csv ai_generated_dataset.csv   # after a real run
+```
+
+The scorer now also writes `<out>_strata.csv` (HMS density and nearest-neighbor distance bands) and adds
+F1, RMSE, median absolute error, mean bias and an `always_usg_reference` row to its tables.
 
 ## Run it
 

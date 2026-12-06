@@ -1,0 +1,30 @@
+EPA method table snapshot: 2026-12-01 (https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html)
+592,273 site-days from 5 archive(s); primary median reproduced from POC-level medians
+                                                                                  scenario  site_days_available  high_site_days  high_share  site_days_affected
+                                                    primary: median across POC-day medians               592273          4107.0    0.006934                 NaN
+                                                       alternative: maximum POC-day median               592273          4274.0    0.007216                 NaN
+                                              sensitivity: median across non-T640 POC-days               477234          3707.0    0.007768                 NaN
+                primary-period coverage: site-days with no single active period (left out)               557803             NaN         NaN             34470.0
+        sensitivity: designated primary POC with collocated fallback (Appendix N-inspired)               557803          3850.0    0.006902                 NaN
+median vs designated-primary sensitivity: classification changes among available site-days               557803             NaN         NaN               119.0
+               designated-primary site-days without primary or documented collocated value               592273             NaN         NaN             34470.0
+                                  designated primary POC missing; collocated fallback used               592273             NaN         NaN             63612.0
+                                             median vs maximum POC: classification changes               592273             NaN         NaN               167.0
+                  median vs non-T640: classification changes among non-T640-available days               477234             NaN         NaN                31.0
+                                                                    site-days with 2+ POCs               592273             NaN         NaN            110659.0
+                                                           site-days with any T640 POC-day               592273             NaN         NaN            149200.0
+                                      site-days with mixed method classes within a POC-day               592273             NaN         NaN                 0.0
+Designated-primary sensitivity uses date-ranged AQS primary-monitor periods and explicit collocation metadata; it is Appendix N-inspired, not an official regulatory site record.
+Primary/collocated-value coverage: 557,803/557,803 site-days; 0 remain missing because neither the primary nor a documented collocated POC had a valid value.
+Do not substitute lowest POC: EPA states that POC 1 does not identify the primary monitor.
+Detailed site/date/value audit written to /home/claude/build_v17/refsens_2021_2025_primary_monitor_site_days.csv; keep this file private and out of the public repository.
+Aggregated summary outputs contain no site identifiers or individual concentrations.
+
+real	23m10.332s
+user	22m45.313s
+sys	0m3.840s
+exit=0
+
+NOTE (Claude, Dec 6, 2026): this run used --partial-primary-coverage with primary_monitor_periods_airdata.csv,
+the AirData current-flag APPROXIMATION. The line above saying "date-ranged AQS primary-monitor periods" came from
+the message printed before the v17 wording fix and is wrong for this run.

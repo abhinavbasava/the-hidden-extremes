@@ -27,7 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from aqs_method_lib import DEFAULT_MAP, EPA_METHODS_SNAPSHOT, EPA_METHODS_URL, load_method_classes  # noqa: E402
 from reference_lib import ALL_STATES, WEST, read_poc_days, site_day_table  # noqa: E402
-from primary_monitor_lib import load_primary_periods, appendix_n_like_values, require_naaqs_suitable_poc_days  # noqa: E402
+from primary_monitor_lib import (load_primary_periods, appendix_n_like_values_fast,  # noqa: E402
+                                 require_naaqs_suitable_poc_days_fast, active_periods)
 
 USG = 35.5
 
@@ -47,6 +48,10 @@ def main():
     ap.add_argument("--method-map", default=DEFAULT_MAP)
     ap.add_argument("--primary-periods", default=None,
                     help="optional authoritative, date-ranged AQS primary-monitor-period CSV; never use POC order as a proxy")
+    ap.add_argument("--partial-primary-coverage", action="store_true",
+                    help="v17: allow a primary-period file that does not cover every site-date (for example "
+                         "11_primary_periods_from_airdata.py's current-flag approximation); uncovered site-dates "
+                         "are left out of the primary scenario and counted, never filled from POC order")
     ap.add_argument("--states", choices=["West", "all"], default="all",
                     help="all 15 project states (default) or West only")
     a = ap.parse_args()
@@ -69,8 +74,14 @@ def main():
         # The main study's retained POC population is separately defined; fail closed
         # rather than silently treating an unsuitable method as regulatory truth.
         periods = load_primary_periods(a.primary_periods)
-        require_naaqs_suitable_poc_days(pocs, periods)
-        primary = appendix_n_like_values(pocs, periods)
+        partial = a.partial_primary_coverage
+        cov = active_periods(pocs, periods)
+        n_uncovered = int((cov.n_active != 1).sum())
+        require_naaqs_suitable_poc_days_fast(pocs, periods, allow_partial=partial)
+        primary = appendix_n_like_values_fast(pocs, periods, allow_partial=partial)
+        rows.append({"scenario": "primary-period coverage: site-days with no single active period (left out)",
+                     "site_days_available": int((cov.n_active == 1).sum()), "high_site_days": np.nan,
+                     "high_share": np.nan, "site_days_affected": n_uncovered})
         sd = sd.merge(primary, on=["site", "date"], how="left", validate="one_to_one")
         # A site-day with neither a valid primary value nor an explicitly
         # collocated valid value is missing under the Appendix N-like rule.
@@ -125,7 +136,12 @@ def main():
     print(summary.to_string(index=False))
     if a.primary_periods:
         n_missing = int(primary.truth_primary_appendix_n_like.isna().sum())
-        print("Designated-primary sensitivity uses date-ranged AQS primary-monitor periods and explicit collocation metadata; it is Appendix N-inspired, not an official regulatory site record.")
+        if a.partial_primary_coverage:
+            print("Designated-primary sensitivity uses a PARTIAL-coverage period file (see primary_source; for example the "
+                  "AirData current-flag approximation). It is Appendix N-inspired and approximate, not an official "
+                  "regulatory site record; uncovered site-days are left out and counted above.")
+        else:
+            print("Designated-primary sensitivity uses date-ranged AQS primary-monitor periods and explicit collocation metadata; it is Appendix N-inspired, not an official regulatory site record.")
         print(f"Primary/collocated-value coverage: {len(primary) - n_missing:,}/{len(primary):,} site-days; {n_missing:,} remain missing because neither the primary nor a documented collocated POC had a valid value.")
     else:
         print("Designated-primary sensitivity not run: supply an authoritative date-ranged AQS primary-monitor-period export with --primary-periods.")

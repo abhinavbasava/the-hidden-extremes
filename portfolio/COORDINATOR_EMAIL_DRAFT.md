@@ -24,7 +24,11 @@ confirm five things, or forward this to the state event coordinator?
    separate real-data file allowed, and should we submit it?
 2. **One dataset with repeated rows.** We ask the AI the same question three
    times under five information conditions, so each site-day appears 15
-   times in one CSV file. Does that count as one consolidated dataset?
+   times in one CSV file. Does that count as one consolidated dataset? We
+   will also provide a summary file with one row per site-day (at least 500
+   distinct site-days). Does the guide's 500-row requirement count distinct
+   site-days, and does it apply to the AI-generated file, the EPA source data,
+   or both?
 3. **Deadlines.** What are the exact upload deadlines, event dates and time zones for the
    Eastern Regional, North Carolina State, and TSA Nationals? We have seen
    February 12 at ECU and April 15-17 for state, but want to verify these

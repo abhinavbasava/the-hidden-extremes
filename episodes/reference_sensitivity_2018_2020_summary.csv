@@ -1,0 +1,14 @@
+scenario,site_days_available,high_site_days,high_share,site_days_affected
+primary: median across POC-day medians,299008,4014.0,0.013424389982876712,
+alternative: maximum POC-day median,299008,4160.0,0.013912671232876712,
+sensitivity: median across non-T640 POC-days,269002,3717.0,0.013817741132036192,
+primary-period coverage: site-days with no single active period (left out),240114,,,58894.0
+sensitivity: designated primary POC with collocated fallback (Appendix N-inspired),240114,3418.0,0.01423490508675046,
+median vs designated-primary sensitivity: classification changes among available site-days,240114,,,87.0
+designated-primary site-days without primary or documented collocated value,299008,,,58894.0
+designated primary POC missing; collocated fallback used,299008,,,37734.0
+median vs maximum POC: classification changes,299008,,,146.0
+median vs non-T640: classification changes among non-T640-available days,269002,,,16.0
+site-days with 2+ POCs,299008,,,51909.0
+site-days with any T640 POC-day,299008,,,38994.0
+site-days with mixed method classes within a POC-day,299008,,,0.0

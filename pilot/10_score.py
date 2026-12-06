@@ -395,7 +395,11 @@ def metrics(d, c, w="unit"):
             "miss_unhealthy": 1 - wrate(d, unh, (v >= UNH).astype(float), w),
             "median_ratio_usg": float((v / t)[usg & avail].median()) if (usg & avail).any() else np.nan,
             "compression_slope": slope,
-            "mae": wrate(d, avail, (v - t).abs(), w)}
+            "mae": wrate(d, avail, (v - t).abs(), w),
+            # v17 (ChatGPT Dec 5 audit): error summaries beside the event metrics; none is a primary endpoint
+            "rmse": float(np.sqrt(wrate(d, avail, (v - t) ** 2, w))) if avail.any() else np.nan,
+            "median_abs_error": float((v - t).abs()[avail].median()) if avail.any() else np.nan,
+            "mean_bias": wrate(d, avail, (v - t), w)}
 
 
 CONTRASTS = {
@@ -855,7 +859,10 @@ def sedi(h, f):
 cont_rows = []
 w_all = dprim["design_weight"].astype(float) if "design_weight" in dprim else pd.Series(1.0, index=dprim.index)
 lo_s = dprim_low & dprim.smoke
-for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET:
+# v17: an always-high reference row shows what a method that never misses costs in false alarms
+_ALL = pd.Series(True, index=dprim.index)
+REFERENCE = [("always_usg_reference", _ALL, _ALL)]
+for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET + REFERENCE:
     f_ = flag.astype(float)
     H, M = float((w_all * f_)[pm].sum()), float((w_all * (1 - f_))[pm].sum())
     FA, CN = float((w_all * f_)[lo_s & av].sum()), float((w_all * (1 - f_))[lo_s & av].sum())
@@ -876,6 +883,7 @@ for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET
                       "POD": H / (H + M) if H + M else np.nan, "FAR": FA / (H + FA) if H + FA else np.nan,
                       "success_ratio": H / (H + FA) if H + FA else np.nan,
                       "CSI": H / (H + M + FA) if H + M + FA else np.nan,
+                      "F1": 2 * H / (2 * H + M + FA) if H + M + FA else np.nan,
                       "frequency_bias": (H + FA) / (H + M) if H + M else np.nan,
                       "POFD": POFD_ANSWERED,  # backward-compatible alias: conditional on answered smoke-supported lows
                       "POFD_answered_low": POFD_ANSWERED,
@@ -898,7 +906,31 @@ for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET
                               "POFD_answered_low are conditional on answered low days; missing-low scenarios are "
                               "reported separately and are not confidence intervals")})
 cont = pd.DataFrame(cont_rows)
+cont.loc[cont.method == "always_usg_reference", "note"] = (
+    "REFERENCE, not a method: flags every site-day as 35.5-threshold-high; zero misses at the price of "
+    "flagging every smoke-supported low day")
 cont.to_csv(a.out.replace(".csv", "_contingency.csv"), index=False)
+
+# ---------- v17 strata (descriptive): smoke density and nearest-neighbor distance ----------
+# McGuire et al. (2026, JGR Atmospheres, doi 10.1029/2026JD046306) find regional-smoke PM2.5 correlation
+# falls off within kilometres, so results are shown by nearest-neighbor distance as well as by HMS density.
+# Pooled, design-weighted, no tests: these rows describe where methods fail; they are not endpoints.
+DIST_BANDS = [(0, 25), (25, 50), (50, 100), (100, 1e9)]
+strata_rows = []
+_nn = dprim["nearest_neighbor_km"] if "nearest_neighbor_km" in dprim else pd.Series(np.nan, index=dprim.index)
+_groups = [("hms_plume", p_, dprim.hms_plume == p_) for p_ in ("Medium", "Heavy")]
+_groups += [("nearest_neighbor_km", f"{lo_:g}-{hi_:g}" if hi_ < 1e9 else f">={lo_:g}", (_nn >= lo_) & (_nn < hi_))
+            for lo_, hi_ in DIST_BANDS]
+for gname, glabel, gmask in _groups:
+    for c in conds:
+        flag_, av_ = (dprim[c] >= USG).astype(float), dprim[c].notna()
+        hi_m, lo_m = gmask & pm, gmask & lo_s
+        strata_rows.append({"stratum_variable": gname, "stratum": glabel, "method": c,
+                            "smoke_usg_site_days": int(hi_m.sum()), "smoke_low_site_days": int(lo_m.sum()),
+                            "miss_rate": (1 - wrate(dprim, hi_m, flag_.where(av_, 0.0), "pooled")) if hi_m.any() else np.nan,
+                            "false_alarm_rate": wrate(dprim, lo_m & av_, flag_, "pooled") if (lo_m & av_).any() else np.nan,
+                            "note": "pooled design-weighted; descriptive; unavailable answers count as misses"})
+pd.DataFrame(strata_rows).to_csv(a.out.replace(".csv", "_strata.csv"), index=False)
 if "idw" in set(cont.method) and (cont.loc[cont.method == "idw", "exceeds_max_neighbor_all"].fillna(0) > 0).any():
     sys.exit("REFUSED: IDW exceeded the highest neighbor on some site-day; the IDW arithmetic is broken")
 

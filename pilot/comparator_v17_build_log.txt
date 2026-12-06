@@ -1,0 +1,37 @@
+target site-days excluded from training/validation labels: 50
+0/19649 training rows built
+8000/19649 training rows built
+12000/19649 training rows built
+16000/19649 training rows built
+training rows: 16520 | by year: {'2018': 5543, '2019': 2448, '2020': 8529} | USG+: {'2018': 1222, '2019': 201, '2020': 2090} | smoke-supported USG+: {'2018': 602, '2019': 5, '2020': 1732} | weather missing: 723
+
+Leave-one-year-out validation (pre-2021 only):
+test_year                  method  n_smoke_usg  miss_usg_smoke  n_smoke_below  false_alarm_smoke  balanced_error  mae_population_ipw  mean_signed_error_usg  smoke_too_few
+     2018   ctx_unweighted_median          602           0.304           2656              0.024           0.164               2.583                -12.030          False
+     2018 ctx_unweighted_smearing          602           0.216           2656              0.037           0.127               2.868                 -6.850          False
+     2018          ctx_ipw_median          602           0.349           2656              0.020           0.185               2.550                -20.375          False
+     2018        ctx_ipw_smearing          602           0.286           2656              0.028           0.157               2.518                -17.583          False
+     2018                     idw          602           0.223           2656              0.036           0.129               2.525                 -8.857          False
+     2019   ctx_unweighted_median            5           0.400            589              0.003           0.202               2.089                -14.834           True
+     2019 ctx_unweighted_smearing            5           0.400            589              0.003           0.202               2.395                -12.008           True
+     2019          ctx_ipw_median            5           0.400            589              0.002           0.201               1.960                -20.861           True
+     2019        ctx_ipw_smearing            5           0.400            589              0.002           0.201               2.004                -19.217           True
+     2019                     idw            5           0.400            589              0.003           0.202               2.025                -14.560           True
+     2020   ctx_unweighted_median         1732           0.144           4763              0.063           0.104               2.797                 -8.937          False
+     2020 ctx_unweighted_smearing         1732           0.106           4763              0.088           0.097               3.090                 -3.087          False
+     2020          ctx_ipw_median         1732           0.214           4763              0.039           0.127               2.709                -21.241          False
+     2020        ctx_ipw_smearing         1732           0.169           4763              0.054           0.112               2.735                -17.541          False
+     2020                     idw         1732           0.151           4763              0.060           0.105               2.717                 -8.307          False
+   pooled   ctx_unweighted_median         2339           0.186           8008              0.046           0.116               2.493                -10.351          False
+   pooled ctx_unweighted_smearing         2339           0.135           8008              0.065           0.100               2.788                 -4.906          False
+   pooled          ctx_ipw_median         2339           0.249           8008              0.030           0.140               2.410                -20.918          False
+   pooled        ctx_ipw_smearing         2339           0.200           8008              0.042           0.121               2.423                -17.652          False
+   pooled                     idw         2339           0.170           8008              0.048           0.109               2.426                 -8.856          False
+
+SELECTED (lowest pooled balanced error on smoke days): ctx_unweighted_smearing
+Lowest population MAE (reported, not selected): ctx_ipw_median
+Predictions for 50 targets written (truth not used); 1822 training sources hashed.
+
+real	3m33.071s
+user	2m40.474s
+sys	0m0.971s

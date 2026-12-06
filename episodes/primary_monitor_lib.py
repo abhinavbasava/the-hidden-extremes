@@ -8,6 +8,7 @@ as proof of primary or collocated status.
 from __future__ import annotations
 
 import re
+import numpy as np
 import pandas as pd
 
 REQUIRED_PERIOD_COLUMNS = {
@@ -212,3 +213,95 @@ def require_naaqs_suitable_poc_days(poc_days: pd.DataFrame, primary_periods: pd.
             bad.append((row.site, row.date, row.POC, sorted(types)))
     if bad:
         raise ValueError(f"Appendix N-inspired sensitivity requires suitable FRM/FEM/ARM primary/collocated POC-days; found unsuitable/unknown method types: {bad[:10]}")
+
+
+# ---------- v17: vectorized equivalents (same rules, same output columns) ----------
+# The loop versions above filter the whole period table once per site-day, which takes hours on
+# 2021-2025. These versions join each POC-day to its site's periods once. Unit tests check that they
+# return exactly what the loop versions return on the same input.
+
+def active_periods(poc_days: pd.DataFrame, primary_periods: pd.DataFrame) -> pd.DataFrame:
+    """One row per site/date with its single active period, plus n_active (0, 1 or more)."""
+    sd = poc_days[["site", "date"]].drop_duplicates().copy()
+    sd["site"] = sd.site.astype(str).str.strip()
+    sd["date"] = pd.to_datetime(sd.date)
+    p = primary_periods.copy()
+    p["site"] = p.site.astype(str)
+    m = sd.merge(p, on="site", how="left")
+    act = m.begin_date.notna() & (m.begin_date <= m.date) & (m.end_date.isna() | (m.end_date >= m.date))
+    m = m[act]
+    n = m.groupby(["site", "date"]).size().rename("n_active")
+    sd = sd.merge(n, on=["site", "date"], how="left").fillna({"n_active": 0})
+    one = m.merge(sd[sd.n_active == 1][["site", "date"]], on=["site", "date"])
+    return sd.merge(one, on=["site", "date"], how="left")
+
+
+def appendix_n_like_values_fast(poc_days: pd.DataFrame, primary_periods: pd.DataFrame,
+                                allow_partial: bool = False) -> pd.DataFrame:
+    """Vectorized appendix_n_like_values. allow_partial=False keeps the strict rule (every site-date
+    needs exactly one active period); True drops uncovered site-dates and the caller reports them."""
+    d = poc_days[["site", "date", "POC", "v"]].copy()
+    d["site"] = d.site.astype(str).str.strip()
+    d["date"] = pd.to_datetime(d.date)
+    d["POC"] = pd.to_numeric(d.POC).astype(int)
+    if d.duplicated(["site", "date", "POC"]).any():
+        raise ValueError("POC-day input must have one row per site/date/POC")
+    ap_ = active_periods(d, primary_periods)
+    bad = ap_[ap_.n_active != 1]
+    if len(bad) and not allow_partial:
+        r = bad.iloc[0]
+        raise ValueError(f"site {r.site} on {r.date.date()} has {int(r.n_active)} active designated-primary periods; "
+                         "refusing to infer")
+    ap_ = ap_[ap_.n_active == 1]
+    x = d.merge(ap_[["site", "date", "primary_poc", "collocated_pocs_parsed", "primary_source", "collocation_source"]],
+                on=["site", "date"])
+    x["primary_poc"] = x.primary_poc.astype(int)
+    is_prim = x.POC == x.primary_poc
+    is_col = [p in c for p, c in zip(x.POC, x.collocated_pocs_parsed)]
+    x["is_col"] = is_col
+    prim = x[is_prim].groupby(["site", "date"]).v.first().rename("pv")
+    col = x[x.is_col].groupby(["site", "date"]).agg(cv=("v", "mean"), cn=("v", "size"),
+                                                     cids=("POC", lambda s: ";".join(map(str, sorted(s)))))
+    navail = x.groupby(["site", "date"]).POC.nunique().rename("n_available_pocs")
+    base = ap_.set_index(["site", "date"])[["primary_poc", "collocated_pocs_parsed", "primary_source",
+                                             "collocation_source"]]
+    o = base.join(prim).join(col).join(navail).reset_index()
+    has_p, has_c = o.pv.notna(), o.cv.notna()
+    o["truth_primary_appendix_n_like"] = o.pv.where(has_p, o.cv.where(has_c))
+    o["designated_primary_poc"] = o.primary_poc.astype(int)
+    o["collocated_pocs"] = o.collocated_pocs_parsed.map(lambda c: ";".join(map(str, c)))
+    o["primary_selection_source"] = o.primary_source
+    o["daily_value_rule"] = np.where(has_p, "primary POC value",
+                                     np.where(has_c, "mean of available explicitly collocated POC-day values because primary missing",
+                                              "missing: no valid primary or explicitly collocated POC-day value"))
+    o["n_collocated_fallback_pocs"] = np.where(~has_p & has_c, o.cn.fillna(0), 0).astype(int)
+    o["fallback_poc_ids"] = np.where(~has_p & has_c, o.cids.fillna(""), "")
+    o["n_available_pocs"] = o.n_available_pocs.fillna(0).astype(int)
+    o["date"] = o.date.dt.strftime("%Y-%m-%d")
+    cols = ["site", "date", "truth_primary_appendix_n_like", "designated_primary_poc", "collocated_pocs",
+            "primary_selection_source", "collocation_source", "daily_value_rule", "n_collocated_fallback_pocs",
+            "fallback_poc_ids", "n_available_pocs"]
+    return o[cols].reset_index(drop=True)
+
+
+def require_naaqs_suitable_poc_days_fast(poc_days: pd.DataFrame, primary_periods: pd.DataFrame,
+                                         allow_partial: bool = False) -> None:
+    """Vectorized require_naaqs_suitable_poc_days over covered site-dates."""
+    d = poc_days.copy()
+    d["site"] = d.site.astype(str).str.strip()
+    d["date"] = pd.to_datetime(d.date)
+    d["POC"] = pd.to_numeric(d.POC).astype(int)
+    ap_ = active_periods(d, primary_periods)
+    if (ap_.n_active != 1).any() and not allow_partial:
+        raise ValueError("every site-date needs exactly one active designated-primary period")
+    x = d.merge(ap_[ap_.n_active == 1][["site", "date", "primary_poc", "collocated_pocs_parsed"]], on=["site", "date"])
+    cand = (x.POC == x.primary_poc.astype(int)) | pd.Series([p in c for p, c in zip(x.POC, x.collocated_pocs_parsed)],
+                                                            index=x.index)
+    x = x[cand]
+    if "method_types" not in x:
+        raise ValueError("POC-day input lacks method_types")
+    ok = x.method_types.astype(str).map(lambda s: bool({t.strip().upper() for t in s.split("+") if t.strip()})
+                                        and {t.strip().upper() for t in s.split("+") if t.strip()} <= {"FRM", "FEM", "ARM"})
+    if not ok.all():
+        bad = x.loc[~ok, ["site", "date", "POC", "method_types"]].head(10).values.tolist()
+        raise ValueError(f"Appendix N-inspired sensitivity requires suitable FRM/FEM/ARM primary/collocated POC-days; found: {bad}")

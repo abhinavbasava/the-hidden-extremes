@@ -1820,4 +1820,4 @@ isdlite_A00028-04116-2019.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data
 isdlite_A00028-04116-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/A00028-04116-2020.gz,4c0a730586a0e603d88148d0b48f5f527727f09666adb059ae601b92d875397c
 isdlite_A06854-00115-2018.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2018/A06854-00115-2018.gz,7fba56a200d878eb1a4584d5bb370813ab8f9219543462467b2d53976db393a7
 isdlite_A06854-00115-2020.gz,https://noaa-isd-pds.s3.amazonaws.com/isd-lite/data/2020/A06854-00115-2020.gz,0c63ff4aecd94f3aa9753192e7488ff24d592b187da14be6919553f809b8904f
-site_days_2018_2020_v10.csv.gz,built by 01_site_days.py from https://aqs.epa.gov/aqsweb/airdata/daily_88101_<year>.zip,18a69831c2859c37bb72cb2b337cfd563fc9de38ff09ff577472fff2e6e8a32b
+site_days_2018_2020.csv.gz,built by 01_site_days.py from https://aqs.epa.gov/aqsweb/airdata/daily_88101_<year>.zip,83ff51b001f3cbf89d2fd5e891f3272b0efb51ba8672d45426a6f9c118de0554
