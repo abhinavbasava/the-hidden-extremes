@@ -224,7 +224,7 @@
     "site_day_builder_sha256": "9b0f69e9ab21f75e1750991d7628f8254396bab7d105ecf57f79fd873db26877",
     "pilot_site_day_builder_sha256": "00182063cf31f0abfc60f4a704de7547284766e709d09de57980e97de159b189",
     "target_neighbor_audit_sha256": "63ea846b8ae69ed38d75d85e940ec190346cc010d7eb463645e5d4d97708b3a7",
-    "aggregation_sensitivity_script_sha256": "64a4b367b3b9197060805f52ecf0f62bfcdacdc7d05638c55ca6d7d5b7fd4cb6",
+    "aggregation_sensitivity_script_sha256": "2c23e118f7ab299ba532e890adbba6b2c242c4f919e7fba1a1d1a063356c5ca3",
     "aggregation_sensitivity_library_sha256": "fc3f6100d41935cedced9d467dba86d85914e3f83732468ff012f73035aab966",
     "primary_monitor_periods_template_sha256": "4a722911d851f2dcff7e03c219214d2184f68c72dbada2aa2e84802a7384380c",
     "coverage_status": "dated current EPA 88101 method list; all historical method codes in the project's raw 2018-2025 15-state archives must be enumerated at run time; unknown codes stop the audit. The optional Appendix N-inspired primary-POC sensitivity requires authoritative, date-ranged primary-monitor periods for every site-date"

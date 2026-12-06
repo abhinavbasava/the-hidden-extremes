@@ -174,7 +174,7 @@ results.append(("recovery matrix written; its cells plus unavailable answers add
                                                          == rc.smoke_usg_days).all())))
 alt = os.path.join(tmp, "alt")
 os.makedirs(alt, exist_ok=True)
-for f_ in ("bootstrap_lib.py", "protocol_lib.py", "validate_v5.py", "design_config.json"):  # v12: frozen companions
+for f_ in ("bootstrap_lib.py", "protocol_lib.py", "validate_v5.py", "design_config.json", "aggregate_lib.py"):  # v12: frozen companions
     shutil.copy(os.path.join(HERE, f_), alt)
 open(os.path.join(alt, "10_score.py"), "w").write(open(os.path.join(HERE, "10_score.py")).read() + "\n# edited\n")
 ms = run([os.path.join(alt, "10_score.py"), "scoring_key.csv", gen, "prompts.jsonl", os.path.join(tmp, "s2.csv"),

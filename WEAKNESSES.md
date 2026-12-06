@@ -160,4 +160,12 @@ with evidence. Add to this list; do not delete from it.
 | 108 | Same-state rival with a verified national podium (Reagan HS, 3rd in 2026) | Open, both: finish results and poster before the state conference |
 | 109 | No results by distance from the nearest monitor | Closed v17: strata by nearest-neighbor distance and HMS density in the scorer (descriptive) |
 | 110 | The theme dataset counted repeats as rows | Closed v17: `ai_generated_dataset.csv` counts distinct target site-days |
-| 111 | Most 2025–26 national placements are unverified | Open, advisor: export the HS DSA top 10 from TSA's registration site |
+| 111 | Most 2025–26 national placements are unverified | Closed v18: the official pages are public; all 30 placements 2024–2026 retrieved |
+| 112 | Theme-dataset exporter used a different repeat rule from the scorer (one valid answer gave a value) | Closed v18: shared `aggregate_lib.py`; e2e proves cell-for-cell equality |
+| 113 | Exporter accepted partial grids, mixed models and unverified site-dates | Closed v18: strict integrity checks plus validator postflight |
+| 114 | Broad instrument sensitivity was presented as robustness of the conclusions | Closed v18 (wording); open (science) until the target-plus-neighbor audit on hidden extremes and families |
+| 115 | Restoration could not run from an empty folder; 2021–2025 archives not re-verified | Closed v18: clean-room run; evaluation manifest |
+| 116 | Contingency metrics other than POFD/SEDI lacked missing-answer scenarios | Closed v18 |
+| 117 | Two NC teams finished 3rd and 4th nationally in 2026 | Open, both: State Conference April 15–17, 2027 is a national-level round |
+| 118 | No winning national portfolio has been read in full | Open, both: WA archive, 2023 folders, advisor request to NCTSA |
+| 119 | Semifinal readiness undocumented | Open, both: 30-drill log; threshold five blind drills ≥76/80 |

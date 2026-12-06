@@ -1,0 +1,2 @@
+file,content_sha256,rebuilt_by,note
+site_days_2018_2020.csv.gz,e835c7c3f86defb09b72e4fe4bc2e828e9fe4c111a1733037f4666ee5121ff1b,python 01_site_days.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv site_days_2018_2020.csv.gz,"hash of the decompressed CSV; the gzip wrapper stores a timestamp, so its own hash changes on every rebuild"

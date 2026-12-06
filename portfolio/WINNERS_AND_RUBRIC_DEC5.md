@@ -1,91 +1,84 @@
-# National and state winners, the 2027–28 rubric, and where this entry stands (v17, Dec 5, 2026)
+# National winners, the 2027–28 rubric, and readiness (v18, Dec 6, 2026)
 
-Rule for this file: the rubric first, verified winning entries second, inferred judging preferences third.
-A school name does not establish a project, a team or a placement. "Verified" means a primary source
-(TSA, a state TSA association, a state agency or the school district) states the place.
+Rule: the rubric first, verified winning entries second, inferred judging preferences third.
 
-## 1. Verified placements, High School Data Science and Analytics
+**Correction (v18).** v17 said the official national lists needed an advisor login and that most
+placements were unverified. That was wrong: TSA's results pages are public. Claude relayed the claim from a
+research report without testing it. All 30 placements below come from the official pages, retrieved Dec 6,
+2026, and are stored in `portfolio/national_dsa_placements_2024_2026.csv`.
 
-| Year | Place | School (state) | Status | Source |
-|---|---|---|---|---|
-| 2026 | 3rd | Ronald Wilson Reagan HS (NC) | **Verified** | NCTSA 2026 national conference release, June 28, 2026 |
-| 2026 | 6th | Parkview HS (GA) | School-reported only | parkviewtsa.org |
-| 2026 | 1st | Lambert HS (GA) | **Unverified** (Lambert's verified data win is the 2025 Wharton HS Data Science Competition, a different contest) | — |
-| 2026 | Top 10 | Harmony School of Innovation Fort Worth, Central Academy, Middleton, State College, Mountain Vista, Bergen County | **Unverified** | — |
-| 2025 | Top 10 | TJHSST, Palos Verdes, Eastlake, Tesla STEM, Rock Canyon, Ravenwood, Goose Creek, Stillwater, Westfield, Westlake | **Unverified as national**; several are verified *state* winners, so the list likely mixes levels | — |
-| 2024 | 1st | Paul Duke STEM HS (GA) | **Verified** | Gwinnett County Public Schools release, Sept 25, 2024; Georgia TSA 2024 finalists PDF |
-| 2024 | 2nd | Bartlesville HS (OK) | **Verified** | Oklahoma CareerTech release, July 16, 2024 |
-| 2022 | 8th | TJHSST (VA) | **Verified** | 2022 national results PDF (hosted by WA TSA) |
+## 1. Official HS Data Science and Analytics top 10 (TSA results pages)
 
-Official lists sit on TSA's registration site (`tsamembership.registermychapter.com/finalplacement/ntc2025`,
-`/ntc2026`), which requires a login. **Action (advisor):** open both pages and export the HS DSA top 10.
+| Place | 2026 | 2025 | 2024 |
+|---|---|---|---|
+| 1 | Lambert HS (GA) | Thomas Jefferson HS for Science and Technology (VA) | Paul Duke STEM HS (GA) |
+| 2 | Harmony School of Innovation, Fort Worth (TX) | Palos Verdes Peninsula HS, team 3 (CA) | Bartlesville HS (OK) |
+| 3 | **Ronald Wilson Reagan HS (NC)** | Eastlake HS (WA) | STISD Science Academy (TX) |
+| 4 | **Central Academy of Technology and Arts (NC)** | Tesla STEM HS (WA) | Tulsa Tech, Jenks HS (OK) |
+| 5 | Middleton HS (FL) | Rock Canyon HS (CO) | North Kingstown HS (RI) |
+| 6 | Parkview HS (GA) | Ravenwood HS (TN) | Signal Mountain HS, team 2 (TN) |
+| 7 | State College Area HS, team 1 (PA) | Goose Creek Memorial HS (TX) | North Kansas City HS (MO) |
+| 8 | Mountain Vista HS (CO) | Stillwater HS (OK) | Martin Luther King Jr. Academic Magnet HS (TN) |
+| 9 | Bergen County Technical School (NJ) | Westfield HS (VA) | Wilhelm-Ostwald-Schule (Germany) |
+| 10 | State College Area HS, team 2 (PA) | Westlake HS (UT) | North Creek HS (WA) |
 
-State winners with public topics: New Providence HS (NJ 2026, 2nd): National Park visitation predicted from
-search and social-media interest, with a ranger-allocation recommendation. Ravenwood (TN 2025, 1st and 2nd),
-Westfield (VA 2025, probable 1st), Central HS Springfield (MO 2025, 1st), Bothell HS (WA 2026, 1st on the WA
-event page; other WA sources conflict).
+Sources: `https://tsamembership.registermychapter.com/finalplacement/ntc2024`, `/ntc2025`, `/ntc2026`.
 
-## 2. What the verified winners show
+**North Carolina placed 3rd and 4th in 2026.** NC sends three teams of two per event. The NC State
+Conference (April 15–17, 2027, Sheraton Greensboro at Four Seasons, per nctsa.org) is effectively a
+national-level round.
 
-- **Paul Duke STEM (2024 national 1st):** microplastic exposure in yeast. The team **generated its own
-  experimental data** and was cited for onsite data analysis. The same students reportedly placed 3rd in
-  2023 with another yeast experiment (local magazine; not a TSA source).
-- **New Providence (NJ 2026, 2nd):** prediction tied to an operational decision someone could make.
-- **Reagan HS (NC 2026 national 3rd):** project not public. Reagan is in our state, and only three teams of
-  two per state go to Nationals. **Reagan is the first rival to beat, at the NC state conference.**
+## 2. Winning materials we can actually see
 
-What we cannot claim: that we have seen a 2025 or 2026 national portfolio. We have not. Any "winner
-pattern" below is inference from two verified cases and the rubric.
-
-## 3. Patterns (inferred) and how this entry compares
-
-| Pattern | Typical strong entry | This entry |
+| Entry | What exists | Inspected? |
 |---|---|---|
-| One sharp question | Yes | Yes: can AI rebuild the smoke extremes monitors miss? |
-| Own data, not only a download | Paul Duke ran experiments | The AI-generated dataset is ours: 11,055 controlled requests with withheld truth |
-| Every chart argues | Likely | Planned four signature figures; not yet drawn with real results |
-| Decision someone can act on | New Providence | Must tie results to AirNow smoke advisories and where agencies place sensors |
-| Exact guide structure | Required | Templates follow it; Methods must fit one page |
-| Strong onsite analysis | Paul Duke | Semifinal drills not started |
+| Paul Duke STEM, 2024 1st | District news: microplastics in yeast, own experimental data, onsite analysis | News only |
+| Basehor-Linwood (KS), 2023 2nd | Shared folder owned by TSACE's official account, titled "2nd - Erick Jons, Lane Lamping" | Folder metadata only; contents not listable through the Drive connector |
+| Rock Canyon (CO), 2023 6th | Shared folder (link from ChatGPT) | Not opened |
+| Bothell HS (WA), 2026 state 1st | Portfolio PDF owned by Washington TSA (`DSAHS-21361-1_Data_Science_Portfolio.pdf`) | Viewed Nov 25; not re-read for v18 |
+| WA TSA archive | 2021 1st and 2nd, 2025 1st, 2026 1st examples on the state event page | Linked |
 
-## 4. Criterion-by-criterion scoring matrix (2027–28 guide, 230 points)
+Not yet seen: any 2025 or 2026 national top-10 portfolio or poster. **Action (both):** download the WA
+archive and the two 2023 folders, and ask the advisor whether NCTSA can share Reagan's or Central Academy's
+public materials. Score each against the rubric below before writing the portfolio.
 
-Two honest columns. **Today** = what the current repository would earn if a portfolio and poster were
-assembled from it now, with no AI results. **With execution** = realistic if the experiment runs, the
-students write the materials themselves and the drills happen. Neither is a prediction of placement.
+## 3. Patterns (inferred from verified cases and the rubric)
 
-| Tier | Criterion | Max | Today | With execution | What closes the gap |
-|---|---|---|---|---|---|
-| Portfolio | Completeness | 10 | 4 | 9–10 | Every required section in order; copyright checklist; consent forms if any |
-| Portfolio | Intro, data overview, dictionary | 10 | 6 | 9–10 | Two-page dictionary of used fields only (AI file, AQS, HMS) |
-| Portfolio | Purpose and methods | 10 | 7 | 9–10 | One-page Methods with a flow diagram; detail in Appendix |
-| Portfolio | Results (×2) | 20 | 4 | 16–20 | Real AI results; four figures; uncertainty and false-alarm price on each |
-| Portfolio | Conclusions and next steps | 10 | 3 | 8–10 | Decision-oriented conclusions; limits stated plainly |
-| Portfolio | Quality and mechanics | 10 | 6 | 9–10 | Student-written prose, APA, zero errors |
-| Portfolio | Resources and AI reflection | 10 | 6 | 9–10 | The project is itself an AI-reliability audit: reflect on prompts, failures, verification |
-| Poster | Definition and explanation | 10 | 6 | 9–10 | One-glance hidden-extreme map vignette |
-| Poster | Impacts | 10 | 5 | 8–10 | Four lenses (environmental, economic, social, ethical), each with one sourced number |
-| Poster | Supporting information (×2) | 20 | 4 | 16–20 | Scoreboard with denominators; observed vs predicted with 35.5 lines |
-| Poster | Research and references | 10 | 8 | 9–10 | Already deep; trim to the strongest 8–10 on the poster |
-| Poster | Creativity | 10 | 5 | 8–10 | Distinctive visual concept, not a stock template |
-| Poster | Aesthetics and artisanship | 10 | 5 | 8–10 | Test on five outsiders for 30 seconds each |
-| Semifinal | Conceptualization (×2) | 20 | 6 | 14–18 | Weekly timed drills on unfamiliar data |
-| Semifinal | Creativity (×2) | 20 | 6 | 14–18 | Practice one unexpected framing per drill |
-| Semifinal | Aesthetics | 10 | 5 | 8–9 | Battery-only laptop setup, saved style defaults allowed only if TSA confirms |
-| Semifinal | Graphical representations (×2) | 20 | 6 | 15–18 | Chart-choice drills |
-| Semifinal | Originality | 10 | 5 | 8–9 | — |
-| **Total** | | **230** | **97** | **196–222** | |
+One sharp question; data the team generated or controlled; charts that each prove one point; a decision
+someone could act on; exact guide structure; strong onsite analysis. This entry has the first two by design.
+The rest depend on execution.
 
-The "Today" column is low because the 60 double-weighted points need real results and drawn figures, and
-the semifinal needs practice. Sophistication alone earns little: deep methods move Purpose/Methods and
-Research from about 7 to 9 or 10, about 6 points. Execution moves Results, Supporting Information and the
-semifinal by about 100 points.
+## 4. Readiness matrix (replaces v17's speculative scores)
+
+v17 gave "today" and "with execution" point estimates. Its with-execution range was mis-added (the rows
+sum to 186–222, not 196–222), and scoring an unfinished repository is not meaningful: an entry missing a
+required component can fail the Go/No-Go check and not be scored at all. Each criterion below gets a
+measurable acceptance test instead. Status is "not started", "in progress" or "met", never a number.
+
+| Tier | Criterion (max) | Acceptance test | Status Dec 6 |
+|---|---|---|---|
+| Portfolio | Completeness (10) | Every required component present, in order, within page limits; Go/No-Go checklist signed by both | Not started |
+| Portfolio | Intro, data overview, dictionary (10) | An outsider states the question, data and stakes after 60 seconds | Not started |
+| Portfolio | Purpose and methods (10) | One-page Methods with a flow diagram; every design choice traceable to the frozen plan | In progress (plan exists) |
+| Portfolio | Results (20) | Real AI results; four original figures; denominators, uncertainty and false-alarm price on each | Not started (no AI run) |
+| Portfolio | Conclusions and next steps (10) | Every recommendation cites a result; limits stated plainly | Not started |
+| Portfolio | Quality and mechanics (10) | Zero errors in two independent proofreads; APA throughout | Not started |
+| Portfolio | Resources and AI reflection (10) | Specific AI failures, how each was caught, ethical choices, each partner's contributions | In progress (audit trail exists) |
+| Poster | Definition and explanation (10) | An outsider explains the hidden extreme after 15 seconds | Not started |
+| Poster | Impacts (10) | Four lenses, each tied to one sourced fact or result | Not started |
+| Poster | Supporting information (20) | Each chart proves one finding; denominators visible | Not started |
+| Poster | Research and references (10) | 8–10 verified citations, three resource types | In progress |
+| Poster | Creativity (10) | The interpolation-ceiling visual reads without words | Not started |
+| Poster | Aesthetics and artisanship (10) | Five outsiders, 30 seconds each, answer four questions correctly | Not started |
+| Semifinal | Conceptualization (20) | Five consecutive blind drills scoring ≥76/80 on a strict mock rubric | Not started |
+| Semifinal | Creativity (20) | Same drills | Not started |
+| Semifinal | Aesthetics (10) | Same drills | Not started |
+| Semifinal | Graphical representations (20) | Same drills | Not started |
+| Semifinal | Originality (10) | Same drills | Not started |
 
 ## 5. Does the sophistication earn points?
 
-- **Earns points:** a withheld, verifiable truth (judges can check it); the false-alarm price; the
-  memorization probe (answers the obvious "it memorized EPA data" question); the instrument audit.
-- **Earns nothing directly:** the estimator machinery, hash binding, refusal tests. Keep them in the
-  Appendix and the defense, not on the poster.
-- **Can cost points:** jargon (known-frame estimator, Hoeffding bound) on the poster; Methods overflowing one
-  page; a results section that leads with protocol instead of findings.
+It earns some under Purpose/Methods and Research, and it gives the defense its answers (memorization probe,
+instrument audit, false-alarm price). Most remaining points sit in Results, Supporting Information and the
+semifinal, which need execution and practice, not more methods. A team scoring 74/66/80 beats one scoring
+79/69/60 (220 vs 208): the semifinal deserves at least a third of preparation time.

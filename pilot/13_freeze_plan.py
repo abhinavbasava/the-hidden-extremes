@@ -678,6 +678,7 @@ em.update({"design_config_frozen_sha256": config_sha(),
            "sample_manifest_sha256": sha(a.sample_manifest) if a.sample_manifest else None,
            "analysis_plan_sha256": sha("analysis_plan.json"), "comparator_predictions_sha256": sha(a.comparator),
            "scorer_sha256": sha("10_score.py"), "bootstrap_lib_sha256": sha("bootstrap_lib.py"),
+           "aggregate_lib_sha256": sha("aggregate_lib.py"),
            "generator_sha256": sha("09_generate.py"),
            "raw_sources_manifest_sha256": sha("raw_sources_manifest.csv"), "prompts_sha256": sha(a.prompts),
            "plan_frozen_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})

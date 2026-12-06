@@ -52,3 +52,35 @@ Aesthetics and artisanship 10, Graphical representations 20, Originality 10
 Progression target: December, a complete valid submission in two hours;
 January, accurate and clean every time; February-March, strong mock scores
 blind; April, state-ready; May-June, national-level visuals and speed.
+
+## v18: the 30-drill program (replaces the twelve-drill minimum)
+
+Twelve drills cannot show mastery. The semifinal is 80 of 230 points, and a team that drops to 60/80 there
+loses to a team with a weaker project. Plan: 30 timed drills from Dec 6 to the national upload in May,
+at least two a week from February.
+
+| Category | Drills | Example public datasets (pick unfamiliar ones; never reuse) |
+|---|---|---|
+| Messy data cleaning | 4 | City 311 requests, restaurant inspections, Kaggle "dirty" sets |
+| Time series | 4 | NOAA daily weather, BTS airline delays, Census retail sales |
+| Geographic | 4 | EPA AQS annual, county health rankings, USGS earthquakes |
+| Multivariate relationships | 4 | College Scorecard, World Bank indicators, OWID energy |
+| Business and economics | 4 | BLS employment, Yelp open dataset, FRED series |
+| Public health and environment | 4 | CDC PLACES, EIA emissions, NOAA storm events |
+| Fully blind simulations | 6 | A third person picks the dataset and writes the prompt |
+
+**The clock, every time (120 minutes):** inspect prompt and data 10 · clean and validate 15 · find the one
+defensible insight 20 · build visuals 35 · refine design and interpretation 15 · write the synopsis
+(≤250 words) 10 · verify, export, submit 15.
+
+**Conditions:** one laptop on battery, no wall power. Alternate drills with and without a hotspot. AI tools
+are allowed at the semifinal; practise both an AI-assisted and a fully offline workflow. Bring nothing built
+for a specific prompt: work started before the conference can disqualify the entry. Ask TSA in writing
+whether generic templates or style files are allowed (question 4 of the coordinator email).
+
+**Grading:** someone other than the author scores each drill on the five semifinal criteria with the
+exemplary descriptions from the rating form. Log date, dataset, score per criterion, minutes used, and one
+fix in `semifinal/DRILL_LOG.csv`.
+
+**Readiness threshold:** five consecutive blind drills at ≥76/80 with no format violation and no submission
+failure. Until then, semifinal readiness is "not met", whatever the project's state.

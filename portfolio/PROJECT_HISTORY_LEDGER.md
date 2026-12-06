@@ -41,6 +41,7 @@ conventional methods?
 | Gemini v15 audit | Direction rule, false-alarm price, threshold truncation guard, kappa | 391-day "cap" error, Batch API rewrite, kriging comparator |
 | ChatGPT v16.1 (Dec 2) | 42-code map, target+neighbor instrument audit, wind parity, stale-comparator refusal, hash binding | "Raw data unavailable" (it was recoverable; v17 restored it) |
 | ChatGPT Dec 5 analysis | F1/RMSE/bias, distance and density strata, one-row-per-target AI dataset, clarification email items | Several points already in place (see `research-audits/chatgpt_dec5/NOTE.md`) |
+| ChatGPT v17 audit (Dec 6) | Shared repeat rule for the export, strict export checks, corrected sensitivity wording, clean-room restoration, 30 official placements | Subjective readiness percentages |
 | Claude self-corrections | v14 equal-weighting overstatement; v15 automatic fallback; v16 semifinal-AI error; v17 e2e false start (killed process) | — |
 
 ## 4. Bugs found and fixed (major)

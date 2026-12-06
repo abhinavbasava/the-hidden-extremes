@@ -1,8 +1,27 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** December 6, 2026 (Eastern Time). **Working code:** v17 on branch `claude/v17-release`
+**Snapshot:** December 6, 2026 (Eastern Time). **Working code:** v18 on branch `claude/v18-release` (v17 on `claude/v17-release`, PR #5)
 (contains v16.1 as received, commit dc14c01, on `claude/v16.1-release`). **Main:** still v13; PRs #2–#4 open.
 **AI results: none.** No confirmatory or pilot AI generation has been run with the v17 pipeline.
+
+## v18: ChatGPT v17 audit fixes (Dec 6, 2026)
+
+- **Theme dataset now reproduces the analysis.** One shared parser and repeat rule (`pilot/aggregate_lib.py`,
+  hash-bound in the plan): an estimate needs at least two valid repeats. The exporter refuses incomplete
+  grids, mixed models, prompt-hash or parser disagreements, duplicate site-dates, mock rows and runs without
+  a validator postflight. The e2e test checks that the exported file equals the scorer's estimates cell for cell.
+- **Instrument sensitivity wording corrected.** Flips are rare among comparable site-days in the broad
+  population; the non-T640 scenario drops 19.4% of 2021–2025 site-days, and robustness for the hidden
+  extremes and families waits for the target-plus-neighbor audit.
+- **Missing answers:** quiet/alarm scenarios for success ratio, CSI, F1 and frequency bias; coverage and
+  weighted denominators in the strata.
+- **Reproducibility:** `pilot/23_verify_sources.py --download-missing` rebuilds everything from an empty folder
+  (download, extract, rebuild, content-hash check, environment record). The 2021–2025 archives match fresh
+  EPA downloads. Clean-room result: `pilot/test_logs/cleanroom_v18.txt`.
+- **Winners:** all 30 official 2024–2026 national placements retrieved (public pages); NC took 3rd (Reagan)
+  and 4th (Central Academy) in 2026. NC State Conference: April 15–17, 2027, Greensboro.
+- **Competition prep:** readiness matrix with acceptance tests (no speculative scores), 30-drill semifinal
+  program with a drill log, 22 defense questions, responsible-use framework skeleton.
 
 ## v17: restored sources, rebuilt comparator, ChatGPT Dec 2–5 audit (Dec 5–6, 2026)
 
@@ -21,7 +40,9 @@
 - **Reference sensitivity on real data** (`portfolio/REFERENCE_SENSITIVITY_V17.md`): across 592,273
   site-days (2021–2025), switching truth from the POC median to the maximum POC, the non-T640 median or the
   approximate designated primary monitor flips high/low status on 167, 31 and 119 site-days. 2018–2020:
-  146, 16 and 87 of 299,008. The extremes do not depend on the contested T640 or the POC rule.
+  146, 16 and 87 of 299,008. These counts cover comparable site-days in the broad 15-state population only;
+  the non-T640 scenario drops 19.4% of 2021–2025 site-days, and robustness for the smoke, hidden-extreme and
+  family populations is not yet established (corrected in v18).
 - **Reports:** `portfolio/PROJECT_HISTORY_LEDGER.md`, `portfolio/WINNERS_AND_RUBRIC_DEC5.md` (verified
   placements; honest score about 97/230 today, 196–222 with execution), `research/LITERATURE_NOVELTY_DEC5.md`,
   `portfolio/THREATS_SCHEDULE_TASKS.md`, `portfolio/EXPERT_REVIEW_LEADS.md`,

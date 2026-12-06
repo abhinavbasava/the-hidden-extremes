@@ -5,13 +5,13 @@
 | # | Threat | Why it costs points or the entry | Smallest fix | Owner |
 |---|---|---|---|---|
 | 1 | No AI results yet | Results ×2, Supporting information ×2 need them: about 40 points | Reviews → freeze → run; nothing else until then | Both |
-| 2 | Losing an NC slot to Reagan HS (2026 national 3rd) or another NC team | Only three teams of two per state reach Nationals | Treat the state conference as the final; finished results and poster by early March | Both |
+| 2 | Losing an NC slot to Reagan HS (2026 national 3rd) or Central Academy of Technology and Arts (2026 national 4th) | Only three teams of two per state reach Nationals | Treat the state conference as the final; finished results and poster by early March | Both |
 | 3 | Semifinal unpractised | 80 points; independent of the project | Weekly two-hour drills from Dec 6; battery-only; new dataset each time | Both |
 | 4 | Theme challenge: "this is an AI audit, not an AI dataset" | A strict judge could deduct under Definition or Completeness | Written coordinator answer; `ai_generated_dataset.csv` (≥500 distinct target site-days) cited with model and prompts | Abhinav sends; both sign |
 | 5 | Students cannot explain the statistics | Judges question both partners | Each partner explains the frame bound, SEDI, false-alarm price and the probe from memory, recorded | Both |
 | 6 | Reviews not independent or not done | Population and kappa become indefensible | Each partner reviews the 52 Western episodes alone; merge only after both finish | Abhinav, Pratyush |
 | 7 | Methods overflow one page; jargon on poster | Completeness and Aesthetics deductions | One-page flow diagram; jargon moves to Appendix | Both (Claude drafts) |
-| 8 | Reference-data challenge (T640 bias dispute is live at EPA) | "Your truth is biased" | Lead with the sensitivity result: dropping every T640 reading flips 31 of 477,234 site-days (2021–2025) | Done (Claude); both present |
+| 8 | Reference-data challenge (T640 bias dispute is live at EPA) | "Your truth is biased" | Broad check done: flips are rare among comparable site-days, but non-T640 drops 19.4% of site-days. Finish the target-plus-neighbor audit on the hidden extremes and families before claiming robustness | Claude computes after the radius decision; both present |
 | 9 | Memorization objection | "It just remembered EPA data" | Run the probe before the pilot; report it on the poster in one line | Both run; Claude scores |
 | 10 | Format penalty (professional citation style, 20%) | Rules violation | APA throughout; three resource types | Both |
 | 11 | Hidden extremes look rigged against IDW | Fairness | Say it first: IDW cannot flag them by construction; the question is whether anything can; show the always-high reference row | Both |
@@ -34,7 +34,7 @@
 | by Jan 10 | Poster draft one; five-outsider test | Results | Both |
 | January | TSA posts the national submission details under Competition Updates | — | Advisor |
 | Feb (date TBC) | Regional: get judge feedback | Draft materials | Both |
-| April (date TBC) | NC State Conference: qualify | Final materials | Both |
+| April 15–17, 2027 | NC State Conference, Sheraton Greensboro at Four Seasons: qualify | Final materials | Both |
 | mid-May | National upload (deadline posted in January) | Qualification | Both |
 | June 2027 | Nationals | — | Both |
 

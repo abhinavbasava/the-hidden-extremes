@@ -6,6 +6,13 @@ comparator_sources_manifest.csv: HMS smoke zips, ISD-Lite weather files, isd-his
 v10 site-day table) against its recorded SHA-256, optionally downloads a missing file from its
 official URL, and summarizes each AQS year (rows, sites, POCs, dates, method codes, events).
 
+v18 (ChatGPT v17 audit): from an EMPTY --data-dir, --download-missing now downloads every archive, extracts
+the three development and five evaluation CSVs from their zips (only the expected member, never a path),
+rebuilds site_days_2018_2020.csv.gz with 01_site_days.py, and checks the rebuilt table by the hash of its
+decompressed content (pilot/derived_content_manifest.csv), because gzip stores a timestamp. Development
+(2018-2020) and evaluation (2021-2025, episodes/raw_sources_manifest_2021_2025.csv) files are reported apart.
+The software environment is written beside the manifest (<out>.environment.json).
+
 Usage:
   python 23_verify_sources.py --data-dir ../../source_data [--download-missing] \
       [--out source_restoration_manifest.csv] [--qc source_qc_aqs.csv]
@@ -49,8 +56,17 @@ def official_url(name):
     return ""
 
 
+EVAL_MANIFEST = os.path.join(HERE, "..", "episodes", "raw_sources_manifest_2021_2025.csv")
+DERIVED = os.path.join(HERE, "derived_content_manifest.csv")
+
+
 def manifest_rows():
     rows = []
+    if os.path.exists(EVAL_MANIFEST):
+        with open(EVAL_MANIFEST, newline="") as f:
+            for r in csv.DictReader(f):
+                rows.append({"manifest": "episodes/raw_sources_manifest_2021_2025.csv", "period": "evaluation 2021-2025",
+                             "file": r["file"], "recorded_sha256": r["sha256"]})
     for fn, col_file, col_sha in (("raw_sources_manifest.csv", None, None),
                                   ("comparator_sources_manifest.csv", "file", "sha256")):
         p = os.path.join(HERE, fn)
@@ -59,11 +75,47 @@ def manifest_rows():
                 name = r.get(col_file) if col_file else (r.get("file") or r.get("name") or r.get("path"))
                 sha = r.get(col_sha) if col_sha else (r.get("sha256") or r.get("zip_sha256"))
                 if name:
-                    rows.append({"manifest": fn, "file": os.path.basename(name), "recorded_sha256": sha})
+                    rows.append({"manifest": fn, "period": "development 2018-2020", "file": os.path.basename(name),
+                                 "recorded_sha256": sha})
                     if not col_file and r.get("csv_sha256"):
-                        rows.append({"manifest": fn, "file": os.path.basename(name).replace(".zip", ".csv"),
+                        rows.append({"manifest": fn, "period": "development 2018-2020",
+                                     "file": os.path.basename(name).replace(".zip", ".csv"),
                                      "recorded_sha256": r["csv_sha256"]})
     return rows
+
+
+def extract_member(zip_path, member, dest_dir):
+    """Extract exactly one expected member by name; refuse anything that is not a plain file name."""
+    if os.path.basename(member) != member or member.startswith("."):
+        raise ValueError(f"unsafe member name {member!r}")
+    with zipfile.ZipFile(zip_path) as z:
+        if member not in z.namelist():
+            raise ValueError(f"{member} not in {zip_path}")
+        out = os.path.join(dest_dir, member)
+        with z.open(member) as src, open(out, "wb") as dst:
+            for b in iter(lambda: src.read(1 << 20), b""):
+                dst.write(b)
+    return out
+
+
+def content_sha256(gz_path):
+    import gzip
+    h = hashlib.sha256()
+    with gzip.open(gz_path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def environment():
+    import platform
+    env = {"python": sys.version.split()[0], "platform": platform.platform()}
+    for m in ("pandas", "numpy", "scipy", "sklearn", "shapely", "pyshp"):
+        try:
+            env[m] = __import__(m if m != "pyshp" else "shapefile").__version__
+        except Exception:
+            env[m] = "not installed"
+    return env
 
 
 def aqs_qc(path):
@@ -96,8 +148,34 @@ def main():
     for root, _, files in os.walk(a.data_dir):
         for f in files:
             index.setdefault(f, os.path.join(root, f))
+    rows = manifest_rows()
+    if a.download_missing:
+        dl = os.path.join(a.data_dir, "downloaded")
+        os.makedirs(dl, exist_ok=True)
+        for r in rows:  # 1) archives and other downloadable files
+            url = official_url(r["file"])
+            if url and r["file"] not in index:
+                p = os.path.join(dl, r["file"])
+                urllib.request.urlretrieve(url, p)
+                index[r["file"]] = p
+        for r in rows:  # 2) CSVs that live inside the AQS zips
+            f = r["file"]
+            if f.startswith("daily_88101_") and f.endswith(".csv") and f not in index and f[:-4] + ".zip" in index:
+                index[f] = extract_member(index[f[:-4] + ".zip"], f, dl)
+        need = "site_days_2018_2020.csv.gz"  # 3) the derived development site-day table
+        if any(r["file"] == need for r in rows) and need not in index:
+            srcs = [index.get(f"daily_88101_{y}.csv") for y in (2018, 2019, 2020)]
+            if all(srcs):
+                import subprocess
+                subprocess.run([sys.executable, os.path.join(HERE, "01_site_days.py")] + srcs
+                               + [os.path.join(dl, need)], check=True)
+                index[need] = os.path.join(dl, need)
+    derived = {}
+    if os.path.exists(DERIVED):
+        with open(DERIVED, newline="") as f:
+            derived = {r["file"]: r["content_sha256"] for r in csv.DictReader(f)}
     out, bad = [], 0
-    for r in manifest_rows():
+    for r in rows:
         p = index.get(r["file"])
         url = official_url(r["file"])
         if p is None and a.download_missing and url:
@@ -106,20 +184,27 @@ def main():
             urllib.request.urlretrieve(url, p)
         got = sha256(p) if p else ""
         status = "missing" if not p else ("match" if got == r["recorded_sha256"] else "MISMATCH")
+        if status == "MISMATCH" and r["file"] in derived and content_sha256(p) == derived[r["file"]]:
+            status = "match (decompressed content)"
         if r["file"].endswith(".zip") and p and status == "match" and r["file"].startswith(("daily", "hms")):
             with zipfile.ZipFile(p) as z:
                 if z.testzip() is not None:
                     status = "CORRUPT_ZIP"
-        bad += status != "match"
+        bad += not status.startswith("match")
         out.append(dict(r, sha256=got, status=status, bytes=os.path.getsize(p) if p else "", official_url=url))
     with open(a.out, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(out[0]))
         w.writeheader()
         w.writerows(out)
-    counts = {}
-    for r in out:
-        counts[r["status"]] = counts.get(r["status"], 0) + 1
-    print(f"{len(out)} manifest files checked: {counts} -> {a.out}")
+    import json
+    json.dump(environment(), open(a.out + ".environment.json", "w"), indent=2)
+    for period in sorted({r["period"] for r in out}):
+        counts = {}
+        for r in out:
+            if r["period"] == period:
+                counts[r["status"]] = counts.get(r["status"], 0) + 1
+        print(f"{period}: {sum(counts.values())} files checked: {counts}")
+    print(f"-> {a.out} (environment: {a.out}.environment.json)")
     qc = [aqs_qc(index[f]) for f in sorted(index) if f.startswith("daily_88101_") and f.endswith(".csv")]
     if qc:
         with open(a.qc, "w", newline="") as f:

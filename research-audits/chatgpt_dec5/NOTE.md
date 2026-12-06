@@ -52,7 +52,7 @@ UN unsupported · IN incorrect.
 | C11 | AAPCA (Mar 2026) flags residual T640 bias | CI | Verified on epa.gov (RFC 26002 correspondence). EPA's Sept 29, 2026 designation letters say an assessment is under way. Raises the value of the non-T640 sensitivity |
 | C12 | Reagan HS (NC) placed 3rd nationally in 2026 | CI | NCTSA press release, June 28, 2026. A same-state rival for one of three NC slots |
 | C13 | Three teams of two per state | CI | Guide text |
-| C14 | NC dates 2027 (regional Feb 12/19, state Apr 15–17) | UN | Not found on an official page Dec 5; confirm with the advisor |
+| C14 | NC dates 2027 (regional Feb 12/19, state Apr 15–17) | PC | State dates confirmed Dec 6 on nctsa.org/state-conference (April 15–17, 2027, Greensboro); regional date still unconfirmed |
 | C15 | Upload window May 17–19; Nationals June 23–27, Orlando | PC | Guide: mid-May deadline posted in January; dates unconfirmed here |
 | C16 | No DSA clarification email has been sent | CI (team) | ChatGPT checked Gmail; the draft exists in `portfolio/COORDINATOR_EMAIL_DRAFT.md`, now with five questions |
 | C17 | Unified AI CSV with per-condition medians; raw responses kept separately | CI | `ai_generated_dataset.csv` (derived) + `generations.csv` (raw) |

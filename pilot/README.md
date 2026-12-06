@@ -24,7 +24,7 @@ python 14_comparator_sensitivity.py comparator_training.csv pilot_inputs.csv
 python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv \
        --comparator comparator_predictions.csv --reuse-collocated
 python 11_selftest.py                                               # 31/31
-python 22_ai_dataset_summary.py generations.csv ai_generated_dataset.csv   # after a real run
+python 22_ai_dataset_summary.py generations.csv prompts.jsonl ai_generated_dataset.csv --pilot-dir .   # v18: after a complete real run
 ```
 
 The scorer now also writes `<out>_strata.csv` (HMS density and nearest-neighbor distance bands) and adds

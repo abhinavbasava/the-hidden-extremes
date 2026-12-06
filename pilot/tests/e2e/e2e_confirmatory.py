@@ -761,6 +761,29 @@ def main():
           and st.miss_rate.dropna().between(0, 1).all() and st.false_alarm_rate.dropna().between(0, 1).all()
           and st.groupby(["stratum_variable", "method"]).smoke_usg_site_days.sum().max() <= int(x[x.truth_pm25 >= 35.5].shape[0]),
           f"v17: strata file has plume and distance bands for every method ({len(st)} rows)")
+    # v18: the theme dataset reproduces the scorer's per-target estimates exactly (ChatGPT v17 audit P0)
+    g_e2e = pd.read_csv(os.path.join(P, "gen_e2e.csv"))
+    mock_flag = ["--allow-mock"] if g_e2e.is_mock.astype(str).str.lower().isin(["true", "1"]).any() else []
+    run(["22_ai_dataset_summary.py", "gen_e2e.csv", "prompts.jsonl", "ai_dataset_e2e.csv", "--pilot-dir", "."] + mock_flag,
+        P, label="v18 theme dataset export (postflight unless mock)")
+    ex = pd.read_csv(os.path.join(P, "ai_dataset_e2e.csv")).set_index("target_id")
+    es = pd.read_csv(os.path.join(P, "scores_e2e_estimates.csv")).set_index("target_id")
+    c5 = ["arm_a", "arm_n", "arm_n_masked", "arm_b", "arm_b_masked"]
+    check(ex.index.is_unique and set(ex.index) == set(es.index)
+          and np.allclose(ex[[f"{c}_estimate_ug_m3" for c in c5]].to_numpy(float), es.loc[ex.index, c5].to_numpy(float),
+                          equal_nan=True),
+          f"v18: exported theme dataset equals the scorer's estimates in all {len(ex) * 5} target x condition cells")
+    run(["22_ai_dataset_summary.py", "gen_e2e.csv", "prompts.jsonl", "ai_dataset_neg.csv"], P, expect_ok=False,
+        expect=["REFUSED"], label="NEG v18 exporter refuses without --pilot-dir postflight or with mock rows")
+    cb = cont.loc["arm_b"]
+    lm = cb.weighted_missing_smoke_low_days
+    check(abs(cb.F1_if_missing_low_answers_quiet - cb.F1) < 1e-12
+          and abs(cb.F1_if_missing_low_answers_alarm - 2 * hb / (2 * hb + mb + fb + lm)) < 1e-12
+          and cb.success_ratio_if_missing_low_answers_alarm <= cb.success_ratio_if_missing_low_answers_quiet + 1e-12
+          and 0 <= cb.high_answer_coverage <= 1,
+          "v18: F1, success ratio, CSI and bias carry missing-low quiet/alarm scenarios")
+    check({"weighted_smoke_usg", "weighted_smoke_low", "high_answer_coverage", "low_answer_coverage"} <= set(st.columns),
+          "v18: strata carry design-weighted denominators and answer coverage")
     ci = cont.loc["idw"]
     pod_i = float((x.design_weight * (x.baseline_idw >= 35.5)).sum() / x.design_weight.sum())
     check(ci.exceeds_max_neighbor_all == 0 and abs(ci.POD - pod_i) < 1e-12

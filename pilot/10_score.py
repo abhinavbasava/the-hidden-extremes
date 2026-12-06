@@ -100,6 +100,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # our own folder (works under python -I)
+from aggregate_lib import MIN_VALID_REPEATS, repeat_estimate  # noqa: E402  (v18: shared with the exporter)
+from aggregate_lib import reparse as _shared_reparse  # noqa: E402
 from bootstrap_lib import (bootstrap_t_interval, cluster_rate, clustered_mean_interval,  # noqa: E402
                            finite_frame_interval, frame_hoeffding_halfwidth, hoeffding_interval, inference_guard, leave_one_out, resample_clusters, sign_flip_p,
                            t_interval, tipping_point, unit_differences, known_frame_estimate, known_frame_problems,
@@ -148,14 +150,8 @@ def sha(p):
 
 
 def reparse(text):
-    try:
-        v = json.loads(re.search(r"\{.*\}", str(text), re.S).group(0))["pm25_ug_m3"]
-        if isinstance(v, bool) or not isinstance(v, (int, float)):  # v12: a JSON number, not true or "35"
-            return None
-        v = float(v)
-        return v if math.isfinite(v) and v >= 0 else None
-    except Exception:
-        return None
+    """v18: the shared parser in aggregate_lib (identical rule; one copy for scorer and exporter)."""
+    return _shared_reparse(text)
 
 
 # ---------- validation ----------
@@ -180,6 +176,7 @@ if "prompts_sha256" not in em or em["prompts_sha256"] != sha(a.prompts):
 _here = os.path.dirname(os.path.abspath(__file__))
 for f, k in ((os.path.abspath(__file__), "scorer_sha256"), (os.path.join(_here, "bootstrap_lib.py"), "bootstrap_lib_sha256"),
              (os.path.join(_here, "protocol_lib.py"), "protocol_lib_sha256"),
+             (os.path.join(_here, "aggregate_lib.py"), "aggregate_lib_sha256"),  # v18: shared repeat rule
              (os.path.join(_here, "validate_v5.py"), "validator_sha256")):
     if k in em and (not os.path.exists(f) or em[k] != sha(f)):
         problems.append(f"{os.path.basename(f)} missing or changed since the plan was frozen (the frozen code must score)")
@@ -329,11 +326,14 @@ OOR = gen[gen.ai_pm25_ug_m3 > 1000]
 
 # ---------- assemble one value per target x method ----------
 def collapse(g):
-    v = g.ai_pm25_ug_m3.dropna()
-    return v.median() if len(v) >= 2 else np.nan
+    """v18: the shared repeat rule (>= MIN_VALID_REPEATS valid repeats, median) from aggregate_lib."""
+    return repeat_estimate(g.ai_pm25_ug_m3.tolist())
 
 
 est = gen.groupby(["target_id", "generation_condition"]).apply(collapse, include_groups=False).unstack()
+# v18: the per-target estimates the analysis uses (AI answers only, no truth), so the exported theme
+# dataset can be checked against them row for row
+est.rename_axis(None, axis=1).reset_index().to_csv(a.out.replace(".csv", "_estimates.csv"), index=False)
 spread = gen.dropna(subset=["ai_pm25_ug_m3"]).groupby(["generation_condition", "target_id"]).ai_pm25_ug_m3.std()
 df = key.set_index("target_id").join(est).rename(columns={"baseline_idw": "idw"})
 if a.comparator:
@@ -885,6 +885,18 @@ for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET
                       "CSI": H / (H + M + FA) if H + M + FA else np.nan,
                       "F1": 2 * H / (2 * H + M + FA) if H + M + FA else np.nan,
                       "frequency_bias": (H + FA) / (H + M) if H + M else np.nan,
+                      # v18 missing-answer scenarios for every false-alarm-based metric. "quiet" = an unavailable
+                      # answer on a smoke-supported low day raises no alarm (the values above); "alarm" = it
+                      # counts as a false alarm. Scenarios, not intervals; the primary miss endpoint is unchanged.
+                      "high_answer_coverage": float(w_all[pm & av].sum() / w_all[pm].sum()) if w_all[pm].sum() else np.nan,
+                      "success_ratio_if_missing_low_answers_quiet": H / (H + FA) if H + FA else np.nan,
+                      "success_ratio_if_missing_low_answers_alarm": H / (H + FA + LOW_MISSING) if H + FA + LOW_MISSING else np.nan,
+                      "CSI_if_missing_low_answers_quiet": H / (H + M + FA) if H + M + FA else np.nan,
+                      "CSI_if_missing_low_answers_alarm": H / (H + M + FA + LOW_MISSING) if H + M + FA + LOW_MISSING else np.nan,
+                      "F1_if_missing_low_answers_quiet": 2 * H / (2 * H + M + FA) if H + M + FA else np.nan,
+                      "F1_if_missing_low_answers_alarm": 2 * H / (2 * H + M + FA + LOW_MISSING) if H + M + FA + LOW_MISSING else np.nan,
+                      "frequency_bias_if_missing_low_answers_quiet": (H + FA) / (H + M) if H + M else np.nan,
+                      "frequency_bias_if_missing_low_answers_alarm": (H + FA + LOW_MISSING) / (H + M) if H + M else np.nan,
                       "POFD": POFD_ANSWERED,  # backward-compatible alias: conditional on answered smoke-supported lows
                       "POFD_answered_low": POFD_ANSWERED,
                       "POFD_if_missing_low_answers_quiet": POFD_MISSING_QUIET,
@@ -927,6 +939,10 @@ for gname, glabel, gmask in _groups:
         hi_m, lo_m = gmask & pm, gmask & lo_s
         strata_rows.append({"stratum_variable": gname, "stratum": glabel, "method": c,
                             "smoke_usg_site_days": int(hi_m.sum()), "smoke_low_site_days": int(lo_m.sum()),
+                            # v18: design-weighted denominators and answer coverage beside the raw counts
+                            "weighted_smoke_usg": float(w_all[hi_m].sum()), "weighted_smoke_low": float(w_all[lo_m].sum()),
+                            "high_answer_coverage": float(w_all[hi_m & av_].sum() / w_all[hi_m].sum()) if w_all[hi_m].sum() else np.nan,
+                            "low_answer_coverage": float(w_all[lo_m & av_].sum() / w_all[lo_m].sum()) if w_all[lo_m].sum() else np.nan,
                             "miss_rate": (1 - wrate(dprim, hi_m, flag_.where(av_, 0.0), "pooled")) if hi_m.any() else np.nan,
                             "false_alarm_rate": wrate(dprim, lo_m & av_, flag_, "pooled") if (lo_m & av_).any() else np.nan,
                             "note": "pooled design-weighted; descriptive; unavailable answers count as misses"})

@@ -1,0 +1,1 @@
+PREFLIGHT PASS: 50 targets, 250 unique prompts, hashes, dates, neighbor rules and IDW arithmetic
