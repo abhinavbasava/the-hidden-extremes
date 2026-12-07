@@ -81,5 +81,6 @@ def fake_urlopen(req, timeout=None):
 
 
 urllib.request.urlopen = fake_urlopen
+os.environ["HIDDEN_EXTREMES_TRANSPORT"] = "synthetic_fixture"  # v18.1: rows are labelled synthetic
 sys.argv = [SCRIPT] + REST
 runpy.run_path(SCRIPT, run_name="__main__")

@@ -169,3 +169,11 @@ with evidence. Add to this list; do not delete from it.
 | 117 | Two NC teams finished 3rd and 4th nationally in 2026 | Open, both: State Conference April 15–17, 2027 is a national-level round |
 | 118 | No winning national portfolio has been read in full | Open, both: WA archive, 2023 folders, advisor request to NCTSA |
 | 119 | Semifinal readiness undocumented | Open, both: 30-drill log; threshold five blind drills ≥76/80 |
+| 120 | Exporter took repeats from the run manifest, not the frozen plan | Closed v18.1: shared frozen-plan check |
+| 121 | Exported metadata not checked against the trusted input table | Closed v18.1 |
+| 122 | Engineering-pilot runs could be exported as the competition dataset | Closed v18.1: approved confirmatory plan required; other modes stamped NOT_FOR_SUBMISSION |
+| 123 | Fake-provider rows looked like live rows (is_mock False) | Closed v18.1: transport provenance; export refuses non-live rows |
+| 124 | FAR and Peirce lacked missing-low scenarios | Closed v18.1 |
+| 125 | No policy for EPA/NOAA republishing a pinned archive | Closed v18.1: live drift check, pinned files never replaced |
+| 126 | Human reviews 0 of 56, approvals 0 of 20, drills 0 of 30, no portfolio or poster | Open, both: the largest current risk |
+| 127 | Washington 2026 state winner conflict (Bothell vs Tesla STEM) | Open: obtain WTSA awards PDF |

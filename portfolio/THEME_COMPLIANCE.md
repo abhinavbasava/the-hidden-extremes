@@ -34,3 +34,11 @@ screenshot of the CSV satisfies the structured-file clause.
 
 **Wording to avoid.** Do not call the five conditions or three repeats "15 datasets". They are columns of one
 dataset (`generation_condition`, `repeat`).
+
+## v18.1: what counts as a row
+
+Keep four things apart in every sentence and table: **physical target site-days** (one per row of
+`ai_generated_dataset.csv`), **target x condition estimates** (five per site-day), **raw AI responses**
+(three per estimate, in `generations.csv`), and **repeats** (a measurement of the model's own variability,
+never extra observations). Which of these the guide's 500-row rule refers to awaits the coordinator.
+Only an export stamped `CONFIRMATORY_COMPETITION_DATASET` may be submitted.

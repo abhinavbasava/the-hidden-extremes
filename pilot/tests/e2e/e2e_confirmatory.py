@@ -761,20 +761,30 @@ def main():
           and st.miss_rate.dropna().between(0, 1).all() and st.false_alarm_rate.dropna().between(0, 1).all()
           and st.groupby(["stratum_variable", "method"]).smoke_usg_site_days.sum().max() <= int(x[x.truth_pm25 >= 35.5].shape[0]),
           f"v17: strata file has plume and distance bands for every method ({len(st)} rows)")
-    # v18: the theme dataset reproduces the scorer's per-target estimates exactly (ChatGPT v17 audit P0)
+    # v18/v18.1: synthetic fixture outputs can never become the competition dataset; as a stamped fixture
+    # export they must still reproduce the scorer's per-target estimates exactly
     g_e2e = pd.read_csv(os.path.join(P, "gen_e2e.csv"))
-    mock_flag = ["--allow-mock"] if g_e2e.is_mock.astype(str).str.lower().isin(["true", "1"]).any() else []
-    run(["22_ai_dataset_summary.py", "gen_e2e.csv", "prompts.jsonl", "ai_dataset_e2e.csv", "--pilot-dir", "."] + mock_flag,
-        P, label="v18 theme dataset export (postflight unless mock)")
+    check(set(g_e2e.transport.astype(str)) == {"synthetic_fixture"} and g_e2e.request_id.astype(str).str.startswith("fixture_").all(),
+          "v18.1: fake-provider rows carry transport=synthetic_fixture and fixture_ request IDs")
+    run(["22_ai_dataset_summary.py", "gen_e2e.csv", "prompts.jsonl", "ai_dataset_neg.csv", "--pilot-dir", "."], P,
+        expect_ok=False, expect=["REFUSED", "non-live transport"],
+        label="NEG v18.1 competition export refuses synthetic-transport rows")
+    run(["22_ai_dataset_summary.py", "gen_e2e.csv", "prompts.jsonl", "ai_dataset_neg.csv", "--pilot-dir", ".",
+         "--engineering"], P, expect_ok=False, expect=["REFUSED"],
+        label="NEG v18.1 engineering export refuses synthetic-transport rows")
+    run(["22_ai_dataset_summary.py", "gen_e2e.csv", "prompts.jsonl", "ai_dataset_e2e.csv", "--pilot-dir", ".", "--fixture"],
+        P, label="v18.1 fixture export (stamped, postflight passes)")
     ex = pd.read_csv(os.path.join(P, "ai_dataset_e2e.csv")).set_index("target_id")
     es = pd.read_csv(os.path.join(P, "scores_e2e_estimates.csv")).set_index("target_id")
     c5 = ["arm_a", "arm_n", "arm_n_masked", "arm_b", "arm_b_masked"]
     check(ex.index.is_unique and set(ex.index) == set(es.index)
+          and set(ex.dataset_status) == {"SYNTHETIC_FIXTURE_NOT_FOR_SUBMISSION"}
           and np.allclose(ex[[f"{c}_estimate_ug_m3" for c in c5]].to_numpy(float), es.loc[ex.index, c5].to_numpy(float),
                           equal_nan=True),
-          f"v18: exported theme dataset equals the scorer's estimates in all {len(ex) * 5} target x condition cells")
-    run(["22_ai_dataset_summary.py", "gen_e2e.csv", "prompts.jsonl", "ai_dataset_neg.csv"], P, expect_ok=False,
-        expect=["REFUSED"], label="NEG v18 exporter refuses without --pilot-dir postflight or with mock rows")
+          f"v18: exported dataset equals the scorer's estimates in all {len(ex) * 5} target x condition cells (stamped fixture)")
+    inp_e2e = pd.read_csv(os.path.join(P, "pilot_inputs.csv"), dtype={"target_id": str, "site": str}).set_index("target_id")
+    check((ex.site.astype(str) == inp_e2e.loc[ex.index.astype(str), "site"].astype(str).values).all(),
+          "v18.1: exported site metadata comes from pilot_inputs.csv")
     cb = cont.loc["arm_b"]
     lm = cb.weighted_missing_smoke_low_days
     check(abs(cb.F1_if_missing_low_answers_quiet - cb.F1) < 1e-12
@@ -782,6 +792,10 @@ def main():
           and cb.success_ratio_if_missing_low_answers_alarm <= cb.success_ratio_if_missing_low_answers_quiet + 1e-12
           and 0 <= cb.high_answer_coverage <= 1,
           "v18: F1, success ratio, CSI and bias carry missing-low quiet/alarm scenarios")
+    check(abs(cb.FAR_if_missing_low_answers_alarm - (fb + lm) / (hb + fb + lm)) < 1e-12
+          and abs(cb.peirce_skill_if_missing_low_answers_alarm - (cb.POD - cb.POFD_if_missing_low_answers_alarm)) < 1e-12
+          and abs(cb.FAR_if_missing_low_answers_quiet - cb.FAR) < 1e-12,
+          "v18.1: FAR and Peirce skill carry missing-low quiet/alarm scenarios")
     check({"weighted_smoke_usg", "weighted_smoke_low", "high_answer_coverage", "low_answer_coverage"} <= set(st.columns),
           "v18: strata carry design-weighted denominators and answer coverage")
     ci = cont.loc["idw"]

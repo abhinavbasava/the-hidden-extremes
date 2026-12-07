@@ -141,6 +141,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--download-missing", action="store_true")
+    ap.add_argument("--check-live", type=int, default=None, metavar="N",
+                    help="v18.1 source-drift check: re-download every AQS archive plus N random other files to a "
+                         "temporary folder and compare with the PINNED hash. A difference is reported as a source "
+                         "revision (EPA/NOAA republished), separately from local corruption; pinned files are never "
+                         "replaced")
     ap.add_argument("--out", default=os.path.join(HERE, "source_restoration_manifest.csv"))
     ap.add_argument("--qc", default=os.path.join(HERE, "source_qc_aqs.csv"))
     a = ap.parse_args()
@@ -196,6 +201,30 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(out[0]))
         w.writeheader()
         w.writerows(out)
+    if a.check_live is not None:
+        import random
+        import tempfile
+        live = [r for r in out if r["official_url"] and r["file"].startswith("daily_88101_")]
+        others = [r for r in out if r["official_url"] and not r["file"].startswith("daily_88101_")]
+        live += random.Random(20261207).sample(others, min(a.check_live, len(others)))
+        drift = []
+        with tempfile.TemporaryDirectory() as td:
+            for r in live:
+                tmp = os.path.join(td, r["file"])
+                try:
+                    urllib.request.urlretrieve(r["official_url"], tmp)
+                except Exception as e:  # unreachable is not drift
+                    drift.append((r["file"], f"live copy unreachable ({type(e).__name__})"))
+                    continue
+                if sha256(tmp) != r["recorded_sha256"]:
+                    local_ok = r["status"].startswith("match")
+                    drift.append((r["file"], "SOURCE_REVISED: live copy differs from the pinned hash; pinned file kept"
+                                  if local_ok else "LOCAL_CORRUPTION_OR_MISSING: local copy also differs"))
+        with open(a.out + ".live_check.csv", "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["file", "result"])
+            w.writerows(drift or [("(all checked files)", "live copies identical to pinned hashes")])
+        print(f"live check: {len(live)} files re-downloaded; {len(drift)} differ or unreachable -> {a.out}.live_check.csv")
     import json
     json.dump(environment(), open(a.out + ".environment.json", "w"), indent=2)
     for period in sorted({r["period"] for r in out}):

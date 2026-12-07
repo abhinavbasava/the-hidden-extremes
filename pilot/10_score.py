@@ -100,7 +100,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # our own folder (works under python -I)
-from aggregate_lib import MIN_VALID_REPEATS, repeat_estimate  # noqa: E402  (v18: shared with the exporter)
+from aggregate_lib import MIN_VALID_REPEATS, frozen_run_problems, repeat_estimate  # noqa: E402  (shared with the exporter)
 from aggregate_lib import reparse as _shared_reparse  # noqa: E402
 from bootstrap_lib import (bootstrap_t_interval, cluster_rate, clustered_mean_interval,  # noqa: E402
                            finite_frame_interval, frame_hoeffding_halfwidth, hoeffding_interval, inference_guard, leave_one_out, resample_clusters, sign_flip_p,
@@ -285,8 +285,7 @@ if set(got) != expected:
     problems.append(f"key set mismatch: {len(expected - set(got))} missing, {len(set(got) - expected)} unexpected")
 if set(key.target_id) != set(prm.target_id):
     problems.append("scoring key targets differ from prompt targets")
-if plan.get("repeats") and man.get("repeats") != plan["repeats"]:
-    problems.append(f"run used {man.get('repeats')} repeats; the frozen plan requires {plan['repeats']}")
+problems += frozen_run_problems(plan, man)  # v18.1: the same frozen-plan check the exporter uses
 for mk, frozen in [("prompts_sha256", em.get("prompts_sha256")), ("inputs_sha256", em.get("inputs_sha256"))]:
     if man.get(mk) != frozen:
         problems.append(f"run manifest {mk} does not match the frozen evaluation manifest")
@@ -905,6 +904,11 @@ for c, flag, av in [(c, dprim[c] >= USG, dprim[c].notna()) for c in conds] + DET
                       "weighted_missing_smoke_low_days": LOW_MISSING,
                       "peirce_skill": (POD_ - POFD_ANSWERED) if np.isfinite(POD_) and np.isfinite(POFD_ANSWERED) else np.nan,
                       "peirce_skill_answered_low": (POD_ - POFD_ANSWERED) if np.isfinite(POD_) and np.isfinite(POFD_ANSWERED) else np.nan,
+                      # v18.1: FAR and Peirce under the same missing-low scenarios (unavailable high days stay misses)
+                      "FAR_if_missing_low_answers_quiet": FA / (H + FA) if H + FA else np.nan,
+                      "FAR_if_missing_low_answers_alarm": (FA + LOW_MISSING) / (H + FA + LOW_MISSING) if H + FA + LOW_MISSING else np.nan,
+                      "peirce_skill_if_missing_low_answers_quiet": (POD_ - POFD_MISSING_QUIET) if np.isfinite(POD_) and np.isfinite(POFD_MISSING_QUIET) else np.nan,
+                      "peirce_skill_if_missing_low_answers_alarm": (POD_ - POFD_MISSING_ALARM) if np.isfinite(POD_) and np.isfinite(POFD_MISSING_ALARM) else np.nan,
                       # SEDI is shown on answered low days; the two additional values are missingness scenarios,
                       # not confidence intervals. Undefined when POD or POFD is 0 or 1.
                       "SEDI": sedi(POD_, POFD_ANSWERED),  # backward-compatible alias, answered low days only
@@ -945,7 +949,7 @@ for gname, glabel, gmask in _groups:
                             "low_answer_coverage": float(w_all[lo_m & av_].sum() / w_all[lo_m].sum()) if w_all[lo_m].sum() else np.nan,
                             "miss_rate": (1 - wrate(dprim, hi_m, flag_.where(av_, 0.0), "pooled")) if hi_m.any() else np.nan,
                             "false_alarm_rate": wrate(dprim, lo_m & av_, flag_, "pooled") if (lo_m & av_).any() else np.nan,
-                            "note": "pooled design-weighted; descriptive; unavailable answers count as misses"})
+                            "note": "pooled design-weighted, NOT family-weighted; descriptive only, not a primary result; unavailable high-day answers count as misses"})
 pd.DataFrame(strata_rows).to_csv(a.out.replace(".csv", "_strata.csv"), index=False)
 if "idw" in set(cont.method) and (cont.loc[cont.method == "idw", "exceeds_max_neighbor_all"].fillna(0) > 0).any():
     sys.exit("REFUSED: IDW exceeded the highest neighbor on some site-day; the IDW arithmetic is broken")

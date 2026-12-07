@@ -82,5 +82,7 @@ whether generic templates or style files are allowed (question 4 of the coordina
 exemplary descriptions from the rating form. Log date, dataset, score per criterion, minutes used, and one
 fix in `semifinal/DRILL_LOG.csv`.
 
-**Readiness threshold:** five consecutive blind drills at ≥76/80 with no format violation and no submission
-failure. Until then, semifinal readiness is "not met", whatever the project's state.
+**Readiness threshold (v18.1, per criterion):** five consecutive blind drills, each with Conceptualization ≥18/20,
+Creativity ≥18/20, Aesthetics ≥9/10, Graphical representations ≥18/20, Originality ≥9/10 and total ≥76/80, with no
+format violation (multi-page PDF with visualization snapshots; synopsis ≤250 words) and no submission
+failure. Our own targets, not TSA cutoffs. Until then, semifinal readiness is "not met", whatever the project's state.

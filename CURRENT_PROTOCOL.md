@@ -87,3 +87,9 @@ Two reviewers independently adjudicate all 56 candidate episodes without seeing 
 - No portfolio, poster, or semifinal performance result is yet established by the engineering tests.
 
 **Freeze rule:** both partners must approve every required row in `PROTOCOL_APPROVAL.md` with actual dates and distinct initials. The freeze script must verify all file hashes and exact settings. Only then may confirmatory generation begin.
+
+## Export rule (v18.1)
+
+Only `pilot/22_ai_dataset_summary.py` in its default mode produces the competition dataset, and only from an
+approved confirmatory plan, live-transport rows and a passing validator postflight. Engineering-pilot and
+fixture exports are stamped NOT_FOR_SUBMISSION on every row.

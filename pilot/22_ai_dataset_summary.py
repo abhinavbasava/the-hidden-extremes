@@ -17,8 +17,18 @@ validated run. It REFUSES unless all of these hold:
   - no mock rows (unless --allow-mock, fixtures only);
   - the validator postflight passes (validate_v5.validate on --pilot-dir), unless --allow-mock.
 
+v18.1 (consolidated Dec 7 audit): the repeat count, model and settings are checked against the FROZEN PLAN
+(aggregate_lib.frozen_run_problems, shared with the scorer), not the run's own manifest; site metadata is
+rebuilt from the trusted pilot_inputs.csv and must match the rows exactly; and the export has three modes,
+stamped on every row in dataset_status:
+  (default) competition   approved confirmatory plan + approval record hash + live transport only
+  --engineering           engineering-pilot rows, stamped ENGINEERING_PILOT_NOT_FOR_SUBMISSION
+  --fixture/--allow-mock  synthetic or mock rows, stamped SYNTHETIC_FIXTURE_NOT_FOR_SUBMISSION
+Rows from a synthetic or patched transport, fixture request IDs, mock rows or rows without transport
+provenance can never pass the competition mode.
+
 Usage: python 22_ai_dataset_summary.py generations.csv prompts.jsonl ai_generated_dataset.csv \
-           --pilot-dir . [--repeats 3] [--min-rows 500] [--allow-mock]
+           --pilot-dir . [--engineering | --fixture] [--approval ../PROTOCOL_APPROVAL.md] [--min-rows 500]
 """
 import argparse
 import json
@@ -29,7 +39,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from aggregate_lib import MIN_VALID_REPEATS, repeat_estimate, reparse  # noqa: E402
+from aggregate_lib import (MIN_VALID_REPEATS, frozen_run_problems, provenance_problems,  # noqa: E402
+                           repeat_estimate, reparse)
 
 CONDITIONS = ["arm_a", "arm_n", "arm_n_masked", "arm_b", "arm_b_masked"]
 ID_COLS = ["target_id", "site", "site_name", "state", "region", "lat", "lon", "date"]
@@ -85,6 +96,32 @@ def integrity_problems(g, prm, man, allow_mock=False):
     return p
 
 
+META = ["site", "site_name", "state", "region", "lat", "lon", "date"]
+
+
+def metadata_problems(g, inputs):
+    """Every generated row's site metadata must equal the trusted input table for its target_id."""
+    inp = inputs.drop_duplicates("target_id").set_index("target_id")
+    missing = sorted(set(g.target_id) - set(inp.index))
+    if missing:
+        return [f"{len(missing)} target(s) not in pilot_inputs.csv"]
+    if set(inp.index) != set(g.target_id):
+        return ["pilot_inputs.csv targets differ from the generated targets"]
+    rows = g.drop_duplicates(["target_id"] + META).set_index("target_id")
+    if rows.index.duplicated().any():
+        return ["a target_id carries more than one metadata combination"]
+    bad = []
+    for c in META:
+        a_, b_ = rows[c].reindex(inp.index), inp[c]
+        if c in ("lat", "lon"):
+            diff = ~np.isclose(pd.to_numeric(a_, errors="coerce"), pd.to_numeric(b_, errors="coerce"), atol=1e-9)
+        else:
+            diff = a_.astype(str).str.strip() != b_.astype(str).str.strip()
+        if diff.any():
+            bad.append(f"{c} differs from pilot_inputs.csv for {int(diff.sum())} target(s)")
+    return bad
+
+
 def summarize(g):
     """One row per target: official estimate (shared rule), valid-repeat count and range, prompt hash."""
     g = g.copy()
@@ -109,40 +146,60 @@ def main():
     ap.add_argument("generations")
     ap.add_argument("prompts")
     ap.add_argument("out")
-    ap.add_argument("--pilot-dir", default=None, help="folder for the validator postflight (required unless --allow-mock)")
+    ap.add_argument("--pilot-dir", required=True, help="folder with pilot_inputs.csv and analysis_plan.json")
+    ap.add_argument("--approval", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                                                       "PROTOCOL_APPROVAL.md"))
     ap.add_argument("--min-rows", type=int, default=500)
-    ap.add_argument("--allow-mock", action="store_true", help="fixture runs only")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--engineering", action="store_true", help="engineering-pilot export, never for submission")
+    mode.add_argument("--fixture", "--allow-mock", dest="fixture", action="store_true",
+                      help="synthetic or mock fixtures only, never for submission")
     a = ap.parse_args()
+    status = ("SYNTHETIC_FIXTURE_NOT_FOR_SUBMISSION" if a.fixture else
+              "ENGINEERING_PILOT_NOT_FOR_SUBMISSION" if a.engineering else "CONFIRMATORY_COMPETITION_DATASET")
     mpath = a.generations + ".manifest.json"
     if not os.path.exists(mpath):
         sys.exit(f"REFUSED: no run manifest at {mpath}")
     man = json.load(open(mpath))
+    plan_path = os.path.join(a.pilot_dir, "analysis_plan.json")
+    if not os.path.exists(plan_path):
+        sys.exit(f"REFUSED: no frozen analysis plan at {plan_path}")
+    plan = json.load(open(plan_path))
     g = pd.read_csv(a.generations)
     prm = pd.DataFrame([json.loads(x) for x in open(a.prompts)])
-    probs = integrity_problems(g, prm, man, a.allow_mock)
+    inputs = pd.read_csv(os.path.join(a.pilot_dir, "pilot_inputs.csv"), dtype={"target_id": str, "site": str})
+    g["target_id"] = g.target_id.astype(str)
+    prm["target_id"] = prm.target_id.astype(str)
+    probs = integrity_problems(g, prm, man, allow_mock=a.fixture)
+    probs += frozen_run_problems(plan, man, a.approval, require_approved_confirmatory=status.startswith("CONFIRM"))
+    probs += metadata_problems(g, inputs)
+    if not a.fixture:
+        probs += provenance_problems(g)
     if probs:
-        sys.exit("REFUSED: " + "; ".join(probs))
-    if not a.allow_mock:
-        if not a.pilot_dir:
-            sys.exit("REFUSED: --pilot-dir is required so the validator postflight can run")
-        # the validator's own command line, as the pipeline runs it (it sets the target count and years)
-        import subprocess
-        years = sorted({str(d)[:4] for d in g.date})
-        cmd = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "validate_v5.py"),
-               a.pilot_dir, "--run", os.path.abspath(a.generations), "--repeats", str(int(man["repeats"])),
-               "--n-targets", str(prm.target_id.nunique()), "--years", *years]
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode != 0 or "POSTFLIGHT PASS" not in r.stdout:
-            sys.exit("REFUSED: validator postflight failed: " + (r.stdout + r.stderr).strip().splitlines()[-1][:300]
-                     if (r.stdout + r.stderr).strip() else "REFUSED: validator postflight failed")
+        sys.exit("REFUSED: " + "; ".join(dict.fromkeys(probs)))
+    # the validator's own command line, as the pipeline runs it (it sets the target count and years)
+    import subprocess
+    years = sorted({str(d)[:4] for d in inputs.date})
+    cmd = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "validate_v5.py"),
+           a.pilot_dir, "--run", os.path.abspath(a.generations), "--repeats", str(int(man["repeats"])),
+           "--n-targets", str(prm.target_id.nunique()), "--years", *years] + (["--allow-mock"] if a.fixture else [])
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0 or "POSTFLIGHT PASS" not in r.stdout:
+        tail = (r.stdout + r.stderr).strip().splitlines()
+        sys.exit("REFUSED: validator postflight failed: " + (tail[-1][:300] if tail else "no output"))
+    # metadata comes from the trusted inputs, not from the generation rows
+    g = g.drop(columns=[c for c in META if c in g]).merge(inputs[["target_id"] + META], on="target_id", how="left")
     out = summarize(g)
+    out.insert(1, "dataset_status", status)
     out.to_csv(a.out, index=False)
+    n_cells = len(out) * len(CONDITIONS)
     avail = sum(out[f"{c}_estimate_ug_m3"].notna().sum() for c in CONDITIONS)
-    print(f"{len(out)} distinct target site-days x 5 conditions; {avail} available official estimates; "
-          f"{len(g)} raw AI answers kept in {a.generations} -> {a.out}")
+    print(f"[{status}] {len(out)} physical target site-days; {n_cells} target x condition cells "
+          f"({avail} available official estimates); {len(g)} raw AI responses "
+          f"({int(man['repeats'])} repeats per cell, kept in {a.generations}) -> {a.out}")
     if len(out) < a.min_rows:
-        print(f"WARNING: fewer than {a.min_rows} distinct target site-days. TSA requires a data source with at "
-              f"least 500 rows; repeats of one target are not separate observations.")
+        print(f"WARNING: fewer than {a.min_rows} physical target site-days. Which file the guide's 500-row rule "
+              f"applies to awaits the coordinator's answer; never count repeats as separate observations.")
     return 0
 
 

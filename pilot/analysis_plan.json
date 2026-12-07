@@ -196,7 +196,7 @@
     "effort": null,
     "thinking": null,
     "settings_note": "v13: Claude 4.7 and later models (Haiku 5.5 included) accept only the default temperature and API version 2026-10-21 rejects the parameter, so it is omitted (\"omit\"); the generator sends anthropic-version 2023-06-01. Haiku 5.5 thinks adaptively by default (default effort medium) and thinking counts toward max_tokens; thinking disabled is accepted at effort high or below. The engineering smoke test (one request per arm) must show text answers, no max_tokens stops and the returned model ID before the freeze",
-    "generator_sha256": "478a1b16db38eb47e4e44b20aead1b14af92630c3e92c6bac2174914ff7dd810",
+    "generator_sha256": "29e3a6bbc004c6b0bd3f73e445fd495aa96dd7d07d3f350fb9083906c38bb5f9",
     "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
     "tools": "none (no browsing, retrieval or code execution)",
     "retries": "network failures: 3 tries, then the run stops and resumes later; an answer that does not parse is kept as a result and never retried",

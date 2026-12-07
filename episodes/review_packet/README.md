@@ -95,3 +95,9 @@ or accuracy; each partner must read and judge the evidence.
 
 The supplement (83 candidates, `supplement_review_sheet.csv`) follows the same
 rules, but only if the team adopts it before the freeze.
+
+## Status (Dec 7, 2026)
+
+`primary_reviewer_A.csv` and `primary_reviewer_B.csv` are identical blank templates, as designed: each
+partner fills only their own file, without opening the other until both are complete. Rows reviewed: 0 of 56
+in each file. The four Southeast rows are scope exclusions and stay out of the substantive kappa.

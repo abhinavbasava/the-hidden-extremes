@@ -13,7 +13,7 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 PILOT = os.path.join(HERE, "..")
 sys.path.insert(0, PILOT)
-from aggregate_lib import repeat_estimate  # noqa: E402
+from aggregate_lib import frozen_run_problems, provenance_problems, repeat_estimate, reparse  # noqa: E402
 
 SCRIPT = os.path.join(PILOT, "22_ai_dataset_summary.py")
 spec = importlib.util.spec_from_file_location("ai_summary", SCRIPT)
@@ -40,7 +40,8 @@ def run(values=None, targets=2, mock=False):
                           "ai_pm25_ug_m3": v if v is not None else np.nan, "parse_ok": v is not None,
                           "provider": "anthropic", "requested_model": "claude-haiku-5-5",
                           "returned_model": "claude-haiku-5-5", "temperature": 1.0,
-                          "prompt_sha256": f"h_{t}_{c}", "is_mock": mock})
+                          "prompt_sha256": f"h_{t}_{c}", "is_mock": mock, "transport": "live_https",
+                          "request_id": f"msg_{t}_{c}_{r}"})
     return pd.DataFrame(g), pd.DataFrame(p)
 
 
@@ -82,16 +83,88 @@ def test_integrity_refusals(break_it, phrase):
     assert any(phrase in x for x in probs), probs
 
 
-def test_cli_needs_manifest_and_postflight(tmp_path):
+PLAN_CONF = {"mode": "confirmatory", "repeats": 3, "generation": {"repeats": 3, "model": "claude-haiku-5-5"},
+             "approval": {"status": "approved", "record_sha256": None}}
+
+
+def inputs_for(g):
+    return g.drop_duplicates("target_id")[["target_id"] + mod.META].reset_index(drop=True)
+
+
+@pytest.mark.parametrize("bad_value, col", [("06-999-0001", "site"), ("NV", "state"), (38.5, "lat"),
+                                            ("2021-09-02", "date"), ("Elsewhere", "site_name")])
+def test_metadata_must_match_trusted_inputs(bad_value, col):
+    g, _ = run()
+    inp = inputs_for(g)
+    assert mod.metadata_problems(g, inp) == []
+    inp.loc[inp.target_id == "T0", col] = bad_value
+    assert any(col in x for x in mod.metadata_problems(g, inp))
+
+
+def test_frozen_plan_repeats_model_and_approval():
+    assert frozen_run_problems({"repeats": 3}, {"repeats": 2})        # two-repeat run vs frozen three
+    assert frozen_run_problems({"repeats": 3}, {"repeats": 3}) == []
+    assert any("model" in x for x in frozen_run_problems(PLAN_CONF, {"repeats": 3, "model": "other"}))
+    eng = dict(PLAN_CONF, mode="engineering_pilot", approval={"status": "not approved"})
+    probs = frozen_run_problems(eng, {"repeats": 3, "model": "claude-haiku-5-5"}, None, True)
+    assert any("engineering_pilot" in x for x in probs) and any("approval" in x for x in probs)
+
+
+def test_provenance_blocks_synthetic_transport_and_fixture_ids():
+    g, _ = run()
+    assert provenance_problems(g) == []
+    assert provenance_problems(g.assign(transport="synthetic_fixture"))
+    assert provenance_problems(g.assign(request_id="fixture_7"))
+    assert provenance_problems(g.drop(columns=["transport"]))
+    assert provenance_problems(g.assign(is_mock="True"))
+
+
+@pytest.mark.parametrize("text, expected", [('{"pm25_ug_m3": 35.5}', 35.5), ('{"pm25_ug_m3": 35.49}', 35.49),
+                                            ('{"pm25_ug_m3": true}', None), ('{"pm25_ug_m3": "35"}', None),
+                                            ('{"pm25_ug_m3": NaN}', None), ('{"pm25_ug_m3": Infinity}', None),
+                                            ('{"pm25_ug_m3": -1}', None), ("{not json", None), ("", None)])
+def test_parser_edge_cases(text, expected):
+    assert reparse(text) == expected
+
+
+def test_duplicate_repeat_key_refused():
     g, p = run()
-    gp, pp = tmp_path / "gen.csv", tmp_path / "prompts.jsonl"
-    g.to_csv(gp, index=False)
-    pp.write_text("\n".join(json.dumps(r) for r in p.to_dict("records")))
-    r = subprocess.run([sys.executable, SCRIPT, str(gp), str(pp), str(tmp_path / "o.csv")], capture_output=True, text=True)
+    assert any("duplicate" in x for x in mod.integrity_problems(pd.concat([g, g.iloc[[0]]], ignore_index=True), p, MAN))
+
+
+def write_run(tmp_path, g, p, plan, man=MAN):
+    d = tmp_path / "pilot"
+    d.mkdir(exist_ok=True)
+    g.to_csv(d / "gen.csv", index=False)
+    (d / "prompts.jsonl").write_text("\n".join(json.dumps(r) for r in p.to_dict("records")))
+    (d / "gen.csv.manifest.json").write_text(json.dumps(man))
+    (d / "analysis_plan.json").write_text(json.dumps(plan))
+    inputs_for(g).to_csv(d / "pilot_inputs.csv", index=False)
+    return d
+
+
+def cli(d, *extra):
+    return subprocess.run([sys.executable, SCRIPT, str(d / "gen.csv"), str(d / "prompts.jsonl"), str(d / "o.csv"),
+                           "--pilot-dir", str(d), "--approval", str(d / "none.md"), *extra],
+                          capture_output=True, text=True)
+
+
+def test_cli_competition_refuses_engineering_plan_and_fixture_rows(tmp_path):
+    g, p = run()
+    eng = dict(PLAN_CONF, mode="engineering_pilot", approval={"status": "not approved"})
+    d = write_run(tmp_path, g, p, eng)
+    r = cli(d)
+    assert r.returncode != 0 and "engineering_pilot" in r.stdout + r.stderr
+    d = write_run(tmp_path, g.assign(transport="synthetic_fixture", request_id="fixture_1"), p, eng)
+    r = cli(d, "--engineering")
+    assert r.returncode != 0 and "non-live transport" in r.stdout + r.stderr
+    r = cli(d, "--fixture")   # fixtures may export, stamped; the synthetic postflight still has to pass
+    assert ("SYNTHETIC_FIXTURE_NOT_FOR_SUBMISSION" in r.stdout) or ("postflight" in r.stdout + r.stderr)
+
+
+def test_cli_needs_manifest(tmp_path):
+    g, p = run()
+    d = write_run(tmp_path, g, p, PLAN_CONF)
+    (d / "gen.csv.manifest.json").unlink()
+    r = cli(d)
     assert r.returncode != 0 and "manifest" in r.stdout + r.stderr
-    (tmp_path / "gen.csv.manifest.json").write_text(json.dumps(MAN))
-    r = subprocess.run([sys.executable, SCRIPT, str(gp), str(pp), str(tmp_path / "o.csv")], capture_output=True, text=True)
-    assert r.returncode != 0 and "--pilot-dir" in r.stdout + r.stderr
-    r = subprocess.run([sys.executable, SCRIPT, str(gp), str(pp), str(tmp_path / "o.csv"), "--allow-mock"],
-                       capture_output=True, text=True)
-    assert r.returncode == 0 and "fewer than 500" in r.stdout

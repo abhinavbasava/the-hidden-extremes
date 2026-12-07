@@ -37,6 +37,7 @@ national-level round.
 | Rock Canyon (CO), 2023 6th | Shared folder (link from ChatGPT) | Not opened |
 | Bothell HS (WA), 2026 state 1st | Portfolio PDF owned by Washington TSA (`DSAHS-21361-1_Data_Science_Portfolio.pdf`) | Viewed Nov 25; not re-read for v18 |
 | WA TSA archive | 2021 1st and 2nd, 2025 1st, 2026 1st examples on the state event page | Linked |
+| **Unresolved:** Washington 2026 state winner | WTSA event page shows Bothell HS Team 1 as its 2026 1st-place example; CSTA Washington lists Tesla STEM | Obtain the WTSA awards PDF; keep both until then |
 
 Not yet seen: any 2025 or 2026 national top-10 portfolio or poster. **Action (both):** download the WA
 archive and the two 2023 folders, and ask the advisor whether NCTSA can share Reagan's or Central Academy's

@@ -1,8 +1,33 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** December 6, 2026 (Eastern Time). **Working code:** v18 on branch `claude/v18-release` (v17 on `claude/v17-release`, PR #5)
+**Snapshot:** December 6, 2026 (Eastern Time). **Working code:** v18.1 on branch `claude/v18-release` (PR #6; v17 on `claude/v17-release`, PR #5)
 (contains v16.1 as received, commit dc14c01, on `claude/v16.1-release`). **Main:** still v13; PRs #2–#4 open.
 **AI results: none.** No confirmatory or pilot AI generation has been run with the v17 pipeline.
+
+## v18.1: export gates closed; status in six parts (Dec 7, 2026)
+
+**1. Verified completed work.** Restored and hash-verified sources (clean room 1,838/1,838; live drift
+check Dec 7: no drift); rebuilt comparator; broad reference sensitivity; scorer, exporter and tests.
+Tests: self-test 31/31, unit 110 passed, e2e 107/107 (31 refusal checks), preflight PASS.
+These are software and data checks. The e2e test uses a synthetic provider.
+
+**2. Code-level defects fixed in v18.1.** The exporter now takes repeats and settings from the frozen plan
+(shared with the scorer), rebuilds site metadata from `pilot_inputs.csv`, refuses engineering-pilot plans
+unless explicitly stamped NOT_FOR_SUBMISSION, and refuses synthetic, patched or mock transport. FAR and
+Peirce have missing-low scenarios. Source drift is reported apart from local corruption.
+
+**3. Outstanding human tasks.** Coordinator email (draft in Gmail, recipient blank); 56-row reviews by each
+partner alone (0 of 56 done); radius decision; 20 approval rows (0 of 20); API key and live runs; semifinal
+drills (0 of 30); winning-portfolio reading.
+
+**4. Unresolved scientific questions.** Instrument robustness for hidden extremes and families (needs the
+target-plus-neighbor audit on the final registry); memorization (probe not run); the 500-row interpretation.
+
+**5. Competition deliverables not yet produced.** Portfolio PDF, poster PDF, presentation, semifinal record.
+The portfolio decides the top 24, so its skeleton starts now, not after the experiment.
+
+**6. Actual experimental results.** None. `analysis_plan.json` is in engineering-pilot mode, not approved,
+with model settings not yet frozen.
 
 ## v18: ChatGPT v17 audit fixes (Dec 6, 2026)
 

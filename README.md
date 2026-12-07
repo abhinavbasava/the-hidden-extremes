@@ -33,3 +33,9 @@ Quick check: `pip install -r requirements.txt`, then `python pilot/11_selftest.p
 development number the portfolio quotes.
 No AI results exist yet; everything here is pilot engineering or historical
 model-selection evidence.
+
+## Restoring from the git bundle
+
+The bundle carries branches and tags but no default HEAD, so `git clone` warns and checks nothing out.
+Check out a release explicitly: `git clone the-hidden-extremes_v18_complete.bundle repo && cd repo &&
+git checkout claude/v18-release` (or a tag such as `v18.1`).

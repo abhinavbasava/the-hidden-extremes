@@ -21,7 +21,8 @@
 
 | Dates | Step | Depends on | Owner |
 |---|---|---|---|
-| Dec 6 | Send the coordinator email (five questions) | — | Abhinav |
+| Dec 7 | Add the advisor's address to the Gmail draft and send the five questions | — | Abhinav |
+| by Feb 26, 2027 (confirm) | NC conference registration window, reported as Dec 1 – Feb 26 | Advisor | Advisor |
 | Dec 6 | First two-hour semifinal drill | — | Both |
 | Dec 6–8 | 52 Western reviews, each partner alone; 4 Southeast scope notes | — | Abhinav, Pratyush |
 | Dec 9 | Merge reviews; kappa; settle disagreements | Both reviews done | Both (Claude runs the merge) |
