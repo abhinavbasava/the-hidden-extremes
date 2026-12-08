@@ -1,4 +1,4 @@
-# How the project meets the 2026-27 theme (v16)
+# Theme compliance and open coordinator questions (v18.2, Dec 8, 2026)
 
 **Theme (TSA Themes & Problems page, checked Dec 1, 2026):** "Identify and use one AI-generated dataset related to
 Climate and Environmental Sustainability for analysis and research. Competitors may use an artificial intelligence
@@ -7,12 +7,12 @@ JSON)" ... "and cite the artificial intelligence tool, model (if available), and
 the dataset."
 
 National TSA states it "is not responsible for interpreting, advising, or suggesting ways that a member might develop
-a viable response" to a theme, so the state coordinator email (`COORDINATOR_EMAIL_DRAFT.md`) still matters.
+a viable response" to a theme, so the state coordinator email (`COORDINATOR_EMAIL_DRAFT.md`) still matters. As of Dec 8, the Gmail draft exists but its recipient is blank and it has not been sent.
 
 | Theme clause | What we submit | Where it comes from |
 |---|---|---|
 | One AI-generated dataset | `generations.csv`: one file, one row per AI answer (target x information condition x repeat) | `pilot/09_generate.py` |
-| 500-row data source, counted honestly (v17) | `ai_generated_dataset.csv`: one row per distinct target site-day with the official per-condition estimate (same rule as the scorer: median of ≥2 valid repeats), valid-repeat counts and ranges, prompt hashes; refuses incomplete or inconsistent runs; warns below 500. Derived from `generations.csv`, which stays the raw record | `pilot/22_ai_dataset_summary.py` |
+| 500-row data-source clause | Unresolved interpretation. The guide requires a source dataset with at least 500 rows; it does not explicitly settle whether that means raw AI responses, distinct physical site-days, or another submitted source artifact. Do not claim that 500 distinct site-days are required until the coordinator answers. Never count repeated predictions as independent physical observations. | Coordinator clarification required |
 | Related to climate and environmental sustainability | Daily PM2.5 during wildfire smoke, a climate-driven hazard (Feng et al. 2025: climate change drove 58% of the 2010-2020 rise in western smoke PM2.5) | Portfolio introduction |
 | Structured format | CSV with a data dictionary built from the file (`make_data_dictionary.py`) | `portfolio/DATA_DICTIONARY_GENERATED.md` |
 | Cite the tool | Anthropic Claude API | Portfolio, AI Reflection |
@@ -35,10 +35,13 @@ screenshot of the CSV satisfies the structured-file clause.
 **Wording to avoid.** Do not call the five conditions or three repeats "15 datasets". They are columns of one
 dataset (`generation_condition`, `repeat`).
 
-## v18.1: what counts as a row
+## v18.2: dataset identity and row-count discipline
 
 Keep four things apart in every sentence and table: **physical target site-days** (one per row of
 `ai_generated_dataset.csv`), **target x condition estimates** (five per site-day), **raw AI responses**
 (three per estimate, in `generations.csv`), and **repeats** (a measurement of the model's own variability,
-never extra observations). Which of these the guide's 500-row rule refers to awaits the coordinator.
-Only an export stamped `CONFIRMATORY_COMPETITION_DATASET` may be submitted.
+never extra physical observations).
+
+For the current project design, `generations.csv` is the proposed single AI-generated dataset: the structured raw record of model-generated responses. `ai_generated_dataset.csv` is a derived analysis-ready summary view, one row per physical target site-day. Do not describe both as separate AI-generated datasets. The coordinator must confirm which file or source artifact satisfies the 500-row clause and how the structured file should be delivered alongside the preconference PDF upload.
+
+Only an export stamped `CONFIRMATORY_COMPETITION_DATASET` may be submitted as the confirmatory dataset. Engineering and fixture exports are explicitly not for submission.
