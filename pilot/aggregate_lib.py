@@ -51,21 +51,41 @@ def plan_repeats(plan):
     return plan.get("repeats") or (plan.get("generation") or {}).get("repeats")
 
 
+FROZEN_GENERATION_KEYS = ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking")
+
+
 def frozen_run_problems(plan, man, approval_path=None, require_approved_confirmatory=False):
-    """Reasons a run does not match the frozen plan. The repeat count comes from the PLAN, never the run's
-    own manifest; model, temperature and max_tokens are compared when the plan fixes them."""
+    """Validate every generation setting against the frozen plan.
+
+    This is shared by the scorer and exporter. A confirmatory plan must freeze every
+    generation setting and the generator hash; the run manifest is never its own authority.
+    """
     p = []
+    gen = plan.get("generation") or {}
+    confirmatory = plan.get("mode") == "confirmatory"
     pr = plan_repeats(plan)
-    if not pr:
-        p.append("the frozen plan states no repeat count")
+    if pr is None or isinstance(pr, bool) or not isinstance(pr, int) or pr < 1:
+        p.append("the frozen plan states no valid repeat count")
     elif man.get("repeats") != pr:
         p.append(f"run used {man.get('repeats')} repeats; the frozen plan requires {pr}")
-    gen = plan.get("generation") or {}
-    for k in ("model", "temperature", "max_tokens"):
-        if gen.get(k) is not None and man.get(k) != gen[k]:
-            p.append(f"run {k} {man.get(k)!r} differs from the frozen plan's {gen[k]!r}")
+
+    for key in FROZEN_GENERATION_KEYS:
+        expected = gen.get(key)
+        if expected is None:
+            if confirmatory:
+                p.append(f"confirmatory plan does not freeze generation.{key}")
+        elif man.get(key) != expected:
+            p.append(f"run {key} {man.get(key)!r} differs from the frozen plan's {expected!r}")
+
+    generator_sha = gen.get("generator_sha256")
+    if generator_sha is None:
+        if confirmatory:
+            p.append("confirmatory plan does not freeze generation.generator_sha256")
+    elif man.get("script_sha256") != generator_sha:
+        p.append("run generator script_sha256 differs from the frozen plan's generator_sha256")
+
     if require_approved_confirmatory:
-        if plan.get("mode") != "confirmatory":
+        if not confirmatory:
             p.append(f"plan mode is {plan.get('mode')!r}; a competition export needs the approved confirmatory plan")
         appr = plan.get("approval") or {}
         if appr.get("status") != "approved":
@@ -73,7 +93,6 @@ def frozen_run_problems(plan, man, approval_path=None, require_approved_confirma
         if not approval_path or not os.path.exists(approval_path) or appr.get("record_sha256") != _sha(approval_path):
             p.append("approval record missing or changed since the freeze")
     return p
-
 
 def provenance_problems(g):
     """Reasons generation rows cannot be research data: mock provider, synthetic or patched transport,
