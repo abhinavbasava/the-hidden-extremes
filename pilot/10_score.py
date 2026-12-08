@@ -941,15 +941,30 @@ for gname, glabel, gmask in _groups:
     for c in conds:
         flag_, av_ = (dprim[c] >= USG).astype(float), dprim[c].notna()
         hi_m, lo_m = gmask & pm, gmask & lo_s
+        low_total_w = float(w_all[lo_m].sum())
+        low_answered_w = float(w_all[lo_m & av_].sum())
+        low_false_alarm_w = float((w_all * flag_)[lo_m & av_].sum())
+        low_missing_w = float(w_all[lo_m & ~av_].sum())
+        answered_far = low_false_alarm_w / low_answered_w if low_answered_w else np.nan
         strata_rows.append({"stratum_variable": gname, "stratum": glabel, "method": c,
                             "smoke_usg_site_days": int(hi_m.sum()), "smoke_low_site_days": int(lo_m.sum()),
                             # v18: design-weighted denominators and answer coverage beside the raw counts
-                            "weighted_smoke_usg": float(w_all[hi_m].sum()), "weighted_smoke_low": float(w_all[lo_m].sum()),
+                            "weighted_smoke_usg": float(w_all[hi_m].sum()), "weighted_smoke_low": low_total_w,
                             "high_answer_coverage": float(w_all[hi_m & av_].sum() / w_all[hi_m].sum()) if w_all[hi_m].sum() else np.nan,
-                            "low_answer_coverage": float(w_all[lo_m & av_].sum() / w_all[lo_m].sum()) if w_all[lo_m].sum() else np.nan,
+                            "low_answer_coverage": low_answered_w / low_total_w if low_total_w else np.nan,
                             "miss_rate": (1 - wrate(dprim, hi_m, flag_.where(av_, 0.0), "pooled")) if hi_m.any() else np.nan,
-                            "false_alarm_rate": wrate(dprim, lo_m & av_, flag_, "pooled") if (lo_m & av_).any() else np.nan,
-                            "note": "pooled design-weighted, NOT family-weighted; descriptive only, not a primary result; unavailable high-day answers count as misses"})
+                            # Keep the complete-case rate, then show both all-missing-low endpoints.
+                            "weighted_smoke_low_false_alarms": low_false_alarm_w,
+                            "weighted_missing_smoke_low": low_missing_w,
+                            "false_alarm_rate": answered_far,  # backward-compatible answered-low alias
+                            "false_alarm_rate_answered_low": answered_far,
+                            "false_alarm_rate_if_missing_low_answers_quiet": (
+                                low_false_alarm_w / low_total_w if low_total_w else np.nan),
+                            "false_alarm_rate_if_missing_low_answers_alarm": (
+                                (low_false_alarm_w + low_missing_w) / low_total_w if low_total_w else np.nan),
+                            "note": ("pooled design-weighted, NOT family-weighted; descriptive only, not a primary result; "
+                                     "unavailable high-day answers count as misses; low-day false-alarm rates include "
+                                     "answered-only and all-missing-quiet/all-missing-alarm scenarios")})
 pd.DataFrame(strata_rows).to_csv(a.out.replace(".csv", "_strata.csv"), index=False)
 if "idw" in set(cont.method) and (cont.loc[cont.method == "idw", "exceeds_max_neighbor_all"].fillna(0) > 0).any():
     sys.exit("REFUSED: IDW exceeded the highest neighbor on some site-day; the IDW arithmetic is broken")
