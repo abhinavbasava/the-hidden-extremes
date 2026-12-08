@@ -1,33 +1,50 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** December 6, 2026 (Eastern Time). **Working code:** v18.1 on branch `claude/v18-release` (PR #6; v17 on `claude/v17-release`, PR #5)
-(contains v16.1 as received, commit dc14c01, on `claude/v16.1-release`). **Main:** still v13; PRs #2–#4 open.
-**AI results: none.** No confirmatory or pilot AI generation has been run with the v17 pipeline.
+**Snapshot:** December 8, 2026 (Eastern Time). **Working branch:** `claude/v18-release`, PR #6, updated with the v18.2 audit patch. **PR #6 remains open and unmerged.** `main` remains v13; PRs #2–#6 are open. PR #6 targets `main` and contains the v14–v18.1 release history; do not merge the stacked PRs separately without reconciling the branch history.
 
-## v18.1: export gates closed; status in six parts (Dec 7, 2026)
+**Actual AI research results: none.** No live smoke test, memorization probe, engineering AI pilot or confirmatory AI generation has been completed.
 
-**1. Verified completed work.** Restored and hash-verified sources (clean room 1,838/1,838; live drift
-check Dec 7: no drift); rebuilt comparator; broad reference sensitivity; scorer, exporter and tests.
-Tests: self-test 31/31, unit 110 passed, e2e 107/107 (31 refusal checks), preflight PASS.
-These are software and data checks. The e2e test uses a synthetic provider.
+## v18.2: latest audit patch and truthful readiness (Dec 8, 2026)
 
-**2. Code-level defects fixed in v18.1.** The exporter now takes repeats and settings from the frozen plan
-(shared with the scorer), rebuilds site metadata from `pilot_inputs.csv`, refuses engineering-pilot plans
-unless explicitly stamped NOT_FOR_SUBMISSION, and refuses synthetic, patched or mock transport. FAR and
-Peirce have missing-low scenarios. Source drift is reported apart from local corruption.
+**1. Verified repository state.** The v18.1 release on PR #6 has 282 project files in its ZIP matching the v18 Git release. The v18.1 logs report self-test 31/31, 110 unit tests, end-to-end 107/107 (31 refusal checks), preflight PASS and clean-room restoration 1,838/1,838. The end-to-end suite uses a synthetic provider; these are software checks, not AI research findings. GitHub reports PR #6 open, unmerged and targeting `main`.
 
-**3. Outstanding human tasks.** Coordinator email (draft in Gmail, recipient blank); 56-row reviews by each
-partner alone (0 of 56 done); radius decision; 20 approval rows (0 of 20); API key and live runs; semifinal
-drills (0 of 30); winning-portfolio reading.
+**2. v18.2 code changes in this branch.**
+- `aggregate_lib.frozen_run_problems` now checks provider, exact model, temperature, max tokens, repeats, order seed, effort, thinking and the generator script hash against the frozen plan. Confirmatory plans fail closed if any required setting is absent.
+- Added regression tests for each frozen-setting mismatch and missing confirmatory settings.
+- The design-weighted smoke-density and nearest-neighbor strata now report answered-low false-alarm rates plus all-missing-low-quiet and all-missing-low-alarm endpoints.
+- Added end-to-end assertions for the stratum formulas.
 
-**4. Unresolved scientific questions.** Instrument robustness for hidden extremes and families (needs the
-target-plus-neighbor audit on the final registry); memorization (probe not run); the 500-row interpretation.
+**Validation status:** these v18.2 changes have been committed to the PR branch, but the new tests have not yet been executed in a Python-capable environment. Do not describe v18.2 as test-passing until the self-test, unit suite, end-to-end suite and preflight are run against this exact commit.
 
-**5. Competition deliverables not yet produced.** Portfolio PDF, poster PDF, presentation, semifinal record.
-The portfolio decides the top 24, so its skeleton starts now, not after the experiment.
+**3. Outstanding human tasks.**
+- Coordinator email: Gmail draft exists, but its recipient is blank and it has not been sent.
+- Independent review: 0 of 56 rows completed by either reviewer. The packet contains 52 substantive Western candidates and four Southeast scope-only exclusions.
+- Radius: 150 km is still the current design configuration; neither partner has approved the final radius.
+- Protocol approval: 0 of 20 rows complete; status remains not approved.
+- Live API smoke test, memorization probe and engineering pilot: not run.
+- Semifinal drills: 0 of 30 completed; `semifinal/DRILL_LOG.csv` contains only its header.
+- National-winning portfolios/posters: Reagan and Central Academy's actual 2026 national entries have not been obtained and inspected.
 
-**6. Actual experimental results.** None. `analysis_plan.json` is in engineering-pilot mode, not approved,
-with model settings not yet frozen.
+**4. Unresolved scientific questions.**
+- Target-plus-neighbor T640/T640X and reference sensitivity on the final reviewed registry.
+- Episode adjudication, reviewer agreement and family merges.
+- Radius choice and the rebuilt neighbor registry.
+- Memorization-probe result and its limited interpretation.
+- The coordinator's interpretation of the 500-row data-source requirement and structured-file delivery.
+
+**5. Competition deliverables not yet produced.** No final portfolio PDF, poster PDF or six-minute presentation exists. The portfolio is the first advancement gate, selecting the top 24; the poster stage selects 12 semifinalists; the onsite semifinal identifies the top 10 finalists. Start the portfolio skeleton and semifinal practice now, in parallel with the research gates.
+
+**6. Current analysis plan.** `pilot/analysis_plan.json` remains in `engineering_pilot` mode, with the 2020 development period and generation settings not yet frozen. `PROTOCOL_APPROVAL.md` remains not approved. Do not run confirmatory generation until both partners complete and approve the exact frozen protocol.
+
+### Immediate next steps
+
+1. Fill the correct recipient on the existing coordinator Gmail draft and send the rule questions.
+2. Abhinav and Pratyush independently complete all 56 review rows without viewing the other's decisions.
+3. Merge and adjudicate the reviews; then decide the radius and rebuild all dependent inputs.
+4. Complete the target-plus-neighbor instrument audit, five-call live smoke test and memorization probe.
+5. Run and review the engineering pilot.
+6. Complete all 20 approval rows and refreeze before confirmatory generation.
+7. Start semifinal Drill #1 and build the portfolio in the official guide's order.
 
 ## v18: ChatGPT v17 audit fixes (Dec 6, 2026)
 
@@ -79,7 +96,7 @@ with model settings not yet frozen.
 ### Team gates, in order (unchanged by v17)
 
 1. Send the coordinator email (an unsent draft is in Abhinav's Gmail).
-2. Each partner reviews the 52 Western episodes alone; then merge (West-only kappa).
+2. Each partner reviews all 56 candidates alone (52 Western substantive candidates plus four Southeast scope-only exclusions); then merge (West-only substantive kappa).
 3. Radius decision from reviewed family counts; rebuild registry, sample and prompts.
 4. Five-request smoke test, memorization probe, 750-request pilot.
 5. Date and initial the 20 approval rows; refreeze; only then confirmatory generation.
