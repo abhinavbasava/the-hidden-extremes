@@ -798,6 +798,31 @@ def main():
           "v18.1: FAR and Peirce skill carry missing-low quiet/alarm scenarios")
     check({"weighted_smoke_usg", "weighted_smoke_low", "high_answer_coverage", "low_answer_coverage"} <= set(st.columns),
           "v18: strata carry design-weighted denominators and answer coverage")
+    required_strata = {"weighted_smoke_low_false_alarms", "weighted_missing_smoke_low",
+                       "false_alarm_rate_answered_low",
+                       "false_alarm_rate_if_missing_low_answers_quiet",
+                       "false_alarm_rate_if_missing_low_answers_alarm"}
+    strata_bounds_ok = required_strata <= set(st.columns)
+    if strata_bounds_ok:
+        for row in st.itertuples():
+            total = float(row.weighted_smoke_low)
+            missing = float(row.weighted_missing_smoke_low)
+            false_alarms = float(row.weighted_smoke_low_false_alarms)
+            if total <= 0:
+                continue
+            answered = total - missing
+            expected_answered = false_alarms / answered if answered > 0 else np.nan
+            expected_quiet = false_alarms / total
+            expected_alarm = (false_alarms + missing) / total
+            strata_bounds_ok = strata_bounds_ok and (
+                np.isclose(row.false_alarm_rate_answered_low, expected_answered, equal_nan=True)
+                and np.isclose(row.false_alarm_rate_if_missing_low_answers_quiet, expected_quiet, equal_nan=True)
+                and np.isclose(row.false_alarm_rate_if_missing_low_answers_alarm, expected_alarm, equal_nan=True)
+                and row.false_alarm_rate_if_missing_low_answers_quiet <=
+                    row.false_alarm_rate_if_missing_low_answers_alarm + 1e-12
+            )
+    check(strata_bounds_ok,
+          "v18.2: each descriptive stratum reports weighted answered-low FAR and both missing-low endpoints")
     ci = cont.loc["idw"]
     pod_i = float((x.design_weight * (x.baseline_idw >= 35.5)).sum() / x.design_weight.sum())
     check(ci.exceeds_max_neighbor_all == 0 and abs(ci.POD - pod_i) < 1e-12
