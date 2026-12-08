@@ -1,4 +1,4 @@
-# Questions both partners must answer alone, from memory (v18)
+# Questions both partners must answer alone, from memory (v18.2, Dec 8, 2026)
 
 Protocol: once a week, one partner (or the advisor) picks six questions at random and records the other's
 answers on a phone, with no notes. Mark each answer correct, partly correct or wrong, and write the fix.
@@ -17,15 +17,15 @@ Answers must be in the students' own words; Claude may check facts but must not 
 | 8 | Sampling | Why are wildfire episode families the unit of analysis, not site-days? |
 | 9 | Statistics | Why are site-days not independent? What does family weighting do? |
 | 10 | Baseline | How does IDW work, and why can it never exceed its largest input? |
-| 11 | Fairness | IDW cannot catch a hidden extreme by construction. Why is the comparison still fair? |
+| 11 | Fairness | What information does each AI condition, IDW and the contextual regression receive? Which comparisons are information-matched, which are operational, and what is guaranteed by the hidden-extreme definition versus empirically tested about AI recovery and false alarms? |
 | 12 | Fairness | Why compare identifier-masked AI arms with IDW? What does the regression see that the AI does not, and the reverse? |
-| 13 | AI | Why Claude Haiku 5.5? Why three repeats? Why at least two valid answers? |
+| 13 | AI | Which exact model snapshot and generation settings did the approved protocol freeze, why were they selected, and why are three repeats used with at least two valid answers required for an estimate? |
 | 14 | Contamination | How did you test whether the model memorized EPA data, and what would a positive result change? |
 | 15 | Uncertainty | What does the finite-frame bound cover, and what does it leave out? |
 | 16 | Missingness | How are invalid AI answers treated on high days and on low days? |
 | 17 | Trade-off | If AI recovers more extremes but raises false alarms, is that better? For whom? |
 | 18 | Limits | Do these results generalize to places with no monitor at all? |
 | 19 | Ethics | Why should generated values never replace official air-quality reporting? |
-| 20 | Theme | Which file is your AI-generated dataset, how many rows, and why repeats are not extra rows? |
+| 20 | Theme | Which file is designated as the single AI-generated dataset, which file is a derived summary, how many raw response rows and physical site-days exist, and what did the coordinator say about the 500-row rule and delivery format? |
 | 21 | Ownership | What did each of you personally design, run, check and interpret? |
 | 22 | Reproducibility | How could a judge rebuild your input data from nothing? |
