@@ -78,15 +78,14 @@
 - **Scorer:** adds RMSE, median absolute error, mean bias, F1, an always-high reference row and descriptive
   strata by HMS density and nearest-neighbor distance.
 - **Theme file:** `pilot/22_ai_dataset_summary.py` writes `ai_generated_dataset.csv`, one row per distinct
-  target site-day (the honest count for the 500-row rule).
+  target site-day as a derived summary; which submitted artifact the 500-row rule applies to remains unresolved pending coordinator guidance.
 - **Reference sensitivity on real data** (`portfolio/REFERENCE_SENSITIVITY_V17.md`): across 592,273
   site-days (2021–2025), switching truth from the POC median to the maximum POC, the non-T640 median or the
   approximate designated primary monitor flips high/low status on 167, 31 and 119 site-days. 2018–2020:
   146, 16 and 87 of 299,008. These counts cover comparable site-days in the broad 15-state population only;
   the non-T640 scenario drops 19.4% of 2021–2025 site-days, and robustness for the smoke, hidden-extreme and
   family populations is not yet established (corrected in v18).
-- **Reports:** `portfolio/PROJECT_HISTORY_LEDGER.md`, `portfolio/WINNERS_AND_RUBRIC_DEC5.md` (verified
-  placements; honest score about 97/230 today, 196–222 with execution), `research/LITERATURE_NOVELTY_DEC5.md`,
+- **Reports:** `portfolio/PROJECT_HISTORY_LEDGER.md`, `portfolio/WINNERS_AND_RUBRIC_DEC5.md` (verified placements and a readiness matrix; no speculative current or projected score), `research/LITERATURE_NOVELTY_DEC5.md`,
   `portfolio/THREATS_SCHEDULE_TASKS.md`, `portfolio/EXPERT_REVIEW_LEADS.md`,
   `research-audits/chatgpt_dec5/NOTE.md`.
 - **New facts that matter:** Reagan HS (NC) placed 3rd nationally in 2026, so one of NC's three slots is
