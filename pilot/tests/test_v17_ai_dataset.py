@@ -110,6 +110,68 @@ def test_frozen_plan_repeats_model_and_approval():
     assert any("engineering_pilot" in x for x in probs) and any("approval" in x for x in probs)
 
 
+
+FROZEN_PLAN_ALL = {
+    "mode": "engineering_pilot",
+    "repeats": 3,
+    "generation": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "temperature": 1.0,
+        "max_tokens": 800,
+        "repeats": 3,
+        "order_seed": 2026,
+        "effort": "medium",
+        "thinking": "disabled",
+        "generator_sha256": "generator-sha",
+    },
+}
+FROZEN_MANIFEST_ALL = {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "temperature": 1.0,
+    "max_tokens": 800,
+    "repeats": 3,
+    "order_seed": 2026,
+    "effort": "medium",
+    "thinking": "disabled",
+    "script_sha256": "generator-sha",
+}
+
+
+@pytest.mark.parametrize(("key", "bad"), [
+    ("provider", "openai"),
+    ("model", "another-model"),
+    ("temperature", 0.2),
+    ("max_tokens", 400),
+    ("repeats", 2),
+    ("order_seed", 7),
+    ("effort", "high"),
+    ("thinking", "adaptive"),
+])
+def test_frozen_plan_checks_every_generation_setting(key, bad):
+    plan = json.loads(json.dumps(FROZEN_PLAN_ALL))
+    manifest = dict(FROZEN_MANIFEST_ALL)
+    manifest[key] = bad
+    problems = frozen_run_problems(plan, manifest)
+    assert any(key in problem for problem in problems), problems
+
+
+def test_frozen_plan_checks_generator_hash():
+    manifest = dict(FROZEN_MANIFEST_ALL, script_sha256="changed-generator")
+    problems = frozen_run_problems(FROZEN_PLAN_ALL, manifest)
+    assert any("generator" in problem for problem in problems), problems
+
+
+def test_confirmatory_export_requires_all_generation_settings():
+    plan = {"mode": "confirmatory", "repeats": 3,
+            "generation": {"repeats": 3},
+            "approval": {"status": "not approved"}}
+    problems = frozen_run_problems(plan, {"repeats": 3}, require_approved_confirmatory=True)
+    for key in ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking",
+                "generator_sha256"):
+        assert any(key in problem for problem in problems), (key, problems)
+
 def test_provenance_blocks_synthetic_transport_and_fixture_ids():
     g, _ = run()
     assert provenance_problems(g) == []
