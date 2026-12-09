@@ -33,7 +33,7 @@ def sha(path):
 def fixture(tmp_path, mode="engineering_pilot"):
     plan = {"mode": mode, "primary": {"contrast": "arm_b - idw"}}
     (tmp_path / "analysis_plan.json").write_text(json.dumps(plan, indent=2))
-    for path in set(IMMUTABLE.values()) | set(CODE.values()):
+    for path in (set(IMMUTABLE.values()) | set(CODE.values())) - {"analysis_plan.json"}:
         (tmp_path / path).write_text("fixture:" + path)
     manifest = {
         field: sha(tmp_path / path) for field, path in IMMUTABLE.items()
