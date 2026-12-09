@@ -1,9 +1,13 @@
 """Unit tests for the versioned, bounded HTTP retry contract. No live network calls."""
 from datetime import datetime, timezone
 import io
+import os
+import sys
 import urllib.error
 
 import pytest
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from retry_policy import (
     InvalidJSONResponse,
