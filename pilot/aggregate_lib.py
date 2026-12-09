@@ -51,7 +51,7 @@ def plan_repeats(plan):
     return plan.get("repeats") or (plan.get("generation") or {}).get("repeats")
 
 
-FROZEN_GENERATION_KEYS = ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking")
+FROZEN_GENERATION_KEYS = ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking", "api_version", "max_attempts", "retry_policy_version", "retry_policy_sha256")
 
 
 def frozen_run_problems(plan, man, approval_path=None, require_approved_confirmatory=False):
