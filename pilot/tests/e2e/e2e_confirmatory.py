@@ -534,6 +534,13 @@ def main():
     vals["Prompts"] = sha(os.path.join(P, "prompts.jsonl"))
     fill_approval(APPROVAL, vals)
     good_text = open(APPROVAL).read()
+    open(APPROVAL, "w").write(good_text.replace("API version 2026-10-21", "API version unspecified", 1))
+    run(frz + good_samp, P, expect_ok=False, expect=["approval row 'Generation' must contain API version 2026-10-21"],
+        label="NEG 13 refuses approval that omits the exact API version")
+    open(APPROVAL, "w").write(good_text.replace("max attempts 3", "max attempts unspecified", 1))
+    run(frz + good_samp, P, expect_ok=False, expect=["approval row 'Generation' must contain max attempts 3"],
+        label="NEG 13 refuses approval that omits the total-attempt limit")
+    open(APPROVAL, "w").write(good_text)
     open(APPROVAL, "w").write(good_text.replace("2026-11-28 PS |", "2026-02-31 PS |", 1))
     run(frz + good_samp, P, expect_ok=False, expect=["2026-02-31 is not a real calendar date"],
         label="NEG 13 refuses an approval row dated 2026-02-31")
