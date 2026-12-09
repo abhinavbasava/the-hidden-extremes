@@ -112,8 +112,8 @@ import sys
 import pandas as pd
 
 ap = argparse.ArgumentParser()
-ap.add_argument("daily", nargs="+")
-ap.add_argument("--comparator", required=True)
+ap.add_argument("daily", nargs="*")
+ap.add_argument("--comparator", default=None)
 ap.add_argument("--eval-manifest", default="evaluation_manifest.json")
 ap.add_argument("--prompts", default="prompts.jsonl")
 ap.add_argument("--simulation", default="inference_simulation.csv")
@@ -142,7 +142,78 @@ ap.add_argument("--population", choices=["primary", "supplement"], default="prim
                 help="v12: supplement = the localized-extremes roster, frozen and scored separately, descriptive only")
 ap.add_argument("--reuse-collocated", action="store_true",
                 help="reuse collocated_disagreement.csv instead of rereading the 2018-2020 archives (recorded)")
+ap.add_argument("--refresh-code-hashes-only", action="store_true",
+                help="engineering-only: refresh runtime code hashes in evaluation_manifest.json without changing analysis_plan.json or scientific inputs")
 a = ap.parse_args()
+
+if a.refresh_code_hashes_only:
+    # This is a technical integrity refresh, NOT a new scientific freeze. It is allowed
+    # only for the unapproved engineering plan; confirmatory plans require the full
+    # approval-bound freeze below.
+    plan_path = "analysis_plan.json"
+    manifest_path = a.eval_manifest
+    if not os.path.exists(plan_path) or not os.path.exists(manifest_path):
+        sys.exit("REFUSED: engineering code-hash refresh needs analysis_plan.json and evaluation_manifest.json")
+    plan = json.load(open(plan_path))
+    if plan.get("mode") != "engineering_pilot":
+        sys.exit("REFUSED: code-hash-only refresh is limited to engineering_pilot; confirmatory mode requires the full approved freeze")
+    em = json.load(open(manifest_path))
+
+    def _file_sha(path):
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+
+    # Refuse to bless changed scientific inputs or a changed plan. Those require the
+    # full protocol/freeze workflow and, in confirmatory mode, both partners' approval.
+    immutable = {
+        "scoring_key_sha256": "scoring_key.csv",
+        "inputs_sha256": "pilot_inputs.csv",
+        "prompts_sha256": a.prompts,
+        "analysis_plan_sha256": plan_path,
+        "comparator_predictions_sha256": "comparator_predictions.csv",
+        "raw_sources_manifest_sha256": "raw_sources_manifest.csv",
+    }
+    for field, file_path in immutable.items():
+        if not os.path.exists(file_path) or em.get(field) != _file_sha(file_path):
+            sys.exit(f"REFUSED: {file_path} is missing or {field} no longer matches; use the full freeze workflow")
+
+    code_files = {
+        "scorer_sha256": "10_score.py",
+        "bootstrap_lib_sha256": "bootstrap_lib.py",
+        "protocol_lib_sha256": "protocol_lib.py",
+        "validator_sha256": "validate_v5.py",
+        "aggregate_lib_sha256": "aggregate_lib.py",
+        "generator_sha256": "09_generate.py",
+    }
+    changed = {}
+    for field, file_path in code_files.items():
+        if not os.path.exists(file_path):
+            sys.exit(f"REFUSED: runtime code file missing: {file_path}")
+        value = _file_sha(file_path)
+        if em.get(field) != value:
+            changed[field] = {"previous": em.get(field), "current": value}
+    if not changed:
+        print("CODE HASHES ALREADY CURRENT: evaluation manifest and scientific plan unchanged.")
+        sys.exit(0)
+    em.update({field: item["current"] for field, item in changed.items()})
+    em["code_hash_refresh"] = {
+        "utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "scope": "engineering runtime code hashes only; scientific inputs, analysis plan, hypotheses and protocol approval unchanged",
+        "updated_fields": sorted(changed),
+    }
+    json.dump(em, open(manifest_path, "w"), indent=2)
+    print("ENGINEERING CODE-HASH REFRESH ONLY; analysis_plan.json and scientific inputs were not changed.")
+    for field, item in changed.items():
+        print(f"  {field}: {item['previous']} -> {item['current']}")
+    sys.exit(0)
+
+if not a.daily:
+    ap.error("daily input CSVs are required unless --refresh-code-hashes-only is used")
+if not a.comparator:
+    ap.error("--comparator is required unless --refresh-code-hashes-only is used")
 INFERENCE_FRAME_EST = a.frame_estimator  # v14
 from protocol_lib import check_approval, config_sha, load_config, parse_approval  # noqa: E402
 from protocol_lib import sha as psha  # noqa: E402
