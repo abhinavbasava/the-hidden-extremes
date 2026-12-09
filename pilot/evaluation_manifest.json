@@ -6,7 +6,7 @@
   "note": "Written before any AI generation. The scorer refuses a scoring key that differs.",
   "analysis_plan_sha256": "c67ef08964c39a5138af17b4588a3656e07c4fbf41d1a0cf66c92c53b53fa53a",
   "comparator_predictions_sha256": "6446fbcc44056f291d1f9b8af87d95303c378c08207f0163731cd5174ae4bb24",
-  "scorer_sha256": "7cd4fb8fa861e99a986f71c57f6ad3603c45ce67036660fac451b86c12181295",
+  "scorer_sha256": "ea31b75d2f4a499abfa732726d963b9207c9d6cafc3870532cd867b68dc8ea07",
   "bootstrap_lib_sha256": "6eb82d24da723b15cb4b574234370b4ff63aa7c33c7898b2755b9f3e631bbec9",
   "raw_sources_manifest_sha256": "dd8ea875f097918a2089f5bb5b67d967ffde74c5b8c6c59a24576ce673b0c560",
   "prompts_sha256": "2a631bffeb4e3bc26bc892d2071163d133365bcbaa76cf0a622a8ca852cac6bc",
@@ -17,5 +17,13 @@
   "validator_sha256": "b9fa5f51cffea72e898fc5e53bd9f8d5e62c01f4571e2b71017552840c7bec1e",
   "approval_sha256": "f98b3e77ed6ea35f4516c2598e1ef659fcb2641bb699af7a585feef982b1d3fe",
   "sample_manifest_sha256": null,
-  "aggregate_lib_sha256": "398ab1ab50137150cc9eed872ca20393fad4637dc2b4344026eececbb915ea22"
+  "aggregate_lib_sha256": "5d2bcc9c9fbb5f2f71640d4a367be1d60f57b5d21c2c41d8f4c181d716558b75",
+  "code_hash_refresh": {
+    "utc": "2026-12-09T01:27:02+00:00",
+    "scope": "engineering runtime code hashes only; scientific inputs, analysis plan, hypotheses and protocol approval unchanged",
+    "updated_fields": [
+      "aggregate_lib_sha256",
+      "scorer_sha256"
+    ]
+  }
 }
