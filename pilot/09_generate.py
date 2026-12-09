@@ -116,7 +116,7 @@ if a.api_version is not None and a.provider != "anthropic":
 if a.provider == "anthropic":
     try:
         dt.date.fromisoformat(API_VERSION)
-        if not re.fullmatch(r"20\\d{2}-\\d{2}-\\d{2}", API_VERSION):
+        if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", API_VERSION):
             raise ValueError(API_VERSION)
     except ValueError:
         refuse.append(f"invalid Anthropic API version {API_VERSION!r}; use YYYY-MM-DD")
@@ -178,7 +178,6 @@ manifest = {"provider": a.provider, "model": a.model, "temperature": a.temperatu
             "effort": a.effort, "thinking": a.thinking,
             "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
             "retry_policy_version": RETRY_POLICY_VERSION, "retry_policy_sha256": RETRY_POLICY_SHA256,
-            "api_version": ANTHROPIC_VERSION if a.provider == "anthropic" else None,
             "prompts_sha256": sha_file(a.prompts), "inputs_sha256": sha_file(a.inputs),
             "script_sha256": sha_file(__file__),
             "is_mock": a.provider == "mock", "transport": TRANSPORT_LABEL}
