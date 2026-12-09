@@ -9,7 +9,7 @@ itself a result. A request that gets NO response after 3 network tries stops
 the run so it can be resumed later; nothing fake is written for it.
 
 Run manifest: the first run writes <out>.manifest.json (provider, model,
-settings, SHA-256 of the prompts file, the inputs file and this script). A resumed run must
+settings (including API version and retry policy), SHA-256 of the prompts file, the inputs file and this script). A resumed run must
 match it exactly, or the script refuses. Mock and real rows can never mix.
 
 Per record it logs: requested and returned model, provider request ID, stop
