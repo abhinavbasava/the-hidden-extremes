@@ -84,6 +84,12 @@ def frozen_run_problems(plan, man, approval_path=None, require_approved_confirma
     elif man.get("script_sha256") != generator_sha:
         p.append("run generator script_sha256 differs from the frozen plan's generator_sha256")
 
+    retry_sha = gen.get("retry_policy_sha256")
+    if retry_sha is not None:
+        retry_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "retry_policy.py")
+        if not os.path.exists(retry_path) or _sha(retry_path) != retry_sha:
+            p.append("local retry_policy.py differs from the retry policy frozen in the analysis plan")
+
     if require_approved_confirmatory:
         if not confirmatory:
             p.append(f"plan mode is {plan.get('mode')!r}; a competition export needs the approved confirmatory plan")
