@@ -23,6 +23,7 @@ CODE = {
     "validator_sha256": "validate_v5.py",
     "aggregate_lib_sha256": "aggregate_lib.py",
     "generator_sha256": "09_generate.py",
+    "retry_policy_sha256": "retry_policy.py",
 }
 
 
