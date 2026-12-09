@@ -19,7 +19,10 @@ SCRIPT = os.path.join(PILOT, "22_ai_dataset_summary.py")
 spec = importlib.util.spec_from_file_location("ai_summary", SCRIPT)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
-MAN = {"repeats": 3, "provider": "anthropic", "model": "claude-haiku-5-5", "temperature": 1.0}
+MAN = {"repeats": 3, "provider": "anthropic", "model": "claude-haiku-5-5", "temperature": "omit",
+       "max_tokens": 800, "order_seed": 2026, "effort": "low", "thinking": "disabled",
+       "api_version": "2026-10-21", "max_attempts": 3,
+       "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": "retry-policy-sha"}
 
 
 def resp(v):
@@ -39,7 +42,10 @@ def run(values=None, targets=2, mock=False):
                           "generation_condition": c, "repeat": r, "raw_response": resp(v),
                           "ai_pm25_ug_m3": v if v is not None else np.nan, "parse_ok": v is not None,
                           "provider": "anthropic", "requested_model": "claude-haiku-5-5",
-                          "returned_model": "claude-haiku-5-5", "temperature": 1.0,
+                          "returned_model": "claude-haiku-5-5", "temperature": "omit",
+                          "api_version": "2026-10-21", "max_attempts": 3,
+                          "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": "retry-policy-sha",
+                          "attempts": 1, "max_tokens": 800, "effort": "low", "thinking": "disabled",
                           "prompt_sha256": f"h_{t}_{c}", "is_mock": mock, "transport": "live_https",
                           "request_id": f"msg_{t}_{c}_{r}"})
     return pd.DataFrame(g), pd.DataFrame(p)
@@ -83,8 +89,12 @@ def test_integrity_refusals(break_it, phrase):
     assert any(phrase in x for x in probs), probs
 
 
-PLAN_CONF = {"mode": "confirmatory", "repeats": 3, "generation": {"repeats": 3, "model": "claude-haiku-5-5"},
-             "approval": {"status": "approved", "record_sha256": None}}
+PLAN_CONF = {"mode": "confirmatory", "repeats": 3, "generation": {
+    "provider": "anthropic", "model": "claude-haiku-5-5", "temperature": "omit", "max_tokens": 800,
+    "repeats": 3, "order_seed": 2026, "effort": "low", "thinking": "disabled",
+    "api_version": "2026-10-21", "max_attempts": 3, "retry_policy_version": "anthropic_http_retry_v1",
+    "retry_policy_sha256": "retry-policy-sha", "generator_sha256": "generator-sha"},
+    "approval": {"status": "approved", "record_sha256": None}}
 
 
 def inputs_for(g):
@@ -117,24 +127,32 @@ FROZEN_PLAN_ALL = {
     "generation": {
         "provider": "anthropic",
         "model": "claude-haiku-5-5",
-        "temperature": 1.0,
+        "temperature": "omit",
         "max_tokens": 800,
         "repeats": 3,
         "order_seed": 2026,
-        "effort": "medium",
+        "effort": "low",
         "thinking": "disabled",
+        "api_version": "2026-10-21",
+        "max_attempts": 3,
+        "retry_policy_version": "anthropic_http_retry_v1",
+        "retry_policy_sha256": "retry-policy-sha",
         "generator_sha256": "generator-sha",
     },
 }
 FROZEN_MANIFEST_ALL = {
     "provider": "anthropic",
     "model": "claude-haiku-5-5",
-    "temperature": 1.0,
+    "temperature": "omit",
     "max_tokens": 800,
     "repeats": 3,
     "order_seed": 2026,
-    "effort": "medium",
+    "effort": "low",
     "thinking": "disabled",
+    "api_version": "2026-10-21",
+    "max_attempts": 3,
+    "retry_policy_version": "anthropic_http_retry_v1",
+    "retry_policy_sha256": "retry-policy-sha",
     "script_sha256": "generator-sha",
 }
 
@@ -148,6 +166,10 @@ FROZEN_MANIFEST_ALL = {
     ("order_seed", 7),
     ("effort", "high"),
     ("thinking", "adaptive"),
+    ("api_version", "2026-10-21-old"),
+    ("max_attempts", 4),
+    ("retry_policy_version", "other-retry-policy"),
+    ("retry_policy_sha256", "other-retry-hash"),
 ])
 def test_frozen_plan_checks_every_generation_setting(key, bad):
     plan = json.loads(json.dumps(FROZEN_PLAN_ALL))
@@ -169,7 +191,7 @@ def test_confirmatory_export_requires_all_generation_settings():
             "approval": {"status": "not approved"}}
     problems = frozen_run_problems(plan, {"repeats": 3}, require_approved_confirmatory=True)
     for key in ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking",
-                "generator_sha256"):
+                "api_version", "max_attempts", "retry_policy_version", "retry_policy_sha256", "generator_sha256"):
         assert any(key in problem for problem in problems), (key, problems)
 
 def test_provenance_blocks_synthetic_transport_and_fixture_ids():
