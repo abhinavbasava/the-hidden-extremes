@@ -252,7 +252,7 @@ if a.api_version is not None and a.provider != "anthropic":
 if a.provider == "anthropic":
     try:
         dt.date.fromisoformat(API_VERSION)
-        if not re.fullmatch(r"20\\d{2}-\\d{2}-\\d{2}", API_VERSION):
+        if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", API_VERSION):
             raise ValueError(API_VERSION)
     except ValueError:
         sys.exit(f"REFUSED: invalid Anthropic API version {API_VERSION!r}; use YYYY-MM-DD")
