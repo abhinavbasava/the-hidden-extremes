@@ -285,7 +285,18 @@ if a.mode == "confirmatory":
     # v12: signed rows, each dated by both partners, bound to the files and settings being frozen
     probs = check_approval(a.approval, expect={
         "Design configuration": config_sha(), "Prompts": psha(a.prompts), "Comparator predictions": psha(a.comparator),
-        "Generation": f"{a.provider} {a.model}, API version {API_VERSION}, max attempts {MAX_ATTEMPTS}, retry policy {RETRY_POLICY_VERSION}",
+        "Generation": [
+            f"{a.provider} {a.model}",
+            f"API version {API_VERSION}",
+            f"temperature {'omitted' if a.temperature == 'omit' else a.temperature}",
+            f"effort {a.effort}",
+            f"thinking {a.thinking}",
+            f"max tokens {a.max_tokens}",
+            "3 repeats",
+            f"order seed {a.order_seed}",
+            f"max attempts {MAX_ATTEMPTS}",
+            f"retry policy {RETRY_POLICY_VERSION}",
+        ],
         "Episode list": SAMPLE.get("registry_sha256"),
         "Sampling design": f"seed {SAMPLE.get('seed')}",
         # v14: the open-high cap ("all" = census of every eligible high site-day) is part of the design
