@@ -233,3 +233,9 @@ generations.csv*
 # v11: registry and sample outputs hold reference values
 PRIVATE_*
 SIZING_sample.csv
+
+# v15: large derived file (rebuild with pilot/21_truth_instrument_audit.py)
+*_site_day_classes.csv.gz
+
+# Detailed POC/primary-monitor site-day sensitivity outputs (private audit material)
+*_primary_monitor_site_days.csv

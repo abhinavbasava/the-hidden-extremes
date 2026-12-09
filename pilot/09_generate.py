@@ -136,13 +136,21 @@ if refuse:
 # 2023-06-01 accepts output_config.effort and thinking; API version 2026-10-21 rejects temperature, top_p and
 # top_k outright, so this generator omits them whenever the plan says "omit".
 ANTHROPIC_VERSION = "2023-06-01"
+# v18.1: transport provenance. "live_https" only when the provider is real and urllib's own urlopen is in place;
+# a patched urlopen (tests/e2e/fake_provider.py) or an explicit HIDDEN_EXTREMES_TRANSPORT label marks the rows
+# as synthetic, and the competition export refuses them.
+import urllib.request as _urlreq  # noqa: E402
+TRANSPORT_LABEL = ("mock" if a.provider == "mock"
+                   else os.environ.get("HIDDEN_EXTREMES_TRANSPORT")
+                   or ("live_https" if getattr(_urlreq.urlopen, "__module__", "") == "urllib.request"
+                       else "patched_transport"))
 manifest = {"provider": a.provider, "model": a.model, "temperature": a.temperature,
             "max_tokens": a.max_tokens, "repeats": a.repeats, "order_seed": a.order_seed,
             "effort": a.effort, "thinking": a.thinking,
             "api_version": ANTHROPIC_VERSION if a.provider == "anthropic" else None,
             "prompts_sha256": sha_file(a.prompts), "inputs_sha256": sha_file(a.inputs),
             "script_sha256": sha_file(__file__),
-            "is_mock": a.provider == "mock"}
+            "is_mock": a.provider == "mock", "transport": TRANSPORT_LABEL}
 mpath = a.out + ".manifest.json"
 if os.path.exists(a.out) and not os.path.exists(mpath):
     sys.exit(f"REFUSED: {a.out} exists with no manifest. Start a new output file.")
@@ -260,7 +268,7 @@ try:
                     "max_tokens": a.max_tokens, "effort": a.effort, "thinking": a.thinking,
                     "prompt_sha256": p["prompt_sha256"],
                     "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                    "is_mock": a.provider == "mock"})
+                    "is_mock": a.provider == "mock", "transport": TRANSPORT_LABEL})
         if len(buf) >= 25:
             flush()
 finally:

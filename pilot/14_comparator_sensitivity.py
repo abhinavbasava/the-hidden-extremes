@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # our own folder (works under python -I)
-from comparator_lib import DENS, USG, VARIANTS, fit, predict, raw_features  # noqa: E402
+from comparator_lib import DENS, FEATURES, FEATURE_SCHEMA_VERSION, USG, VARIANTS, fit, predict, raw_features  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("training")
@@ -44,10 +44,18 @@ ap.add_argument("--out", default="comparator_sensitivity.csv")
 a = ap.parse_args()
 
 tr = pd.read_csv(a.training, dtype={"year": str})
+missing_features = sorted(set(FEATURES) - set(tr.columns))
+if missing_features:
+    sys.exit("REFUSED: comparator_training.csv predates the current comparator feature schema; "
+             f"missing {missing_features}. Rebuild comparator training, model and predictions with "
+             "12_contextual_comparator.py before running sensitivity.")
 tr["smoke_usg"] = tr.smoke_usg.astype(bool)
 tr["smoke_below"] = tr.smoke_below.astype(bool)
 tr["cluster"] = tr.region + "|" + tr.date
 model = json.load(open(a.model))
+if model.get("feature_schema_version") != FEATURE_SCHEMA_VERSION:
+    sys.exit("REFUSED: comparator_model.json predates the current feature schema; rebuild the comparator with "
+             "12_contextual_comparator.py before running sensitivity.")
 inp = pd.read_csv(a.targets_inputs)
 
 # ---------- Part A: reproduce the frozen predictions ----------

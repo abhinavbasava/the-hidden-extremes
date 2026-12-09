@@ -1,0 +1,9 @@
+891,281 site-days across the 15-state source population rebuilt from 8 archive(s); EPA method map 2026-12-01
+Method map source: https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html
+self-check: primary median-of-POC medians matches all 2,586 development rows exactly
+REFUSED: registry audit radius must match design_config.json; rebuild registry and all dependent inputs first
+
+real	35m25.246s
+user	34m26.966s
+sys	0m4.682s
+exit=1

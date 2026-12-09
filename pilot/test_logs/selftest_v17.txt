@@ -1,0 +1,79 @@
+RUN START: 09_generate.py prompts.jsonl pilot_inputs.csv test_draws=default
+RUN END: 09_generate.py prompts.jsonl pilot_inputs.csv rc=0 seconds=0.4
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv test_draws=100
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv rc=0 seconds=12.3
+RUN START: validate_v5.py . --run test_draws=100
+RUN END: validate_v5.py . --run rc=0 seconds=0.4
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/unknown_target.csv test_draws=100
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/unknown_target.csv rc=1 seconds=0.3
+RUN START: validate_v5.py . --run test_draws=100
+RUN END: validate_v5.py . --run rc=1 seconds=0.3
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/repeat_removed.csv test_draws=100
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/repeat_removed.csv rc=1 seconds=0.4
+RUN START: validate_v5.py . --run test_draws=100
+RUN END: validate_v5.py . --run rc=1 seconds=0.5
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/second_returned_model.csv test_draws=100
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/second_returned_model.csv rc=1 seconds=0.5
+RUN START: validate_v5.py . --run test_draws=100
+RUN END: validate_v5.py . --run rc=1 seconds=0.5
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/value_altered.csv test_draws=100
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/value_altered.csv rc=1 seconds=0.3
+RUN START: validate_v5.py . --run test_draws=100
+RUN END: validate_v5.py . --run rc=1 seconds=0.3
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv test_draws=default
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv rc=1 seconds=0.3
+RUN START: validate_v5.py . --run test_draws=default
+RUN END: validate_v5.py . --run rc=1 seconds=0.3
+RUN START: 09_generate.py prompts.jsonl pilot_inputs.csv test_draws=default
+RUN END: 09_generate.py prompts.jsonl pilot_inputs.csv rc=1 seconds=0.3
+RUN START: 10_score.py /tmp/tmpuln0ah4a/edited_key.csv /tmp/tmpuln0ah4a/gen.csv test_draws=100
+RUN END: 10_score.py /tmp/tmpuln0ah4a/edited_key.csv /tmp/tmpuln0ah4a/gen.csv rc=1 seconds=0.5
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv test_draws=100
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv rc=1 seconds=0.4
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv test_draws=100
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv rc=1 seconds=0.3
+RUN START: tests/test_cluster_bootstrap.py test_draws=default
+RUN END: tests/test_cluster_bootstrap.py rc=0 seconds=1.1
+RUN START: tests/test_inference_guard.py test_draws=default
+RUN END: tests/test_inference_guard.py rc=0 seconds=0.9
+RUN START: 10_score.py /tmp/tmpuln0ah4a/blank_unit_key.csv /tmp/tmpuln0ah4a/gen.csv test_draws=100
+RUN END: 10_score.py /tmp/tmpuln0ah4a/blank_unit_key.csv /tmp/tmpuln0ah4a/gen.csv rc=1 seconds=0.3
+RUN START: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv test_draws=100
+RUN END: 10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv rc=1 seconds=0.3
+RUN START: /tmp/tmpuln0ah4a/alt/10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv test_draws=100
+RUN END: /tmp/tmpuln0ah4a/alt/10_score.py scoring_key.csv /tmp/tmpuln0ah4a/gen.csv rc=1 seconds=0.4
+RUN START: tests/test_v14_lib.py test_draws=default
+RUN END: tests/test_v14_lib.py rc=0 seconds=0.3
+PASS  clean mock run is accepted (scored with the frozen comparator)
+PASS  scorer direction rule is explicitly descriptive, not a significance test
+PASS  false-alarm price shows family weighting and missing-answer scenarios
+PASS  frozen plan records POC aggregation, identifier masking and EPA method-map hash
+PASS  primary population drops the Southeast; 'all regions' view kept
+PASS  inference guard: 13-cluster pilot is DESCRIPTIVE ONLY
+PASS  unknown target: scorer refuses
+PASS  unknown target: validator refuses
+PASS  repeat removed: scorer refuses
+PASS  repeat removed: validator refuses
+PASS  second returned model: scorer refuses
+PASS  second returned model: validator refuses
+PASS  value altered: scorer refuses
+PASS  value altered: validator refuses
+PASS  mock without --allow-mock: scorer refuses
+PASS  mock without --allow-mock: validator refuses
+PASS  resume with different settings: generator refuses
+PASS  scoring key edited after freeze: scorer refuses
+PASS  analysis plan edited after freeze: scorer refuses
+PASS  comparator predictions edited after freeze: scorer refuses
+PASS  cluster-bootstrap regression test passes
+PASS  Q1/Q2 inference and bootstrap-t helper tests pass
+PASS  blank analysis-unit ID: scorer refuses
+PASS  prompts differ from the frozen manifest: scorer refuses
+PASS  ceiling diagnostic written; IDW never flags an all-neighbors-below day
+PASS  recovery matrix written; its cells plus unavailable answers add up to every smoke-supported USG+ day
+PASS  scorer edited after the freeze: it refuses to score
+PASS  comparator sensitivity is labeled model-selection validation, not an independent test
+PASS  generator has a fail-closed confirmatory approval and model-snapshot gate
+PASS  constant design weights leave the known-frame estimate unchanged
+PASS  false-alarm bounds bracket the complete-case rate; per-unit table written
+
+31/31 checks passed

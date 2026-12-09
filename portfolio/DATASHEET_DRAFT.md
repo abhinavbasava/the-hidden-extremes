@@ -12,9 +12,9 @@ not exist yet; never fill them with expected values.
 ## Motivation
 
 - Purpose: test whether a general-purpose generative model can reconstruct
-  withheld daily EPA PM2.5 readings during wildfire smoke, above all the
-  "hidden extremes" (USG+ days where every neighboring monitor reads below
-  35.5 µg/m³, so inverse-distance weighting cannot reach the threshold).
+  withheld study-defined EPA AQS PM2.5 site-day summaries during wildfire smoke, above all the
+  "hidden extremes" (35.5-threshold-high site-day medians where every selected neighboring
+  site-day summary reads below 35.5 µg/m³, so positive-weight IDW cannot reach the threshold).
 - Creators: Abhinav Basava and Pratyush, Panther Creek High School, for TSA
   Data Science and Analytics 2026-27. No funding.
 
@@ -26,7 +26,7 @@ not exist yet; never fill them with expected values.
   at 200 km with cap 15; 658 and 9,870 at 150 km).
 - Each row holds the model's estimate (`ai_pm25_ug_m3`), the unedited text
   answer and provenance (see `DATA_DICTIONARY_DRAFT.md`).
-- The EPA reference values sit in a separate scoring key the model never sees.
+- The study-defined EPA AQS reference summaries sit in a separate scoring key the model never sees.
 - Population: West, 2021-2025, site-days inside human-reviewed wildfire-smoke
   episodes under a Medium or Heavy NOAA HMS plume, with 3-5 neighboring
   monitors. Stratified by high/low and ceiling/open; ceiling highs in full.

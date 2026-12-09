@@ -1,0 +1,59 @@
+# Literature gaps, planned tests and defensible next steps (v16.1, Dec 2, 2026)
+
+Access is not uniform. The source-access ledger in `RESEARCH_REGISTER.md` controls: it distinguishes full-text
+review from abstract, record, Crossref and secondary-summary access. This map must not describe every source as
+full-text reviewed. Use abstract-only sources for high-level motivation only; do not quote detailed methods,
+numbers or future-work language from them until the full text and supplement are checked. "Tests" means the
+planned design addresses a question; it does not mean results exist or that the gap is closed. The last column
+feeds the portfolio's Next Steps.
+
+## 1. Papers whose stated future work this project takes up
+
+| Paper | Their stated limitation or future work | How this project takes it up | Still open after this project |
+|---|---|---|---|
+| Huang, Jiang and Liu 2026, arXiv 2607.07951 (time-series foundation models, 1,375 California wildfire incidents) | "our evaluation treats each station independently, whereas smoke transport couples neighboring monitors, and graph-based or spatiotemporal architectures ... or TSFMs augmented with spatial context, could improve onset prediction"; also: foundation models "regress toward typical scales" at out-of-distribution magnitudes | A general-purpose foundation model given the neighboring monitors' same-day readings (spatial context), scored on threshold detection; the compression slope measures regression toward typical values | Forecasting (they forecast hours ahead; we reconstruct the same day); fine-tuning |
+| Considine et al. 2023, ES&T (PMC10288567) | Both ML products "severely under-predict PM2.5 on high-pollution days"; recommends "more western wildfire-specific monitoring", "adding more event- and/or region-specific information", and warns about "prediction caps" | arm_b adds event-specific context (plume density, wind, weather) to the neighbors; the exceeds-max-neighbor share tests whether a model can predict above its inputs (no cap) | Exposure surfaces for epidemiology; their reference was temporary USFS smoke monitors, ours regulatory monitors |
+| Xu et al. 2023, Nature (PMC10511322) | A model trained without the nearby stations "tended to substantially understate PM2.5 concentrations during some extreme PM2.5 periods" despite spatial-CV R² 0.89 | The withheld-monitor design makes that test the main event and scores misses at 35.5 rather than R² | Global scope; fire-attributed PM2.5 (we score total PM2.5) |
+| Mangussi et al. 2026, arXiv 2603.22332 (LLM imputation) | LLMs beat classical imputation on public datasets but not on synthetic or private ones; future work: more models, "different data modalities" | A new modality (spatial environmental data) on public data. Identifier-masked arms, a memorization probe and optional post-cutoff replication are contamination diagnostics; they do not eliminate or prove absence of contamination | One model only; softer training exposure may remain |
+| Manvi et al. 2024, GeoLLM (ICLR) | "Temporal data such as dates could be integrated into the prompts"; "preliminary evidence of biases towards sparsely populated or underdeveloped areas" | Named arms give place and date; masked arms remove them; the identifier effect is measured, never read as memorization | A full test of geographic bias (only a descriptive by-density look is feasible) |
+| Bordt, Nori, Rodrigues, Nushi and Caruana 2024, COLM, arXiv 2404.06209 (peer-reviewed version; earlier workshop version 2403.06644) | Tests are "highly significant" but "the power of the tests is difficult to estimate"; post-cutoff datasets serve as negatives | Probe with an Iris sanity positive control, a permutation null and optional post-cutoff EPA rows as negatives | Iris is a positive control for obvious recall, not calibrated power for sparse EPA records; a negative probe is not proof of absence |
+| McGuire et al. 2026, JGR Atmospheres 131(18), doi:10.1029/2026JD046306 | Abstract/record-level lead: monitor correlation decreases with distance in regional smoke. The often-quoted ~8 km threshold needs full-text verification before use | The project tests withheld-site reconstruction in a sparse regulatory network; report the actual nearest-neighbor distribution from the frozen radius | Full-text verification of the exact distance result; low-cost sensors (PurpleAir) as inputs |
+| Brusco and Berrocal 2026, arXiv 2610.22577 | California PM2.5 monitors are placed preferentially (30% urban, 40% suburban, 30% rural; Monte-Carlo test rejects spatial randomness, p < 0.001); ignoring this changes which areas look in exceedance | Stated as a limit: withheld monitors are preferentially placed sites, not unmonitored communities (also Diggle et al. 2010; Gelfand et al. 2012) | Performance where no monitor exists |
+| Long et al. 2023, JAWMA (PMC10112149) | The register currently records abstract-level access; T640 artifacts in biomass smoke motivate a measurement sensitivity | v16.1 classifies targets and neighbors by EPA method code and reselects a non-T640 network. The earlier 5/177 target-only count is preliminary and must not be used as a final result | Full-text/supplement review; no universal correction for T640 smoke readings |
+
+## 2. Contamination and post-cutoff evaluation
+
+| Source | What it shows | Design consequence |
+|---|---|---|
+| Roberts et al. 2023, arXiv 2310.10628 | GPT pass rates tracked a problem's online presence before the training cutoff, not after ("this association disappears") | The cutoff is a natural experiment: post-cutoff EPA rows make a clean negative control |
+| Zhang et al. 2025, arXiv 2509.00072 ("Test of Time") | The post-cutoff signal depends on how questions are built | Control rows use the exact same prompt format as the main probe rows |
+| EPA AQS availability and certification schedule | Quarterly data submission and annual certification are separate; Q4 submission is due Mar 31 and annual certification May 1 | Do not assume complete/certified July-October 2026 observations are available by Feb-Mar; label preliminary data and keep Study 2 optional |
+| Washington Ecology blog, Aug 3, 2026 | "Unhealthy to Very Unhealthy" smoke across eastern and central Washington | Post-cutoff smoke exists in the West, so Study 2 is feasible |
+
+## 3. What goes in the portfolio's "Next steps" (ranked by value per hour)
+
+1. **Post-cutoff replication** (Study 2, optional): the same frozen code on July-October 2026 smoke, only if the
+   exact model snapshot's training cutoff is verified and the EPA observations are available. It is an out-of-time
+   replication, not proof that the historical study is uncontaminated. Plan: `portfolio/STUDY2_POSTCUTOFF_PLAN.md`.
+2. **Truth-instrument check before any case goes on the poster**: run `21_truth_instrument_audit.py`; never
+   headline a T640-only reading.
+3. **Low-cost sensors as inputs or truth checks** (Considine 2023, McGuire 2026, Barkjohn et al. 2022): out of
+   scope for the frozen study; a natural follow-up.
+4. **More models and prompt wordings** (Mangussi 2026): stated as a limit, not added (ChatGPT v14: no new arms).
+5. **Places with no monitor at all**: cannot be validated with withheld monitors (preferential sampling).
+
+
+## 4. New literature added Dec 2, 2026
+
+| Source | Directly supported finding | What it changes in this project | Boundary / future work |
+|---|---|---|---|
+| Jaffe, Lee, Magzamen, Goldberg and O'Dell 2026, *GeoHealth* 10(5), e2025GH001576, [doi:10.1029/2025GH001576](https://doi.org/10.1029/2025GH001576) | Uses AQS daily PM2.5 plus HMS for 2019-2024 across 1,455 monitors in all 50 states and DC. Its probable-smoke definition combines any HMS plume with a site/month-specific PM2.5 threshold based on the HMS=0 median + 0.5 MAD; a stricter criterion uses +1 MAD. It reports HMS limitations under clouds and notes that ambient monitor concentrations are not individual exposure. | This is a new, close-domain reference for distinguishing overhead smoke from smoke-influenced surface PM2.5. It reinforces the project's careful use of Medium/Heavy HMS plus human episode adjudication and the explicit non-claim that the study isolates wildfire-attributed PM2.5. | Do not import their any-intensity + local-MAD rule into the frozen primary population: it changes the outcome/eligibility definition and would need a separately specified sensitivity. A post-primary comparison on the 2021-2024 overlap could test whether the selected high-site-days align with their site/month smoke-influence criteria. Their regional population and attribution methods differ from this episode-frame reconstruction task. |
+| Garnelo and Czarnecki 2026, "Why Large Language Models Fail at Tabular Prediction", [arXiv:2608.02412](https://arxiv.org/abs/2608.02412) | Full-text controlled experiments report that a frontier LLM's tabular prediction performance declined with input dimensionality in their test regime; they used a single main model, a limited set of toy-scale datasets, and a first Qwen generalization check. Their protocol also includes memorization screening. | This raises the importance of documenting the exact number and type of numeric/context fields delivered in each arm, retaining strong simple baselines, and interpreting performance as model- and task-specific. It supports the current no-prompt-polishing/no-extra-arm freeze and the memorization probe. | Their full-table in-context classification experiment is not the same as one-target PM2.5 estimation from a small set of spatial neighbors. Do not claim their dimensionality result predicts our outcome. A later study could pre-register a feature-count ablation or test multiple model families, but neither belongs in v16.1. |
+| Ruan, Lan, Ma, Dong, He et al. 2026, "Language modeling on tabular data: a survey of foundations, techniques and evolution", *Artificial Intelligence Review*, [doi:10.1007/s10462-026-11726-z](https://doi.org/10.1007/s10462-026-11726-z) | Peer-reviewed accepted open-access survey (published online Oct 17, 2026) organizes tabular-language-model tasks, data structures, architectures, datasets, evaluation metrics and open challenges. Its accessible appendix emphasizes task-aligned metrics and cautions that generic text similarity metrics do not capture cell-level factual accuracy or cross-row/column consistency. | Supports treating this as numerical prediction, not text generation: MAE/RMSE and threshold-based miss/false-alarm metrics are more relevant than BLEU-like language metrics. The output schema, strict parser, model ID, prompt hashes and missingness accounting are necessary integrity measures, not optional polish. | The accessible publisher page exposes the abstract and metric appendix but not enough of the full survey's future-work section for a detailed claim. Obtain and read the PDF before citing any specific future-work recommendation. |
+
+### Resulting decisions
+
+1. **No new experimental arm.** The new tabular-prediction paper is a reason to preserve the current frozen design, not to add a dimensionality experiment before the primary study.
+2. **Document the actual input dimensionality.** The final datasheet should list the numeric and categorical fields visible to each of the five conditions. This is a descriptive transparency item and does not change the prompts.
+3. **Keep the smoke-attribution boundary explicit.** HMS is an overhead plume indicator, not a ground-level smoke measurement. The project evaluates total PM2.5 on human-adjudicated smoke-supported days; it does not estimate fire-attributed PM2.5.
+4. **Defer site/month MAD comparison.** Jaffe et al.'s approach is a useful post-primary robustness/future-work comparison, but mixing it into the current outcome definition would create a moving target and potential circularity with episode review.

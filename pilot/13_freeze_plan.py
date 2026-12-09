@@ -129,6 +129,8 @@ ap.add_argument("--temperature", type=lambda s: "omit" if str(s).lower() == "omi
 ap.add_argument("--max-tokens", type=int, default=None)
 ap.add_argument("--effort", default=None, choices=["default", "low", "medium", "high", "xhigh", "max"],
                 help="v13: Anthropic output_config.effort, or default (not sent)")
+ap.add_argument("--frame-estimator", default="known_frame_idw", choices=["known_frame_idw", "paired"],
+                help="v14: estimator behind the FRAME RESULT (PROPOSED: known_frame_idw)")
 ap.add_argument("--thinking", default=None, choices=["default", "disabled", "adaptive", "between_tools"],
                 help="v13: Anthropic thinking mode, or default (not sent)")
 ap.add_argument("--order-seed", type=int, default=None)
@@ -141,8 +143,12 @@ ap.add_argument("--population", choices=["primary", "supplement"], default="prim
 ap.add_argument("--reuse-collocated", action="store_true",
                 help="reuse collocated_disagreement.csv instead of rereading the 2018-2020 archives (recorded)")
 a = ap.parse_args()
+INFERENCE_FRAME_EST = a.frame_estimator  # v14
 from protocol_lib import check_approval, config_sha, load_config, parse_approval  # noqa: E402
 from protocol_lib import sha as psha  # noqa: E402
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "episodes")))
+from aqs_method_lib import EPA_METHODS_SNAPSHOT, load_method_classes, validate_method_codes  # noqa: E402
+METHOD_CLASSES = load_method_classes()
 CFG = load_config()
 
 
@@ -183,6 +189,8 @@ if a.mode == "confirmatory":
         "Design configuration": config_sha(), "Prompts": psha(a.prompts), "Comparator predictions": psha(a.comparator),
         "Generation": a.model, "Episode list": SAMPLE.get("registry_sha256"),
         "Sampling design": f"seed {SAMPLE.get('seed')}",
+        # v14: the open-high cap ("all" = census of every eligible high site-day) is part of the design
+        **({"Primary contrast and metric": "known-frame"} if INFERENCE_FRAME_EST == "known_frame_idw" else {}),
         "Secondary detection benchmark": psha(a.detector) if a.detector else "drop",
         "Neighbor radius decision": f"{CFG['neighbor_max_km']:g} km"})
     if probs:
@@ -251,7 +259,7 @@ INFERENCE = {"analysis_unit": "cluster", "confirmatory_unit": "family_id",
                          "structures; +/-9-point means carried by 10% of families are reachable only when the "
                          "effect is concentrated where it has the most room. With no true difference the rule "
                          "shows equivalence only 2.8% (5 pts) / 17.3% (9 pts) of the time"),
-             "assumption_free_reference": ("v12: Hoeffding's 95% half-width for a mean of n independent values "
+             "distribution_free_reference": ("v12 (key renamed v15; it was 'assumption_free_reference'): Hoeffding's 95% half-width for a mean of n independent values "
                                            "in [-1, 1] is 2 x sqrt(log(40) / (2n)): +/-0.579 for 22 families, "
                                            "+/-0.659 for 17. It is valid for every bounded distribution and "
                                            "conservative (sufficient, not necessary: betting intervals are "
@@ -278,14 +286,84 @@ INFERENCE["radius_sensitivity_role"] = ("common-support subset of the frozen-rad
 # v13 (ChatGPT v12 audit, adopted as a PROPOSAL for the team's approval row "Primary interpretation")
 INFERENCE["primary_interpretation"] = "finite_frame"
 INFERENCE["primary_interpretation_text"] = (
-    "PROPOSED v13: the primary claim describes the reviewed historical frame: the family-weighted difference in "
-    "smoke-supported USG+ miss rates (arm_b minus IDW) across these families, with the conservative frame bound "
-    "(bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, values in [-1, 1], valid whatever the values; "
-    "about ±9.3 points at 200 km and cap 15 on the pre-review sizing frame, ±10.4 at 150 km). It conditions on "
-    "these families and on the recorded AI answers. The Q1 t and sign-flip rule becomes a generalization "
+    "PROPOSED v13, wording corrected v15: the primary claim describes the reviewed historical frame: the "
+    "family-weighted difference in smoke-supported 35.5-threshold-high site-day miss rates (arm_b minus IDW) across these families, "
+    "with a conservative design-based sampling bound (bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, valid "
+    "whatever the values). With the v14 known-frame estimator the sampled outcome lies in [0, 1] (about "
+    "±4.65 points at 200 km and cap 15 on the pre-review sizing frame (illustrative only; current config remains "
+    "150 km until both partners decide); ±2.62 at open-high cap 30; no "
+    "high-day design-sampling component under a census of highs); measurement, episode-adjudication, generation, "
+    "selection and external-generalization uncertainties remain. The paired estimator's outcome lies in [-1, 1] "
+    "(about ±9.3 points). It conditions on these families and on fixed potential AI answers under the "
+    "frozen generation settings. The primary site-day estimate is the median of three repeats when at least "
+    "two parse; a site-day with fewer than two valid repeats is unavailable. The three single-repeat estimates "
+    "are reported separately as a generation-stability diagnostic. "
+    "Equal family weighting means each reviewed event counts once; it does not by itself justify "
+    "generalizing to future fires. The Q1 t and sign-flip rule becomes a generalization "
     "diagnostic: 16_rare_effect_stress.py shows false claims up to 31% when effects are concentrated, so it never "
     "carries a 5% guarantee. Reported beside both: the Taylor finite-frame interval (approximate; zero-spread "
     "cells counted), the per-family table and the share of site-days whose arm_b repeats straddle 35.5")
+# v14 (ChatGPT v13 audit, PROPOSED for the approval row "Primary contrast and metric"): the known-frame
+# estimator. 06_build_registry.py computes IDW for every frame site-day, so the frame IDW miss rate is exact;
+# only the AI miss rate is estimated from the sample. Same estimand, a sampled outcome in [0, 1] instead of
+# [-1, 1], so the conservative bound halves (about ±4.65 points at 200 km and cap 15; ±2.62 at open-high cap
+# 30; zero sampling error under a census of highs). The paired estimator stays as the supporting analysis.
+INFERENCE["frame_estimator"] = INFERENCE_FRAME_EST
+INFERENCE["frame_estimator_text"] = (
+    "PROPOSED v14: known_frame_idw = design-weighted arm_b miss rate minus the exact frame IDW miss rate "
+    "(cell_idw_miss_rate from 07_sample_confirmatory.py, the same rounded IDW the scoring key holds). v15: if any "
+    "cell's frame count disagrees with the sampled IDW calls, or a census cell does not reproduce its frame "
+    "rate, the scorer STOPS; only with --accept-estimator-deviation does it report the paired estimator, "
+    "labeled PROTOCOL DEVIATION in the verdict and the inference table (v14 fell back automatically, which "
+    "let an unapproved estimator carry the primary result; ChatGPT v14 audit). The bound covers the design-based "
+    "high-day sampling component only, conditional on selected reference values and realized outputs. Measurement, "
+    "episode-adjudication, generation, selection and external-generalization uncertainties remain. The primary "
+    "site-day output is the median of three repeats when at least two parse; single-repeat estimates and the repeat "
+    "straddle share describe generation variability; generalization to other fires is the Q1 diagnostic.")
+# v15 (ChatGPT v14 audit and Claude's instrument check), PROPOSED for the team's approval
+INFERENCE["truth_instrument_sensitivity"] = (
+    "PROPOSED v16.1, descriptive: classify target and every selected neighbor by EPA 88101 method code, not "
+    "Method Name substring. Report target-class counts and a sensitivity that reselects both target reference "
+    "and neighbors after excluding POC-days containing T640/T640X methods. The 0.75/0.60/0.50 T640-only "
+    "multipliers are illustrative stress scenarios, not validated corrections. A full AI comparison under a "
+    "changed neighbor network would require regenerated inputs, prompts and outputs; the audit's frame summary "
+    "therefore does not claim an AI sensitivity result")
+INFERENCE["memorization_probe_consequence"] = (
+    "PROPOSED v15: 19_memorization_probe.py runs before generation with the frozen model settings. If it finds "
+    "verbatim recall (main-group matches above the permutation null), the poster says so, the named arms' "
+    "identifier effect is labeled 'may reflect recall', and the masked arm_b contrast is shown beside the "
+    "primary contrast. An INCONCLUSIVE probe or a failed Iris positive control is reported as such")
+# v16 (Gemini audit), PROPOSED for the "Integrity rules" approval row
+INFERENCE["direction_rule"] = (
+    "PROPOSED v16.1: the finite-frame bound covers the design-based high-day sampling component conditional on "
+    "the selected reference values and realized outputs. State only a repeat-consistent descriptive direction "
+    "when the bound excludes zero and all three single-repeat estimates have that sign. This is not a significance "
+    "test, a practical-effect threshold or a winner declaration. Measurement, episode-adjudication, generation, "
+    "selection and external-generalization uncertainties remain; a census of highs removes only the high-day "
+    "design-sampling component. Unparsed high-day repeats count as misses; the manifest requires the full repeat grid")
+INFERENCE["false_alarm_price"] = (
+    "PROPOSED v16.1: pair the family-weighted primary miss result with family-weighted answered-case false-alarm "
+    "rates on the same smoke-supported below-threshold site-days. Also report family-weighted missing-answer "
+    "scenarios (all missing low answers quiet vs all alarms) and design-weighted answered-case scorecard rates. "
+    "SEDI is design-weighted and conditional on answered low days; report low-day coverage and the two missingness "
+    "scenarios separately. SEDI/missingness scenarios are descriptive, not another hypothesis test")
+INFERENCE["reference_aggregation"] = (
+    "The study-defined site-day reference is the median of retained POC-level 24-hour averages: median within each "
+    "site/date/POC, then median across POCs. It is not claimed to be EPA's official combined site data record or "
+    "NAAQS design-value input. POC is an AQS parameter-occurrence code; POC 1 does not identify the primary "
+    "monitor. Before confirmatory generation, report maximum-POC and non-T640 sensitivities and, if authoritative "
+    "date-ranged AQS primary-monitor periods are obtained, an Appendix N-inspired primary-POC/collocated-fallback "
+    "sensitivity. Do not use lowest POC or a current-only primary flag as a historical proxy")
+INFERENCE["comparator_information_limit"] = (
+    "The contextual regression is secondary/exploratory and not information-matched to arm_b: arm_b receives wind "
+    "direction and neighbor bearings that the current regression does not. arm_b minus ctx_reg must not be "
+    "described as a fair model-class comparison. The shared-input comparison is arm_n_masked minus IDW")
+INFERENCE["threshold_rule"] = (
+    "35.5 ug/m3 is the 24-hour PM2.5 AQI breakpoint associated with the start of the USG band. Because the study "
+    "reference is a median across POC-level site-day summaries, call outcomes 35.5-threshold-high site-days, not "
+    "official EPA AQI-category days. EPA's AQI rules (40 CFR 58 App. G) truncate PM2.5 to one decimal before "
+    "comparing; on the 0.1 grid that equals comparing the raw value. The sampler refuses any IDW in [35.4995, "
+    "35.5), where 3-decimal rounding would disagree; none exists in the 2018-2025 data")
 # v12 (ChatGPT v11 audit): confirmatory mode must switch the ACTIVE unit and eligibility column the
 # scorer reads; v11 only stored them under separate "confirmatory_" keys, so they never took effect.
 if a.mode == "confirmatory":
@@ -331,23 +409,31 @@ if not a.reuse_collocated:
         d = d[d["Sample Duration"].isin(["24 HOUR", "24-HR BLK AVG"])]
         d = d[d["Event Type"].fillna("None") != "Excluded"]
         d = d[d["Observation Percent"] >= 75]
-        d = d[~pd.to_numeric(d["Method Code"], errors="coerce").isin(EXCLUDED_METHODS)]
+        method_codes = pd.to_numeric(d["Method Code"], errors="coerce")
+        if method_codes.isna().any():
+            sys.exit(f"{path}: retained rows have missing/non-numeric AQS Method Code")
+        try:
+            validate_method_codes(method_codes, METHOD_CLASSES)
+        except ValueError as exc:
+            sys.exit(f"{path}: {exc}")
+        d["Method Code"] = method_codes.astype(int)
+        d = d[~d["Method Code"].isin(EXCLUDED_METHODS)]
         d["site"] = (d["State Code"].astype(str).str.zfill(2) + "-" + d["County Code"].astype(str).str.zfill(3)
                      + "-" + d["Site Num"].astype(str).str.zfill(4))
         frames.append(d.groupby(["site", "Date Local", "POC"]).agg(
             pm=("Arithmetic Mean", "median"), state=("State Name", "first"), method=("Method Code", "first"),
-            method_name=("Method Name", "first"), lat=("Latitude", "first"), lon=("Longitude", "first")).reset_index())
+            method_class=("Method Code", lambda x: METHOD_CLASSES[int(x.iloc[0])]),
+            lat=("Latitude", "first"), lon=("Longitude", "first")).reset_index())
     p = pd.concat(frames)
     p["n"] = p.groupby(["site", "Date Local"]).POC.transform("nunique")
     p = p[p.n >= 2]
     pairs = p.merge(p.drop(columns=["lat", "lon"]), on=["site", "Date Local"], suffixes=("_a", "_b"))
     pairs = pairs[pairs.POC_a != pairs.POC_b]
-    # v9: AQS reports the Teledyne T640/T640X twice, raw (method 236/238) and corrected
-    # (736/738), under separate POCs. Those are one instrument, not two monitors.
-    strip = lambda n: re.sub(r"\s*\(Corrected\)", "", str(n))  # noqa: E731
-    pairs["same_instrument_streams"] = ((pairs.method_name_a.map(strip) == pairs.method_name_b.map(strip))
-                                        & (pairs.method_name_a.str.contains("Corrected")
-                                           != pairs.method_name_b.str.contains("Corrected")))
+    # Raw T640/T640X codes 236/238 are excluded before pairing. Keep an explicit
+    # code-pair guard rather than inferring instrument identity from Method Name text.
+    raw_corrected_pairs = {(236, 736), (736, 236), (238, 738), (738, 238)}
+    pairs["same_instrument_streams"] = [((int(x), int(y)) in raw_corrected_pairs)
+                                         for x, y in zip(pairs.method_a, pairs.method_b)]
 
     pairs["region"] = pairs.state_a.map(STATES)
     pairs["month"] = pd.to_datetime(pairs["Date Local"]).dt.month
@@ -407,7 +493,7 @@ else:
     print("Reusing collocated_disagreement.csv and raw_sources_manifest.csv (--reuse-collocated)")
 rate = float(dis.iloc[1].instrument_miss_rate)
 bounds = BOUNDS
-print(f"\nIndependent-monitor disagreement (West, July-October) {rate:.4f}; Q2 bounds fixed at {bounds} points")
+print(f"\nSame-site FRM/FEM POC-series discordance (West, July-October) {rate:.4f}; not a verified QA-collocation rate; Q2 bounds fixed at {bounds} points")
 
 plan = {
     "thresholds": {"usg": 35.5, "unhealthy": 55.5},
@@ -417,6 +503,17 @@ plan = {
                            "reads below 35.5 (IDW cannot flag those days) or at least one reads at or above it"),
     "threshold_rounding": ("raw daily means compared with 35.5; EPA's one-decimal truncation cannot change this "
                            "call, because trunc(x) >= 35.5 exactly when x >= 35.5"),
+    "reference_aggregation": ("the study-defined site-day reference is the median of retained POC-level 24-hour "
+                              "averages: median within site/date/POC, then median across POCs. It is not claimed to be "
+                              "EPA's official combined site data record or NAAQS design-value input. POC is an AQS "
+                              "parameter-occurrence code; POC 1 does not identify the primary monitor. Before "
+                              "confirmatory generation, report maximum-POC and non-T640 sensitivities and, if "
+                              "authoritative date-ranged AQS Primary Monitor Periods are obtained, an Appendix N-inspired "
+                              "primary-POC/collocated-fallback sensitivity. Do not use lowest POC or current-only flags "
+                              "as historical proxies"),
+    "identifier_masking": ("arm_n_masked and arm_b_masked omit explicit place, region, month and date identifiers; "
+                           "they are identifier-masked, not guaranteed unidentifiable, because contextual values may still "
+                           "permit event or location inference"),
     "primary": {"contrast": "arm_b - idw", "metric": "miss_usg_smoke",
                 "hypothesis": "directional: AI misses more",
                 "difference_test": "two-sided 95% unit t interval excludes 0 and sign-flip p < 0.05 (see inference.q1_rule)",
@@ -424,21 +521,21 @@ plan = {
                                      f"(bootstrap-t) unit interval sits inside +/-bound, for each of {bounds} points. "
                                      "No error-rate guarantee: rare extreme families can defeat it"),
                 "also_reported": "ratio of miss rates (condition / IDW)"},
-    "key_secondary": [{"contrast": "arm_n_masked - idw", "why": "identical information (fair test)"},
-                      {"contrast": "arm_b - ctx_reg", "why": "AI vs conventional model with similar information"},
+    "key_secondary": [{"contrast": "arm_n_masked - idw", "why": "same neighbor values and distances are supplied to both methods; shared-input comparison"},
                       {"contrast": "ceiling recovery, every arm",
-                       "definition": ("smoke-supported USG+ site-days whose eligible neighbors ALL read below 35.5: "
+                       "definition": ("smoke-supported 35.5-threshold-high study-defined site-days whose eligible neighbors ALL read below 35.5: "
                                       "share each method flags (unit-weighted, missing answers count as misses), "
                                       "with the false-alarm rate on smoke-supported below-line days in the same "
                                       "stratum (bounds: missing answers counted as quiet, then as alarms), "
                                       "the units contributing, and unavailable counts"),
-                       "why": ("IDW cannot flag these days by construction (120/120 missed in 2018-2020); the "
-                               "question is whether AI can, and at what false-alarm cost (v11, after the ChatGPT "
-                               "v10 audit)"),
+                       "why": ("IDW cannot flag these days by construction; the denominator and miss count are "
+                               "recomputed for the frozen radius and adjudicated frame. The question is whether AI "
+                               "can, and at what false-alarm cost (v11, after the ChatGPT v10 audit)"),
                        "inference": "descriptive with denominators and unit counts; no hypothesis test"}],
     "multiplicity": ("one confirmatory test (the primary contrast, Q1). Key secondaries are reported with "
                      "unadjusted intervals labeled as such; Q2 and everything exploratory make no claims"),
     "exploratory": ["arm_a - idw", "environment effect", "identifier effect", "INTERACTION", "ctx_reg - idw",
+                    "arm_b - ctx_reg (unequal information: regression lacks wind direction and neighbor bearings)",
                     "failure analysis", "compression slope", "all secondary metrics",
                     "everything in the all-regions-and-months view"],
     "equivalence_margins": [b / 100 for b in bounds],
@@ -489,22 +586,66 @@ plan = {
                  "record_sha256": sha(a.approval) if os.path.exists(a.approval) else None,
                  "note": "a hash proves a file did not change; only the dated approval record shows who agreed"},
     "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",
-    "missing_values": "unavailable on a USG+ day = miss; on a below-line day reported separately",
+    "missing_values": "unavailable on a 35.5-threshold-high study-defined site-day = miss; on a below-threshold day reported separately",
     "out_of_range_policy": ("v12: any finite JSON number >= 0 is the model's answer and is kept as given; "
                             "values above 1,000 ug/m3 are counted and listed by the scorer, never edited; "
                             "strings, booleans, negatives and prose do not parse (unavailable)"),
     "negative_readings": "EPA values kept as measured (may be slightly negative); AI values must be >= 0 to parse",
     "validation_language": "the 2018-2020 comparator results are model-selection validation, not an independent test",
 }
+# v16.1: freeze the reference-aggregation/method-code audit inputs in the plan.
+plan["reference_method_audit"] = {
+    "epa_method_table_source": "https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html",
+    "epa_method_table_snapshot": EPA_METHODS_SNAPSHOT,
+    "method_map_path": "../episodes/aqs_88101_method_classes.csv",
+    "method_map_sha256": sha("../episodes/aqs_88101_method_classes.csv"),
+    "classifier_sha256": sha("../episodes/aqs_method_lib.py"),
+    "aggregation_library_sha256": sha("../episodes/reference_lib.py"),
+    "site_day_builder_sha256": sha("../episodes/01_site_days.py"),
+    "pilot_site_day_builder_sha256": sha("01_site_days.py"),
+    "target_neighbor_audit_sha256": sha("21_truth_instrument_audit.py"),
+    "aggregation_sensitivity_script_sha256": sha("../episodes/10_reference_sensitivity.py"),
+    "aggregation_sensitivity_library_sha256": sha("../episodes/primary_monitor_lib.py"),
+    "primary_monitor_periods_template_sha256": sha("../episodes/primary_monitor_periods_TEMPLATE.csv"),
+    "coverage_status": ("dated current EPA 88101 method list; all historical method codes in the project's raw "
+                        "2018-2025 15-state archives must be enumerated at run time; unknown codes stop the audit. "
+                        "The optional Appendix N-inspired primary-POC sensitivity requires authoritative, "
+                        "date-ranged primary-monitor periods for every site-date")}
 here = os.path.dirname(os.path.abspath(a.comparator))
 cm = os.path.join(here, "comparator_model.json")
 if os.path.exists(cm):
     m = json.load(open(cm))
+    from comparator_lib import FEATURES as COMPARATOR_FEATURES, FEATURE_SCHEMA_VERSION
+    train_path = os.path.join(here, "comparator_training.csv")
+    if m.get("feature_schema_version") != FEATURE_SCHEMA_VERSION:
+        sys.exit("REFUSED: comparator_model.json predates the current feature schema; rebuild comparator training, "
+                 "model and predictions with 12_contextual_comparator.py before freezing.")
+    if not os.path.exists(train_path):
+        sys.exit("REFUSED: comparator_training.csv is missing; rebuild the comparator before freezing.")
+    train_columns = set(pd.read_csv(train_path, nrows=0).columns)
+    missing_comparator_features = sorted(set(COMPARATOR_FEATURES) - train_columns)
+    if missing_comparator_features:
+        sys.exit("REFUSED: comparator_training.csv predates the current feature schema; missing "
+                 f"{missing_comparator_features}. Rebuild the comparator before freezing.")
+    if m.get("features") != ["intercept"] + COMPARATOR_FEATURES:
+        sys.exit("REFUSED: comparator_model.json feature list does not match the current comparator feature schema.")
     plan["comparator"] = {"selected_variant": m["selected_variant"], "selection_rule": m["selection_rule"],
                           "lowest_mae_variant": m.get("lowest_mae_variant"),
                           "final_train_years": m["final_train_years"], "validation_years": m["validation_years"],
+                          "feature_schema_version": FEATURE_SCHEMA_VERSION,
+                          "feature_schema": m.get("features", []),
+                          "model_sha256": sha(cm),
+                          "training_sha256": sha(train_path),
+                          "predictions_sha256": sha(os.path.join(here, "comparator_predictions.csv")),
+                          "all_variant_predictions_sha256": sha(os.path.join(here, "comparator_predictions_all_variants.csv")),
+                          "comparator_lib_sha256": sha(os.path.join(here, "comparator_lib.py")),
+                          "comparator_builder_sha256": sha(os.path.join(here, "12_contextual_comparator.py")),
+                          "context_builder_sha256": sha(os.path.join(here, "context_lib.py")),
                           "disclosure": ("unweighted fit on a sample enriched for USG+ and smoky days: deliberate; it "
-                                         "shifts estimates upward, trading calibration for detection")}
+                                         "shifts estimates upward, trading calibration for detection. This comparator "
+                                         "uses the same circularly encoded wind-direction category as arm_b but lacks "
+                                         "individual neighbor bearings and values. arm_b minus ctx_reg remains "
+                                         "exploratory only, not a fair model-class test")}
     sens = os.path.join(here, "comparator_sensitivity.csv")
     if os.path.exists(sens):
         plan["comparator"]["sensitivity_sha256"] = sha(sens)
@@ -537,6 +678,7 @@ em.update({"design_config_frozen_sha256": config_sha(),
            "sample_manifest_sha256": sha(a.sample_manifest) if a.sample_manifest else None,
            "analysis_plan_sha256": sha("analysis_plan.json"), "comparator_predictions_sha256": sha(a.comparator),
            "scorer_sha256": sha("10_score.py"), "bootstrap_lib_sha256": sha("bootstrap_lib.py"),
+           "aggregate_lib_sha256": sha("aggregate_lib.py"),
            "generator_sha256": sha("09_generate.py"),
            "raw_sources_manifest_sha256": sha("raw_sources_manifest.csv"), "prompts_sha256": sha(a.prompts),
            "plan_frozen_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})

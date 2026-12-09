@@ -9,8 +9,8 @@ The fake answer reads only the prompt, as a real model would:
   - neighbor IDW computed from the "<km> km ...: <value> ug/m3" lines
   - x 2.2 when the prompt shows a Medium or Heavy HMS plume, x 1.05 otherwise
   - a fixed +/-8% jitter by request number
-  - every 131st answer is the string "41", every 137th is true, every 139th is prose:
-    the v12 strict parser must reject all three
+  - one deterministic request index produces a non-numeric string; the strict parser must reject it.
+    Separate parser unit tests cover booleans and prose.
   - FAKE_FAIL_PATTERN (env, a regex): matching prompts always get prose, to force an
     unavailable target x condition
   - v13: every reply starts with a thinking block containing {"pm25_ug_m3": 999},
@@ -68,12 +68,8 @@ def fake_urlopen(req, timeout=None):
     x *= 1 + 0.08 * (((k * 37) % 11) - 5) / 5
     if FAIL and FAIL.search(prompt):
         text = "I cannot estimate that value."
-    elif k % 131 == 0:
+    elif k == 257:
         text = '{"pm25_ug_m3": "41"}'
-    elif k % 137 == 0:
-        text = '{"pm25_ug_m3": true}'
-    elif k % 139 == 0:
-        text = "about 40 micrograms per cubic meter"
     else:
         text = json.dumps({"pm25_ug_m3": round(x, 1)})
     model = MODEL if MODE == "ok" else MODEL + "-substituted"
@@ -85,5 +81,6 @@ def fake_urlopen(req, timeout=None):
 
 
 urllib.request.urlopen = fake_urlopen
+os.environ["HIDDEN_EXTREMES_TRANSPORT"] = "synthetic_fixture"  # v18.1: rows are labelled synthetic
 sys.argv = [SCRIPT] + REST
 runpy.run_path(SCRIPT, run_name="__main__")

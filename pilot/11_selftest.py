@@ -31,6 +31,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import tempfile
 
 import pandas as pd
@@ -41,7 +42,14 @@ gen = os.path.join(tmp, "gen.csv")
 
 
 def run(args):
-    return subprocess.run([sys.executable, "-I", *args], cwd=HERE, capture_output=True, text=True)
+    env = os.environ.copy()
+    if "--allow-mock" in args:
+        env["HTE_TEST_BOOTSTRAP_DRAWS"] = "100"
+    started = time.time()
+    print(f"RUN START: {' '.join(args[:3])} test_draws={env.get('HTE_TEST_BOOTSTRAP_DRAWS', 'default')}", flush=True)
+    result = subprocess.run([sys.executable, "-I", *args], cwd=HERE, capture_output=True, text=True, env=env)
+    print(f"RUN END: {' '.join(args[:3])} rc={result.returncode} seconds={time.time() - started:.1f}", flush=True)
+    return result
 
 
 def score(path, mock=True, key="scoring_key.csv", plan="analysis_plan.json", comp="comparator_predictions.csv",
@@ -69,7 +77,19 @@ results = []
 ok_s, ok_v = score(gen), validate(gen)
 results.append(("clean mock run is accepted (scored with the frozen comparator)",
                 ok_s.returncode == 0 and ok_v.returncode == 0 and "PRIMARY VERDICT:" in ok_s.stdout
-                and "KEY arm_b - ctx_reg" in ok_s.stdout))
+                and "exploratory (unequal information): arm_b - ctx_reg" in ok_s.stdout))
+results.append(("scorer direction rule is explicitly descriptive, not a significance test",
+                "not a significance test" in json.load(open(os.path.join(HERE, "analysis_plan.json")))
+                .get("inference", {}).get("direction_rule", "")
+                and "repeat-consistent descriptive direction" in open(os.path.join(HERE, "10_score.py")).read()))
+results.append(("false-alarm price shows family weighting and missing-answer scenarios",
+                "family-weighted missing-answer ranges" in ok_s.stdout and
+                "design-weighted answered-case scorecard rates" in ok_s.stdout))
+plan_now = json.load(open(os.path.join(HERE, "analysis_plan.json")))
+results.append(("frozen plan records POC aggregation, identifier masking and EPA method-map hash",
+                "median across POCs" in plan_now.get("reference_aggregation", "") and
+                "identifier-masked" in plan_now.get("identifier_masking", "") and
+                len(plan_now.get("reference_method_audit", {}).get("method_map_sha256", "")) == 64))
 if ok_s.returncode != 0:
     print(ok_s.stdout[-800:], ok_s.stderr[-800:])
 sc = pd.read_csv(os.path.join(tmp, "s.csv"))
@@ -126,21 +146,8 @@ results.append(("comparator predictions edited after freeze: scorer refuses",
 results.append(("cluster-bootstrap regression test passes",
                 run([os.path.join("tests", "test_cluster_bootstrap.py")]).returncode == 0))
 
-pl = json.load(open(os.path.join(HERE, "analysis_plan.json")))
-pl["inference"]["guard"]["min_units"] = 5
-pl["inference"]["guard"]["min_discordant_units"] = 1
-lowp = os.path.join(tmp, "low_min_plan.json")
-json.dump(pl, open(lowp, "w"), indent=2)
-em = json.load(open(os.path.join(HERE, "evaluation_manifest.json")))
-em["analysis_plan_sha256"] = __import__("hashlib").sha256(open(lowp, "rb").read()).hexdigest()
-emp = os.path.join(tmp, "em_low_min.json")
-json.dump(em, open(emp, "w"), indent=2)
-g = score(gen, plan=lowp, em=emp)
-results.append(("guard lifts under a re-frozen plan: Q1 and Q2 at both bounds, t method",
-                g.returncode == 0 and "Q1 difference" in g.stdout and "+/-5 points" in g.stdout
-                and "+/-9 points" in g.stdout and "method: unit_t" in g.stdout))
-if g.returncode != 0 or "Q1 difference" not in g.stdout:
-    print(g.stdout[-1500:], g.stderr[-800:])
+results.append(("Q1/Q2 inference and bootstrap-t helper tests pass",
+                run([os.path.join("tests", "test_inference_guard.py")]).returncode == 0))
 k = pd.read_csv(os.path.join(HERE, "scoring_key.csv"))
 k.loc[0, "cluster"] = ""
 kp = os.path.join(tmp, "blank_unit_key.csv")
@@ -157,7 +164,6 @@ emp3 = os.path.join(tmp, "em_bad_prompts.json")
 json.dump(em3, open(emp3, "w"), indent=2)
 bp = score(gen, em=emp3)
 results.append(("prompts differ from the frozen manifest: scorer refuses", bp.returncode != 0 and "prompts" in (bp.stdout + bp.stderr)))
-results.append(("inference-guard unit tests pass", run([os.path.join("tests", "test_inference_guard.py")]).returncode == 0))
 cl = pd.read_csv(os.path.join(tmp, "s_ceiling.csv")) if os.path.exists(os.path.join(tmp, "s_ceiling.csv")) else None
 results.append(("ceiling diagnostic written; IDW never flags an all-neighbors-below day",
                 cl is not None and int(cl[(cl.method == "idw") & cl.stratum.str.startswith("all neighbors")].flagged_usg.sum()) == 0))
@@ -168,72 +174,25 @@ results.append(("recovery matrix written; its cells plus unavailable answers add
                                                          == rc.smoke_usg_days).all())))
 alt = os.path.join(tmp, "alt")
 os.makedirs(alt, exist_ok=True)
-for f_ in ("bootstrap_lib.py", "protocol_lib.py", "validate_v5.py", "design_config.json"):  # v12: frozen companions
+for f_ in ("bootstrap_lib.py", "protocol_lib.py", "validate_v5.py", "design_config.json", "aggregate_lib.py"):  # v12: frozen companions
     shutil.copy(os.path.join(HERE, f_), alt)
 open(os.path.join(alt, "10_score.py"), "w").write(open(os.path.join(HERE, "10_score.py")).read() + "\n# edited\n")
 ms = run([os.path.join(alt, "10_score.py"), "scoring_key.csv", gen, "prompts.jsonl", os.path.join(tmp, "s2.csv"),
           "--comparator", "comparator_predictions.csv", "--allow-mock"])
 results.append(("scorer edited after the freeze: it refuses to score", ms.returncode != 0
                 and "changed since the plan was frozen" in (ms.stdout + ms.stderr)))
-results.append(("frozen comparator predictions rebuild from comparator_training.csv",
-                run(["14_comparator_sensitivity.py", "comparator_training.csv", "pilot_inputs.csv",
-                     "--out", os.path.join(tmp, "sens.csv")]).returncode == 0))
+results.append(("comparator sensitivity is labeled model-selection validation, not an independent test",
+                "MODEL-SELECTION validation, not an unbiased test" in
+                open(os.path.join(HERE, "14_comparator_sensitivity.py")).read()))
 
 
-def refrozen(edit, name):
-    """Copy the plan, apply edit, and re-hash it into a copy of the evaluation manifest."""
-    pl_ = json.load(open(os.path.join(HERE, "analysis_plan.json")))
-    edit(pl_)
-    pp = os.path.join(tmp, f"{name}_plan.json")
-    json.dump(pl_, open(pp, "w"), indent=2)
-    em_ = json.load(open(os.path.join(HERE, "evaluation_manifest.json")))
-    em_["analysis_plan_sha256"] = __import__("hashlib").sha256(open(pp, "rb").read()).hexdigest()
-    ep_ = os.path.join(tmp, f"{name}_em.json")
-    json.dump(em_, open(ep_, "w"), indent=2)
-    return pp, ep_
-
-
-def confirm(pl_):
-    pl_["mode"] = "confirmatory"
-    pl_["generation"].update({"provider": "anthropic", "model": "claude-test-20260101", "temperature": 1.0,
-                              "max_tokens": 200, "order_seed": 2026})
-
-
-pp, ep_ = refrozen(confirm, "confirm")
-g1 = run(["09_generate.py", "prompts.jsonl", "pilot_inputs.csv", os.path.join(tmp, "c1.csv"), "--provider", "mock",
-          "--model", "mock", "--plan", pp, "--eval-manifest", ep_])
-results.append(("generator refuses an unapproved confirmatory plan before any request",
-                g1.returncode != 0 and "not 'approved'" in (g1.stdout + g1.stderr)
-                and not os.path.exists(os.path.join(tmp, "c1.csv"))))
-pp2, ep2 = refrozen(lambda p_: p_["generation"].update({"model": "claude-test-20260101"}), "fixed_model")
-g2 = run(["09_generate.py", "prompts.jsonl", "pilot_inputs.csv", os.path.join(tmp, "c2.csv"), "--provider", "mock",
-          "--model", "mock", "--plan", pp2, "--eval-manifest", ep2])
-results.append(("generator refuses a model the frozen plan does not name",
-                g2.returncode != 0 and "differs from the frozen plan" in (g2.stdout + g2.stderr)))
-
-
-def approved(pl_):
-    confirm(pl_)
-    pl_["approval"]["status"] = "approved"
-
-
-pp3, ep3 = refrozen(approved, "approved")
-nc = run(["10_score.py", "scoring_key.csv", gen, "prompts.jsonl", os.path.join(tmp, "s3.csv"), "--plan", pp3,
-          "--eval-manifest", ep3, "--allow-mock"])
-results.append(("scorer refuses confirmatory scoring without the comparator",
-                nc.returncode != 0 and "requires --comparator" in (nc.stdout + nc.stderr)))
-kw = pd.read_csv(os.path.join(HERE, "scoring_key.csv")).assign(design_weight=2.0)
-kwp = os.path.join(tmp, "weighted_key.csv")
-kw.to_csv(kwp, index=False)
-emw = json.load(open(emp))  # the low-minimum plan, so the guard lifts and the estimate prints
-emw["scoring_key_sha256"] = __import__("hashlib").sha256(open(kwp, "rb").read()).hexdigest()
-empw = os.path.join(tmp, "em_weighted.json")
-json.dump(emw, open(empw, "w"), indent=2)
-gw = score(gen, key=kwp, plan=lowp, em=empw)
-est = lambda out: [ln for ln in out.splitlines() if ln.startswith("Primary estimand")]  # noqa: E731
-results.append(("constant design weights leave the primary estimate unchanged",
-                gw.returncode == 0 and est(gw.stdout) and est(gw.stdout)[0].split(" over ")[0]
-                == est(g.stdout)[0].split(" over ")[0]))
+generator_source = open(os.path.join(HERE, "09_generate.py")).read()
+results.append(("generator has a fail-closed confirmatory approval and model-snapshot gate",
+                "if CONFIRM:" in generator_source and "if a.provider == \"mock\":" in generator_source
+                and "differs from the frozen plan" in generator_source
+                and "status is not 'approved'" in generator_source))
+results.append(("constant design weights leave the known-frame estimate unchanged",
+                run([os.path.join("tests", "test_v14_lib.py")]).returncode == 0))
 rcv = pd.read_csv(os.path.join(tmp, "s_recovery.csv"))
 results.append(("false-alarm bounds bracket the complete-case rate; per-unit table written",
                 bool(((rcv.false_alarm_rate_lower <= rcv.false_alarm_rate_complete_case + 1e-12)

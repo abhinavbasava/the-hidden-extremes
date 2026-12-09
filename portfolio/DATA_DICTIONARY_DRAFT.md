@@ -26,7 +26,7 @@ analysis reads; provenance fields are grouped in one row.
 
 | Field | Type | Units | Description |
 |---|---|---|---|
-| truth_pm25 | number | µg/m³ | EPA daily mean at the withheld site (median across instruments; original T640/T640X streams excluded) |
+| truth_pm25 | number | µg/m³ | Study-defined site-day summary: median of retained POC-level 24-hour averages at the withheld site; original unaligned T640/T640X methods excluded |
 | baseline_idw | number | µg/m³ | Inverse-distance-weighted average of the same 3-5 neighbors the model saw |
 | ctx_reg | number | µg/m³ | Contextual regression trained on 2018-2020 only (separate file) |
 | det_flag | true/false | | Proposed secondary detector: does a class-balanced classifier call the day USG+? (separate file; only if adopted) |
@@ -38,5 +38,4 @@ analysis reads; provenance fields are grouped in one row.
 | N_cell, n_cell, design_weight | integer, number | | Site-days in the cell, site-days sampled, and N/n |
 | n_neighbors, nearest_neighbor_km, weather_missing | integer, number, true/false | km | Context available that day |
 
-Threshold: USG+ means a daily mean of at least 35.5 µg/m³ (the EPA level
-"Unhealthy for Sensitive Groups" or worse).
+Threshold: a 35.5-threshold-high site-day has a study-defined median of retained POC-level daily values at or above 35.5 µg/m³. This is the PM2.5 AQI concentration breakpoint associated with the start of the USG band, but this study median is not an official EPA site AQI classification or combined site data record.

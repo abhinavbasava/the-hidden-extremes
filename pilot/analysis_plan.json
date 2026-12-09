@@ -57,7 +57,7 @@
     "q1_assumption": "v12: the 5% error rate assumes family differences are not dominated by rare, extreme families the sample can miss. These differences lie in [-1, 1], so distribution-free intervals exist (Hoeffding 1963; Romano and Wolf 2000; Waudby-Smith and Ramdas 2024; they still assume independent families, v13 wording) and the scorer prints the conservative Hoeffding interval beside the t interval; Bahadur and Savage (1956) concerns unbounded variables only (v12 correction of the v11 text). 16_rare_effect_stress.py v12 (real weights and IDW outcomes of the 200 km sizing sample, 22 families, families resampled) found, for mean-zero mixtures: false claims 3-14% when the rare effect is independent of risk or proportional to it; 31% when a large benefit sits only in the families IDW never catches (every one of those false claims says AI misses MORE); false claims that AI misses FEWER days at most 5.8%; symmetric control 0.9-4.1%. Reported with every Q1 claim: the per-family dot plot, the leave-one-out range, the tipping point and the Hoeffding interval",
     "q1_tipping_point": "number of unseen units at the most extreme possible difference (-1 or +1), and at the most extreme observed opposite-sign difference, that would put 0 back in the 95% interval; printed with the verdict",
     "q2_role": "v11: DESCRIPTIVE SENSITIVITY ONLY, never a headline or confirmatory claim. v12 stress test: with the true mean exactly at a bound, false equivalence 0.2-5.3% across effect structures; +/-9-point means carried by 10% of families are reachable only when the effect is concentrated where it has the most room. With no true difference the rule shows equivalence only 2.8% (5 pts) / 17.3% (9 pts) of the time",
-    "assumption_free_reference": "v12: Hoeffding's 95% half-width for a mean of n independent values in [-1, 1] is 2 x sqrt(log(40) / (2n)): +/-0.579 for 22 families, +/-0.659 for 17. It is valid for every bounded distribution and conservative (sufficient, not necessary: betting intervals are narrower). The scorer reports it with the primary estimate so the price of the t interval's assumption is visible",
+    "distribution_free_reference": "v12 (key renamed v15; it was 'assumption_free_reference'): Hoeffding's 95% half-width for a mean of n independent values in [-1, 1] is 2 x sqrt(log(40) / (2n)): +/-0.579 for 22 families, +/-0.659 for 17. It is valid for every bounded distribution and conservative (sufficient, not necessary: betting intervals are narrower). The scorer reports it with the primary estimate so the price of the t interval's assumption is visible",
     "q1_tipping_point_scope": "v12: the tipping point re-runs the t interval only, not the sign-flip test or the guard, and it is an illustration, not a bound on unseen events",
     "sensitivity_methods": [
       "percentile_bootstrap",
@@ -81,12 +81,23 @@
     "radius_sensitivity_km": null,
     "radius_sensitivity_role": "common-support subset of the frozen-radius run (targets with >= 3 neighbors within 150 km); both methods keep the inputs they saw; not a 150 km re-estimation, which would need new AI requests",
     "primary_interpretation": "finite_frame",
-    "primary_interpretation_text": "PROPOSED v13: the primary claim describes the reviewed historical frame: the family-weighted difference in smoke-supported USG+ miss rates (arm_b minus IDW) across these families, with the conservative frame bound (bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, values in [-1, 1], valid whatever the values; about \u00b19.3 points at 200 km and cap 15 on the pre-review sizing frame, \u00b110.4 at 150 km). It conditions on these families and on the recorded AI answers. The Q1 t and sign-flip rule becomes a generalization diagnostic: 16_rare_effect_stress.py shows false claims up to 31% when effects are concentrated, so it never carries a 5% guarantee. Reported beside both: the Taylor finite-frame interval (approximate; zero-spread cells counted), the per-family table and the share of site-days whose arm_b repeats straddle 35.5",
+    "primary_interpretation_text": "PROPOSED v13, wording corrected v15: the primary claim describes the reviewed historical frame: the family-weighted difference in smoke-supported 35.5-threshold-high site-day miss rates (arm_b minus IDW) across these families, with a conservative design-based sampling bound (bootstrap_lib.frame_hoeffding_halfwidth: SRSWOR within cells, valid whatever the values). With the v14 known-frame estimator the sampled outcome lies in [0, 1] (about \u00b14.65 points at 200 km and cap 15 on the pre-review sizing frame (illustrative only; current config remains 150 km until both partners decide); \u00b12.62 at open-high cap 30; no high-day design-sampling component under a census of highs); measurement, episode-adjudication, generation, selection and external-generalization uncertainties remain. The paired estimator's outcome lies in [-1, 1] (about \u00b19.3 points). It conditions on these families and on fixed potential AI answers under the frozen generation settings. The primary site-day estimate is the median of three repeats when at least two parse; a site-day with fewer than two valid repeats is unavailable. The three single-repeat estimates are reported separately as a generation-stability diagnostic. Equal family weighting means each reviewed event counts once; it does not by itself justify generalizing to future fires. The Q1 t and sign-flip rule becomes a generalization diagnostic: 16_rare_effect_stress.py shows false claims up to 31% when effects are concentrated, so it never carries a 5% guarantee. Reported beside both: the Taylor finite-frame interval (approximate; zero-spread cells counted), the per-family table and the share of site-days whose arm_b repeats straddle 35.5",
+    "frame_estimator": "known_frame_idw",
+    "frame_estimator_text": "PROPOSED v14: known_frame_idw = design-weighted arm_b miss rate minus the exact frame IDW miss rate (cell_idw_miss_rate from 07_sample_confirmatory.py, the same rounded IDW the scoring key holds). v15: if any cell's frame count disagrees with the sampled IDW calls, or a census cell does not reproduce its frame rate, the scorer STOPS; only with --accept-estimator-deviation does it report the paired estimator, labeled PROTOCOL DEVIATION in the verdict and the inference table (v14 fell back automatically, which let an unapproved estimator carry the primary result; ChatGPT v14 audit). The bound covers the design-based high-day sampling component only, conditional on selected reference values and realized outputs. Measurement, episode-adjudication, generation, selection and external-generalization uncertainties remain. The primary site-day output is the median of three repeats when at least two parse; single-repeat estimates and the repeat straddle share describe generation variability; generalization to other fires is the Q1 diagnostic.",
+    "truth_instrument_sensitivity": "PROPOSED v16.1, descriptive: classify target and every selected neighbor by EPA 88101 method code, not Method Name substring. Report target-class counts and a sensitivity that reselects both target reference and neighbors after excluding POC-days containing T640/T640X methods. The 0.75/0.60/0.50 T640-only multipliers are illustrative stress scenarios, not validated corrections. A full AI comparison under a changed neighbor network would require regenerated inputs, prompts and outputs; the audit's frame summary therefore does not claim an AI sensitivity result",
+    "memorization_probe_consequence": "PROPOSED v15: 19_memorization_probe.py runs before generation with the frozen model settings. If it finds verbatim recall (main-group matches above the permutation null), the poster says so, the named arms' identifier effect is labeled 'may reflect recall', and the masked arm_b contrast is shown beside the primary contrast. An INCONCLUSIVE probe or a failed Iris positive control is reported as such",
+    "direction_rule": "PROPOSED v16.1: the finite-frame bound covers the design-based high-day sampling component conditional on the selected reference values and realized outputs. State only a repeat-consistent descriptive direction when the bound excludes zero and all three single-repeat estimates have that sign. This is not a significance test, a practical-effect threshold or a winner declaration. Measurement, episode-adjudication, generation, selection and external-generalization uncertainties remain; a census of highs removes only the high-day design-sampling component. Unparsed high-day repeats count as misses; the manifest requires the full repeat grid",
+    "false_alarm_price": "PROPOSED v16.1: pair the family-weighted primary miss result with family-weighted answered-case false-alarm rates on the same smoke-supported below-threshold site-days. Also report family-weighted missing-answer scenarios (all missing low answers quiet vs all alarms) and design-weighted answered-case scorecard rates. SEDI is design-weighted and conditional on answered low days; report low-day coverage and the two missingness scenarios separately. SEDI/missingness scenarios are descriptive, not another hypothesis test",
+    "reference_aggregation": "The study-defined site-day reference is the median of retained POC-level 24-hour averages: median within each site/date/POC, then median across POCs. It is not claimed to be EPA's official combined site data record or NAAQS design-value input. POC is an AQS parameter-occurrence code; POC 1 does not identify the primary monitor. Before confirmatory generation, report maximum-POC and non-T640 sensitivities and, if authoritative date-ranged AQS primary-monitor periods are obtained, an Appendix N-inspired primary-POC/collocated-fallback sensitivity. Do not use lowest POC or a current-only primary flag as a historical proxy",
+    "comparator_information_limit": "The contextual regression is secondary/exploratory and not information-matched to arm_b: arm_b receives wind direction and neighbor bearings that the current regression does not. arm_b minus ctx_reg must not be described as a fair model-class comparison. The shared-input comparison is arm_n_masked minus IDW",
+    "threshold_rule": "35.5 ug/m3 is the 24-hour PM2.5 AQI breakpoint associated with the start of the USG band. Because the study reference is a median across POC-level site-day summaries, call outcomes 35.5-threshold-high site-days, not official EPA AQI-category days. EPA's AQI rules (40 CFR 58 App. G) truncate PM2.5 to one decimal before comparing; on the 0.1 grid that equals comparing the raw value. The sampler refuses any IDW in [35.4995, 35.5), where 3-decimal rounding would disagree; none exists in the 2018-2025 data",
     "simulation_sha256": "9cb0f47d57739b66aca1ed27ad318ddb209216e7f8c63a7503dba603039d56d7",
     "rare_effect_stress_sha256": "d3aba5e81b739649d09fb3a298c460c93cbfd8bb61b7b07dc6850ec62d3e20e5"
   },
   "ceiling_diagnostic": "exploratory, input-known: misses and false alarms split by whether every neighbor reads below 35.5 (IDW cannot flag those days) or at least one reads at or above it",
   "threshold_rounding": "raw daily means compared with 35.5; EPA's one-decimal truncation cannot change this call, because trunc(x) >= 35.5 exactly when x >= 35.5",
+  "reference_aggregation": "the study-defined site-day reference is the median of retained POC-level 24-hour averages: median within site/date/POC, then median across POCs. It is not claimed to be EPA's official combined site data record or NAAQS design-value input. POC is an AQS parameter-occurrence code; POC 1 does not identify the primary monitor. Before confirmatory generation, report maximum-POC and non-T640 sensitivities and, if authoritative date-ranged AQS Primary Monitor Periods are obtained, an Appendix N-inspired primary-POC/collocated-fallback sensitivity. Do not use lowest POC or current-only flags as historical proxies",
+  "identifier_masking": "arm_n_masked and arm_b_masked omit explicit place, region, month and date identifiers; they are identifier-masked, not guaranteed unidentifiable, because contextual values may still permit event or location inference",
   "primary": {
     "contrast": "arm_b - idw",
     "metric": "miss_usg_smoke",
@@ -98,16 +109,12 @@
   "key_secondary": [
     {
       "contrast": "arm_n_masked - idw",
-      "why": "identical information (fair test)"
-    },
-    {
-      "contrast": "arm_b - ctx_reg",
-      "why": "AI vs conventional model with similar information"
+      "why": "same neighbor values and distances are supplied to both methods; shared-input comparison"
     },
     {
       "contrast": "ceiling recovery, every arm",
-      "definition": "smoke-supported USG+ site-days whose eligible neighbors ALL read below 35.5: share each method flags (unit-weighted, missing answers count as misses), with the false-alarm rate on smoke-supported below-line days in the same stratum (bounds: missing answers counted as quiet, then as alarms), the units contributing, and unavailable counts",
-      "why": "IDW cannot flag these days by construction (120/120 missed in 2018-2020); the question is whether AI can, and at what false-alarm cost (v11, after the ChatGPT v10 audit)",
+      "definition": "smoke-supported 35.5-threshold-high study-defined site-days whose eligible neighbors ALL read below 35.5: share each method flags (unit-weighted, missing answers count as misses), with the false-alarm rate on smoke-supported below-line days in the same stratum (bounds: missing answers counted as quiet, then as alarms), the units contributing, and unavailable counts",
+      "why": "IDW cannot flag these days by construction; the denominator and miss count are recomputed for the frozen radius and adjudicated frame. The question is whether AI can, and at what false-alarm cost (v11, after the ChatGPT v10 audit)",
       "inference": "descriptive with denominators and unit counts; no hypothesis test"
     }
   ],
@@ -118,6 +125,7 @@
     "identifier effect",
     "INTERACTION",
     "ctx_reg - idw",
+    "arm_b - ctx_reg (unequal information: regression lacks wind direction and neighbor bearings)",
     "failure analysis",
     "compression slope",
     "all secondary metrics",
@@ -188,7 +196,7 @@
     "effort": null,
     "thinking": null,
     "settings_note": "v13: Claude 4.7 and later models (Haiku 5.5 included) accept only the default temperature and API version 2026-10-21 rejects the parameter, so it is omitted (\"omit\"); the generator sends anthropic-version 2023-06-01. Haiku 5.5 thinks adaptively by default (default effort medium) and thinking counts toward max_tokens; thinking disabled is accepted at effort high or below. The engineering smoke test (one request per arm) must show text answers, no max_tokens stops and the returned model ID before the freeze",
-    "generator_sha256": "478a1b16db38eb47e4e44b20aead1b14af92630c3e92c6bac2174914ff7dd810",
+    "generator_sha256": "29e3a6bbc004c6b0bd3f73e445fd495aa96dd7d07d3f350fb9083906c38bb5f9",
     "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
     "tools": "none (no browsing, retrieval or code execution)",
     "retries": "network failures: 3 tries, then the run stops and resumes later; an answer that does not parse is kept as a result and never retried",
@@ -198,14 +206,29 @@
   "approval": {
     "status": "not approved",
     "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
-    "record_sha256": "772a1e3af2f11cb0e1e0f4d9895a5615eed9be0d95fb74669581a95568616d3b",
+    "record_sha256": "f98b3e77ed6ea35f4516c2598e1ef659fcb2641bb699af7a585feef982b1d3fe",
     "note": "a hash proves a file did not change; only the dated approval record shows who agreed"
   },
   "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",
-  "missing_values": "unavailable on a USG+ day = miss; on a below-line day reported separately",
+  "missing_values": "unavailable on a 35.5-threshold-high study-defined site-day = miss; on a below-threshold day reported separately",
   "out_of_range_policy": "v12: any finite JSON number >= 0 is the model's answer and is kept as given; values above 1,000 ug/m3 are counted and listed by the scorer, never edited; strings, booleans, negatives and prose do not parse (unavailable)",
   "negative_readings": "EPA values kept as measured (may be slightly negative); AI values must be >= 0 to parse",
   "validation_language": "the 2018-2020 comparator results are model-selection validation, not an independent test",
+  "reference_method_audit": {
+    "epa_method_table_source": "https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html",
+    "epa_method_table_snapshot": "2026-12-01",
+    "method_map_path": "../episodes/aqs_88101_method_classes.csv",
+    "method_map_sha256": "6ea0333038f2ad84bfa7a6b426a630d071879ba829c0ae990733dba93e7fa090",
+    "classifier_sha256": "f6a78d67a708cbd5d4587983a3c54ecb1a72c63ef8008441ea63911a859f3b20",
+    "aggregation_library_sha256": "ec8e2ffa03e1d1c7e92c2a1fc0234fc3eb642960a36cdafee912657c1d253de7",
+    "site_day_builder_sha256": "9b0f69e9ab21f75e1750991d7628f8254396bab7d105ecf57f79fd873db26877",
+    "pilot_site_day_builder_sha256": "00182063cf31f0abfc60f4a704de7547284766e709d09de57980e97de159b189",
+    "target_neighbor_audit_sha256": "63ea846b8ae69ed38d75d85e940ec190346cc010d7eb463645e5d4d97708b3a7",
+    "aggregation_sensitivity_script_sha256": "2c23e118f7ab299ba532e890adbba6b2c242c4f919e7fba1a1d1a063356c5ca3",
+    "aggregation_sensitivity_library_sha256": "fc3f6100d41935cedced9d467dba86d85914e3f83732468ff012f73035aab966",
+    "primary_monitor_periods_template_sha256": "4a722911d851f2dcff7e03c219214d2184f68c72dbada2aa2e84802a7384380c",
+    "coverage_status": "dated current EPA 88101 method list; all historical method codes in the project's raw 2018-2025 15-state archives must be enumerated at run time; unknown codes stop the audit. The optional Appendix N-inspired primary-POC sensitivity requires authoritative, date-ranged primary-monitor periods for every site-date"
+  },
   "comparator": {
     "selected_variant": "ctx_unweighted_smearing",
     "selection_rule": "lowest pooled leave-one-year-out balanced error on smoke-supported days (0.5 miss rate + 0.5 false-alarm rate, Medium/Heavy HMS); ties -> lower population MAE",
@@ -219,8 +242,38 @@
       "2019",
       "2020"
     ],
-    "disclosure": "unweighted fit on a sample enriched for USG+ and smoky days: deliberate; it shifts estimates upward, trading calibration for detection",
-    "sensitivity_sha256": "44491b7a1f3a9583d11dc127e87cfb6dc6c8af075330f6707a00af77261c1050",
-    "design_config_sha256": "not stamped (built before v12 with 10-150 km and 3 neighbors, the same rule as design_config.json v12)"
+    "feature_schema_version": "wind_direction_parity_v1",
+    "feature_schema": [
+      "intercept",
+      "log_idw",
+      "log_max_nb",
+      "log_near_km",
+      "plume_light",
+      "plume_medium",
+      "plume_heavy",
+      "plume_unavailable",
+      "temp_mean_f",
+      "dewpoint_f",
+      "wind_mean_kt",
+      "wind_dir_sin",
+      "wind_dir_cos",
+      "wind_dir_missing",
+      "precip_in",
+      "precip_missing",
+      "weather_missing",
+      "month_sin",
+      "month_cos",
+      "west"
+    ],
+    "model_sha256": "f9b5e90f1bd2123e637e0e76833d53dca55a18e844432ebd043e9f84d53174f6",
+    "training_sha256": "7aa7bc2f16aeea46daa45d347d974574f79aeacc8cc629486d653882e64c251c",
+    "predictions_sha256": "6446fbcc44056f291d1f9b8af87d95303c378c08207f0163731cd5174ae4bb24",
+    "all_variant_predictions_sha256": "71f6055ba7b30cac7927d25078e5b740542cd7dd0cd00f6d75749c92f2f38eb4",
+    "comparator_lib_sha256": "d78a2dcc9481a088b629f6bf8351001bd92f0d754fef8454869215f8510e769c",
+    "comparator_builder_sha256": "10390e5ecd664b0438b7872cb8f4aa28678b134b923d068855a2d5cb9853abdd",
+    "context_builder_sha256": "1424eb74741952b8c71e34b9dc5e443880299cf7ef914ed55b0d077bdddd915c",
+    "disclosure": "unweighted fit on a sample enriched for USG+ and smoky days: deliberate; it shifts estimates upward, trading calibration for detection. This comparator uses the same circularly encoded wind-direction category as arm_b but lacks individual neighbor bearings and values. arm_b minus ctx_reg remains exploratory only, not a fair model-class test",
+    "sensitivity_sha256": "0e514c68920dc318da18061d4dfc97191e1c824380e757720f2296104a4ce0dd",
+    "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3"
   }
 }

@@ -1,0 +1,13 @@
+/home/claude/cleanroom/downloaded/daily_88101_2018.csv 96924 site-days; 9195 T640 original rows dropped
+/home/claude/cleanroom/downloaded/daily_88101_2019.csv 99553 site-days; 13541 T640 original rows dropped
+/home/claude/cleanroom/downloaded/daily_88101_2020.csv 102531 site-days; 16898 T640 original rows dropped
+total 299008 site-days; 381 sites
+development 2018-2020: 1828 files checked: {'match': 1827, 'match (decompressed content)': 1}
+evaluation 2021-2025: 10 files checked: {'match': 10}
+-> /home/claude/cleanroom/manifest_check.csv (environment: /home/claude/cleanroom/manifest_check.csv.environment.json)
+AQS QC for 8 yearly files -> /home/claude/cleanroom/qc.csv
+
+real	7m30.867s
+user	0m34.872s
+sys	0m5.897s
+exit=0

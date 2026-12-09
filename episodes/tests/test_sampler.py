@@ -24,7 +24,9 @@ def registry(n_fam=3, seed=0):
             rows.append({"site": f"S{f}-{i}", "date": f"2023-08-{1 + i % 28:02d}", "family_id": f"F{f}",
                          "episode_id": f"E{f}", "region": "West", "truth_pm25": 50.0 if high else 10.0,
                          "high": high, "ceiling": ceil, "eligible_row": True, "adjudication_source": "human",
-                         "n_neighbors": 4, "miss": bool(rng.random() < (0.9 if ceil else 0.2))})
+                         "n_neighbors": 4, "miss": bool(rng.random() < (0.9 if ceil else 0.2)),
+                         # v14: IDW below the line on every ceiling row and on some open rows
+                         "idw": 20.0 if ceil else (30.0 + i % 20)})
     return pd.DataFrame(rows)
 
 
@@ -69,3 +71,44 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
     print("PASS: sampler tests")
+
+
+def test_v14_frame_idw_counts_and_open_high_census():
+    # ChatGPT v13 audit: the known-frame estimator needs the EXACT frame IDW miss count of every cell
+    reg = registry()
+    s, cells = sampler.sample(reg, cap=3, seed=5, open_high_cap=None)  # census of every high cell
+    for r in cells.itertuples():
+        g = reg[(reg.family_id == r.family_id) & (reg.high == r.high) & (reg.ceiling == r.ceiling)]
+        assert r.idw_miss_N == int((g.idw.round(3) < 35.5).sum())
+        assert r.n == (r.N if r.high else min(3, r.N))
+    sub = s.groupby(["family_id", "high", "ceiling"]).cell_idw_miss_rate.nunique()
+    assert (sub == 1).all()  # one exact rate per cell
+    hi = s[s.high]
+    assert np.allclose(hi.groupby(["family_id", "ceiling"]).apply(lambda g: (g.idw.round(3) < 35.5).mean(),
+                                                                  include_groups=False),
+                       hi.groupby(["family_id", "ceiling"]).cell_idw_miss_rate.first())  # census: sample = frame
+    s2, c2 = sampler.sample(reg, cap=3, seed=5, open_high_cap=7)
+    assert (c2[c2.high & ~c2.ceiling].n == 7).all() and (c2[~c2.high].n == 3).all()
+
+
+def test_v14_missing_idw_refused():
+    bad = registry()
+    bad.loc[0, "idw"] = np.nan
+    try:
+        sampler.sample(bad, cap=3, seed=1)
+    except ValueError as e:
+        assert "IDW" in str(e)
+    else:
+        raise AssertionError("a frame row without IDW must be refused")
+
+
+def test_v16_threshold_rule_matches_epa_truncation_and_refuses_ambiguous_idw():
+    import math
+    import pytest
+    # EPA truncates daily PM2.5 to one decimal before comparing with a breakpoint; on the 0.1 grid that is the
+    # same as comparing the raw value with >= 35.5
+    for x in (35.44, 35.45, 35.49, 35.4999, 35.5, 35.55, 35.59, 70.05, 208.75):
+        assert (math.floor(x * 10 + 1e-9) / 10 >= 35.5) == (x >= 35.5)
+    assert list(sampler.idw_miss(pd.Series([35.49, 35.5, 35.501, 20.0]))) == [True, False, False, True]
+    with pytest.raises(SystemExit, match="rounding and EPA's one-decimal truncation disagree"):
+        sampler.idw_miss(pd.Series([35.4996]))
