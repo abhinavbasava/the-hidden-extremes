@@ -70,8 +70,6 @@ def fake_urlopen(req, timeout=None):
         open(os.environ["FAKE_LOG"], "a").write("; ".join(bad) + "\\n")
     if HTTP_STATUS_SEQUENCE and k <= len(HTTP_STATUS_SEQUENCE):
         status = HTTP_STATUS_SEQUENCE[k - 1]
-        if os.environ.get("FAKE_LOG"):
-            open(os.environ["FAKE_LOG"], "a").write(f"fixture HTTP {status} on attempt {k}\\n")
         raise urllib.error.HTTPError(req.full_url, status, "fixture transient response",
                                      {"Retry-After": "0", "x-should-retry": "true"},
                                      io.BytesIO(b'{"type":"error","error":{"type":"fixture"}}'))
