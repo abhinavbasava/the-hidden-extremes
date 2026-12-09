@@ -495,6 +495,18 @@ def main():
            "--api-version", "2026-10-21", "--max-attempts", "3",
            "--approval", APPROVAL, "--detector", "detector_predictions.csv"]
     good_samp = ["--sample-manifest", os.path.join(FX, "sample", "PRIVATE_manifest.json")]
+    missing_api = list(frz)
+    del missing_api[missing_api.index("--api-version"):missing_api.index("--api-version") + 2]
+    run(missing_api + good_samp, P, expect_ok=False, expect=["missing ['api_version']"],
+        label="NEG 13 refuses confirmatory freeze without an explicit API version")
+    missing_attempts = list(frz)
+    del missing_attempts[missing_attempts.index("--max-attempts"):missing_attempts.index("--max-attempts") + 2]
+    run(missing_attempts + good_samp, P, expect_ok=False, expect=["missing ['max_attempts']"],
+        label="NEG 13 refuses confirmatory freeze without an explicit total-attempt limit")
+    bad_temperature = list(frz)
+    bad_temperature[bad_temperature.index("--temperature") + 1] = "1.0"
+    run(bad_temperature + good_samp, P, expect_ok=False, expect=["remove temperature"],
+        label="NEG 13 refuses a sampling parameter removed by the frozen Anthropic API version")
     run(frz + ["--sample-manifest", os.path.join(FX, "sizing", "SIZING_manifest.json")], P, expect_ok=False,
         expect=["pre-adjudication sizing run"], label="NEG 13 refuses a SIZING sample")
     run(frz + good_samp, P, expect_ok=False, expect=["not 'approved'", "needs 'YYYY-MM-DD INITIALS'"],
@@ -564,6 +576,14 @@ def main():
     gen_cmd = ["prompts.jsonl", "pilot_inputs.csv", "gen_e2e.csv", "--provider", "anthropic", "--model", MODEL,
                "--repeats", "3", "--temperature", "omit", "--effort", "low", "--thinking", "disabled",
                "--max_tokens", "400", "--order-seed", "99", "--api-version", "2026-10-21", "--max-attempts", "3"]
+    wrong_api = list(gen_cmd)
+    wrong_api[wrong_api.index("--api-version") + 1] = "2023-06-01"
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *wrong_api], P, expect_ok=False,
+        expect=["differs from the frozen plan"], label="NEG 09 refuses a run using a different Anthropic API version")
+    wrong_attempts = list(gen_cmd)
+    wrong_attempts[wrong_attempts.index("--max-attempts") + 1] = "2"
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *wrong_attempts], P, expect_ok=False,
+        expect=["differs from the frozen plan"], label="NEG 09 refuses a run with a different total-attempt limit")
     mock = list(gen_cmd)
     mock[mock.index("anthropic")] = "mock"
     run(["09_generate.py", *mock[:2], "gen_mock_x.csv", *mock[3:]], P, expect_ok=False,
