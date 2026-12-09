@@ -507,8 +507,8 @@ def main():
     vals = {"Design configuration": sha(os.path.join(P, "design_config.json")),
             "Prompts": "0" * 64,  # stale on purpose
             "Comparator predictions": sha(os.path.join(P, "comparator_predictions.csv")),
-            "Generation": f"anthropic {MODEL}, API version 2026-10-21, temperature omitted, effort low, thinking disabled, "
-                          f"max tokens 400, 3 repeats, order seed 99, max attempts 3, retry policy anthropic_http_retry_v1",
+            "Generation": f"anthropic {MODEL}, API version 2026-10-21, max attempts 3, retry policy anthropic_http_retry_v1, "
+                          f"temperature omitted, effort low, thinking disabled, max tokens 400, 3 repeats, order seed 99",
             "Primary interpretation": "finite frame, conservative frame bound; Q1 as a generalization diagnostic",
             "Primary contrast and metric": "arm_b minus IDW, smoke-supported USG+ miss rate; known-frame estimator",
             "Localized-extremes supplement": "defer",
