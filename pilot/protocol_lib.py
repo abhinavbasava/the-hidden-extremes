@@ -113,6 +113,9 @@ def check_approval(path, expect=None):
         hit = [r for r in rows if r["item"].startswith(prefix)]
         if not hit:
             probs.append(f"approval table has no row starting '{prefix}'")
-        elif needle is not None and str(needle) not in hit[0]["frozen"]:
-            probs.append(f"approval row '{prefix}' must contain {needle} (what is being frozen)")
+        elif needle is not None:
+            needles = list(needle) if isinstance(needle, (list, tuple, set)) else [needle]
+            for required in needles:
+                if str(required) not in hit[0]["frozen"]:
+                    probs.append(f"approval row '{prefix}' must contain {required} (what is being frozen)")
     return probs
