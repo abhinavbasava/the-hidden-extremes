@@ -1,9 +1,9 @@
 """Step 13: write the analysis plan and freeze it (with the comparator predictions,
 the prompts and the raw EPA archive hashes) BEFORE any AI generation. v11.
 
-v11 (after the ChatGPT v10 audit): the plan now fixes the generation settings
-(provider, exact model snapshot, temperature, max tokens, repeats, order seed,
-generator hash) and the hash of PROTOCOL_APPROVAL.md; --mode confirmatory
+v18.2: the plan fixes provider, exact model snapshot, API version, temperature,
+max tokens, repeats, order seed, total HTTP attempts, retry-policy version/hash,
+generator hash and the hash of PROTOCOL_APPROVAL.md; --mode confirmatory
 refuses unless every setting is fixed and the record says "approved". Q2 is a
 descriptive sensitivity only; Q1 carries a stated assumption and a tipping
 point (16_rare_effect_stress.py); ceiling recovery is a key secondary;
