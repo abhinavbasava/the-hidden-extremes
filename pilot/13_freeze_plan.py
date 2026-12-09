@@ -465,8 +465,8 @@ INFERENCE["reference_aggregation"] = (
     "date-ranged AQS primary-monitor periods are obtained, an Appendix N-inspired primary-POC/collocated-fallback "
     "sensitivity. Do not use lowest POC or a current-only primary flag as a historical proxy")
 INFERENCE["comparator_information_limit"] = (
-    "The contextual regression is secondary/exploratory and not information-matched to arm_b: arm_b receives wind "
-    "direction and neighbor bearings that the current regression does not. arm_b minus ctx_reg must not be "
+    "The contextual regression receives circularly encoded wind direction but compresses the individual neighbor "
+    "values and bearings supplied to arm_b. arm_b minus ctx_reg must not be "
     "described as a fair model-class comparison. The shared-input comparison is arm_n_masked minus IDW")
 INFERENCE["threshold_rule"] = (
     "35.5 ug/m3 is the 24-hour PM2.5 AQI breakpoint associated with the start of the USG band. Because the study "
@@ -645,7 +645,7 @@ plan = {
     "multiplicity": ("one confirmatory test (the primary contrast, Q1). Key secondaries are reported with "
                      "unadjusted intervals labeled as such; Q2 and everything exploratory make no claims"),
     "exploratory": ["arm_a - idw", "environment effect", "identifier effect", "INTERACTION", "ctx_reg - idw",
-                    "arm_b - ctx_reg (unequal information: regression lacks wind direction and neighbor bearings)",
+                    "arm_b - ctx_reg (unequal information: regression compresses individual neighbor values and bearings)",
                     "failure analysis", "compression slope", "all secondary metrics",
                     "everything in the all-regions-and-months view"],
     "equivalence_margins": [b / 100 for b in bounds],
@@ -678,7 +678,7 @@ plan = {
     "generation": {"provider": a.provider, "model": a.model, "temperature": a.temperature,
                    "max_tokens": a.max_tokens, "order_seed": a.order_seed, "repeats": 3,
                    "effort": a.effort, "thinking": a.thinking,
-                   "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
+                   "api_version": API_VERSION if a.provider else None, "max_attempts": MAX_ATTEMPTS,
                    "retry_policy_version": RETRY_POLICY_VERSION,
                    "retry_policy_sha256": RETRY_POLICY_SHA256,
                    "settings_note": ("v18.2: Anthropic API version is explicitly frozen; the current recommended "
@@ -696,6 +696,8 @@ plan = {
                                     "do_not_retry_when": "x-should-retry=false; otherwise HTTP errors not in the retry set",
                                     "retry_after": "honor Retry-After seconds or HTTP date",
                                     "fallback_backoff_seconds": [0.5, 1, 2, 4, 8]},
+                    "returned_model_policy": "confirmatory: returned model must equal the pinned snapshot",
+                    "status": "FIXED" if a.mode == "confirmatory" else "ENGINEERING ONLY: not approved for confirmatory generation"},
     "approval": {"status": approval_status, "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
                  "record_sha256": sha(a.approval) if os.path.exists(a.approval) else None,
                  "note": "a hash proves a file did not change; only the dated approval record shows who agreed"},
@@ -794,6 +796,7 @@ em.update({"design_config_frozen_sha256": config_sha(),
            "scorer_sha256": sha("10_score.py"), "bootstrap_lib_sha256": sha("bootstrap_lib.py"),
            "aggregate_lib_sha256": sha("aggregate_lib.py"),
            "generator_sha256": sha("09_generate.py"),
+           "retry_policy_sha256": sha("retry_policy.py"),
            "raw_sources_manifest_sha256": sha("raw_sources_manifest.csv"), "prompts_sha256": sha(a.prompts),
            "plan_frozen_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
 json.dump(em, open(a.eval_manifest, "w"), indent=2)
