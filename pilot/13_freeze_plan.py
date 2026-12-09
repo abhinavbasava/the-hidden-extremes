@@ -134,6 +134,8 @@ ap.add_argument("--frame-estimator", default="known_frame_idw", choices=["known_
 ap.add_argument("--thinking", default=None, choices=["default", "disabled", "adaptive", "between_tools"],
                 help="v13: Anthropic thinking mode, or default (not sent)")
 ap.add_argument("--order-seed", type=int, default=None)
+ap.add_argument("--api-version", default=None, help="Anthropic API version header; freeze explicitly for confirmatory runs")
+ap.add_argument("--max-attempts", type=int, default=None, help="total HTTP attempts per request, including the first attempt")
 ap.add_argument("--approval", default=os.path.join("..", "PROTOCOL_APPROVAL.md"))
 ap.add_argument("--sample-manifest", default=None, help="confirmatory: PRIVATE_manifest.json from the sampler")
 ap.add_argument("--detector", default=None,
@@ -187,6 +189,7 @@ if a.refresh_code_hashes_only:
         "validator_sha256": "validate_v5.py",
         "aggregate_lib_sha256": "aggregate_lib.py",
         "generator_sha256": "09_generate.py",
+        "retry_policy_sha256": "retry_policy.py",
     }
     changed = {}
     for field, file_path in code_files.items():
@@ -217,6 +220,7 @@ if not a.comparator:
 INFERENCE_FRAME_EST = a.frame_estimator  # v14
 from protocol_lib import check_approval, config_sha, load_config, parse_approval  # noqa: E402
 from protocol_lib import sha as psha  # noqa: E402
+from retry_policy import RETRY_POLICY_VERSION, DEFAULT_MAX_ATTEMPTS  # noqa: E402
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "episodes")))
 from aqs_method_lib import EPA_METHODS_SNAPSHOT, load_method_classes, validate_method_codes  # noqa: E402
 METHOD_CLASSES = load_method_classes()
@@ -238,12 +242,35 @@ def pinned_model(provider, model):
     if provider == "openai":
         return bool(re.search(r"-20\d\d-\d\d-\d\d$", m))
     return False
+DEFAULT_ANTHROPIC_API_VERSION = "2026-10-21"
+API_VERSION = (a.api_version or DEFAULT_ANTHROPIC_API_VERSION) if a.provider == "anthropic" else "not_applicable"
+MAX_ATTEMPTS = a.max_attempts if a.max_attempts is not None else DEFAULT_MAX_ATTEMPTS
+if isinstance(MAX_ATTEMPTS, bool) or not isinstance(MAX_ATTEMPTS, int) or not 1 <= MAX_ATTEMPTS <= 10:
+    sys.exit("REFUSED: --max-attempts must be an integer from 1 through 10")
+if a.api_version is not None and a.provider != "anthropic":
+    sys.exit("REFUSED: --api-version applies only to the Anthropic provider")
+if a.provider == "anthropic":
+    try:
+        dt.date.fromisoformat(API_VERSION)
+        if not re.fullmatch(r"20\\d{2}-\\d{2}-\\d{2}", API_VERSION):
+            raise ValueError(API_VERSION)
+    except ValueError:
+        sys.exit(f"REFUSED: invalid Anthropic API version {API_VERSION!r}; use YYYY-MM-DD")
+    if API_VERSION >= "2026-10-21" and a.temperature != "omit":
+        sys.exit("REFUSED: Anthropic API version 2026-10-21 and later remove temperature; use --temperature omit")
+    if a.model == "claude-haiku-5-5" and a.temperature != "omit":
+        sys.exit("REFUSED: Claude Haiku 5.5 requires temperature to be omitted")
+    if a.model == "claude-haiku-5-5" and a.thinking == "disabled" and a.effort in ("xhigh", "max"):
+        sys.exit("REFUSED: Claude Haiku 5.5 does not support disabled thinking with xhigh or max effort")
+RETRY_POLICY_SHA256 = psha("retry_policy.py")
 USG, BOUNDS, MIN_UNITS, MIN_DISCORDANT, MAX_EMPTY_DRAWS = 35.5, [5, 9], 20, 5, 0.05
 approval_status = parse_approval(a.approval)[0] if os.path.exists(a.approval) else "not approved"
 SAMPLE = None
 if a.mode == "confirmatory":
-    missing = [k for k in ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking")
+    missing = [k for k in ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking", "max_attempts")
                if getattr(a, k) is None]
+    if a.provider == "anthropic" and a.api_version is None:
+        missing.append("api_version")
     if missing:
         sys.exit(f"REFUSED: a confirmatory freeze needs every generation setting; missing {missing}")
     if not pinned_model(a.provider, a.model):
@@ -258,7 +285,8 @@ if a.mode == "confirmatory":
     # v12: signed rows, each dated by both partners, bound to the files and settings being frozen
     probs = check_approval(a.approval, expect={
         "Design configuration": config_sha(), "Prompts": psha(a.prompts), "Comparator predictions": psha(a.comparator),
-        "Generation": a.model, "Episode list": SAMPLE.get("registry_sha256"),
+        "Generation": f"{a.model}; API version {API_VERSION}; max attempts {MAX_ATTEMPTS}; retry policy {RETRY_POLICY_VERSION}",
+        "Episode list": SAMPLE.get("registry_sha256"),
         "Sampling design": f"seed {SAMPLE.get('seed')}",
         # v14: the open-high cap ("all" = census of every eligible high site-day) is part of the design
         **({"Primary contrast and metric": "known-frame"} if INFERENCE_FRAME_EST == "known_frame_idw" else {}),
@@ -639,20 +667,24 @@ plan = {
     "generation": {"provider": a.provider, "model": a.model, "temperature": a.temperature,
                    "max_tokens": a.max_tokens, "order_seed": a.order_seed, "repeats": 3,
                    "effort": a.effort, "thinking": a.thinking,
-                   "settings_note": ("v13: Claude 4.7 and later models (Haiku 5.5 included) accept only the "
-                                     "default temperature and API version 2026-10-21 rejects the parameter, so it "
-                                     "is omitted (\"omit\"); the generator sends anthropic-version 2023-06-01. "
-                                     "Haiku 5.5 thinks adaptively by default (default effort medium) and thinking "
-                                     "counts toward max_tokens; thinking disabled is accepted at effort high or "
-                                     "below. The engineering smoke test (one request per arm) must show text "
-                                     "answers, no max_tokens stops and the returned model ID before the freeze"),
+                   "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
+                   "retry_policy_version": RETRY_POLICY_VERSION,
+                   "retry_policy_sha256": RETRY_POLICY_SHA256,
+                   "settings_note": ("v18.2: Anthropic API version is explicitly frozen; the current recommended "
+                                     "version 2026-10-21 removes temperature, top_p and top_k. Claude Haiku 5.5 "
+                                     "also requires sampling parameters to be omitted. Haiku 5.5 uses adaptive "
+                                     "thinking by default; thinking disabled is supported only at effort high or "
+                                     "below. Thinking tokens count toward max_tokens. A live smoke test must "
+                                     "verify text answers, no max_tokens stops and the returned model ID before "
+                                     "confirmatory generation."),
                    "generator_sha256": sha("09_generate.py"), "design_config_sha256": config_sha(),
                    "tools": "none (no browsing, retrieval or code execution)",
-                   "retries": ("network failures: 3 tries, then the run stops and resumes later; an answer that "
-                               "does not parse is kept as a result and never retried"),
-                   "returned_model_policy": "confirmatory: the run stops if the returned model differs from the snapshot",
-                   "status": ("FIXED" if a.model else "NOT FIXED: engineering pilot only; choose an exact dated "
-                              "snapshot before the confirmatory freeze")},
+                   "retry_policy": {"version": RETRY_POLICY_VERSION,
+                                    "max_attempts": MAX_ATTEMPTS,
+                                    "retry_when": "x-should-retry=true; otherwise connection errors, timeouts, HTTP 408, 409, 429 and 5xx",
+                                    "do_not_retry_when": "x-should-retry=false; otherwise HTTP errors not in the retry set",
+                                    "retry_after": "honor Retry-After seconds or HTTP date",
+                                    "fallback_backoff_seconds": [0.5, 1, 2, 4, 8]},
     "approval": {"status": approval_status, "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
                  "record_sha256": sha(a.approval) if os.path.exists(a.approval) else None,
                  "note": "a hash proves a file did not change; only the dated approval record shows who agreed"},
