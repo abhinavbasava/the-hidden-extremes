@@ -3,10 +3,11 @@
 Reads only prompts.jsonl and pilot_inputs.csv. It never sees truth.
 
 Each prompt goes in its own fresh request (no chat history). Every response is
-saved raw, then parsed. A response that does not parse stays in the file with
-parse_ok = False and is never silently retried: a model that fails to answer is
-itself a result. A request that gets NO response after 3 network tries stops
-the run so it can be resumed later; nothing fake is written for it.
+saved raw, then parsed. A completed response that does not parse stays in
+the file with parse_ok = False and is never silently retried: a model that fails
+to answer is itself a result. Transient transport/API failures follow the
+versioned bounded retry policy (3 total attempts by default); exhaustion stops
+the run so it can be resumed later. Nothing fake is written for a failed request.
 
 Run manifest: the first run writes <out>.manifest.json (provider, model,
 settings (including API version and retry policy), SHA-256 of the prompts file, the inputs file and this script). A resumed run must
