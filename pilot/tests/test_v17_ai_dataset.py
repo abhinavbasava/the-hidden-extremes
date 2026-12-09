@@ -1,5 +1,6 @@
 """v17/v18: the theme dataset exporter (22_ai_dataset_summary.py) must reproduce the scorer's rule
 and refuse incomplete, mixed or inconsistent runs. Synthetic rows; no API calls."""
+import hashlib
 import importlib.util
 import json
 import os
@@ -13,6 +14,7 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 PILOT = os.path.join(HERE, "..")
 sys.path.insert(0, PILOT)
+RETRY_POLICY_SHA = hashlib.sha256(open(os.path.join(PILOT, "retry_policy.py"), "rb").read()).hexdigest()
 from aggregate_lib import frozen_run_problems, provenance_problems, repeat_estimate, reparse  # noqa: E402
 
 SCRIPT = os.path.join(PILOT, "22_ai_dataset_summary.py")
@@ -22,7 +24,7 @@ spec.loader.exec_module(mod)
 MAN = {"repeats": 3, "provider": "anthropic", "model": "claude-haiku-5-5", "temperature": "omit",
        "max_tokens": 800, "order_seed": 2026, "effort": "low", "thinking": "disabled",
        "api_version": "2026-10-21", "max_attempts": 3,
-       "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": "retry-policy-sha"}
+       "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": RETRY_POLICY_SHA}
 
 
 def resp(v):
@@ -44,7 +46,7 @@ def run(values=None, targets=2, mock=False):
                           "provider": "anthropic", "requested_model": "claude-haiku-5-5",
                           "returned_model": "claude-haiku-5-5", "temperature": "omit",
                           "api_version": "2026-10-21", "max_attempts": 3,
-                          "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": "retry-policy-sha",
+                          "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": RETRY_POLICY_SHA,
                           "attempts": 1, "max_tokens": 800, "effort": "low", "thinking": "disabled",
                           "prompt_sha256": f"h_{t}_{c}", "is_mock": mock, "transport": "live_https",
                           "request_id": f"msg_{t}_{c}_{r}"})
@@ -93,7 +95,7 @@ PLAN_CONF = {"mode": "confirmatory", "repeats": 3, "generation": {
     "provider": "anthropic", "model": "claude-haiku-5-5", "temperature": "omit", "max_tokens": 800,
     "repeats": 3, "order_seed": 2026, "effort": "low", "thinking": "disabled",
     "api_version": "2026-10-21", "max_attempts": 3, "retry_policy_version": "anthropic_http_retry_v1",
-    "retry_policy_sha256": "retry-policy-sha", "generator_sha256": "generator-sha"},
+    "retry_policy_sha256": RETRY_POLICY_SHA, "generator_sha256": "generator-sha"},
     "approval": {"status": "approved", "record_sha256": None}}
 
 
@@ -136,7 +138,7 @@ FROZEN_PLAN_ALL = {
         "api_version": "2026-10-21",
         "max_attempts": 3,
         "retry_policy_version": "anthropic_http_retry_v1",
-        "retry_policy_sha256": "retry-policy-sha",
+        "retry_policy_sha256": RETRY_POLICY_SHA,
         "generator_sha256": "generator-sha",
     },
 }
@@ -152,7 +154,7 @@ FROZEN_MANIFEST_ALL = {
     "api_version": "2026-10-21",
     "max_attempts": 3,
     "retry_policy_version": "anthropic_http_retry_v1",
-    "retry_policy_sha256": "retry-policy-sha",
+    "retry_policy_sha256": RETRY_POLICY_SHA,
     "script_sha256": "generator-sha",
 }
 
