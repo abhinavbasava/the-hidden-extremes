@@ -27,7 +27,7 @@ Frozen-plan binding (v11, after the ChatGPT v10 audit). With --plan (default
 analysis_plan.json beside this script) the generator checks, BEFORE any request:
   - prompts and inputs match the frozen evaluation manifest
   - every generation setting the plan fixes (provider, model, temperature,
-    max_tokens, repeats, order_seed, and in v13 effort and thinking) matches this command
+    max_tokens, repeats, order_seed, effort, thinking, API version, max attempts and retry-policy code hash) matches this command
   - v13: only text blocks count as the answer; thinking blocks are ignored, and
     stop_reason is kept so the validator can refuse runs cut off by max_tokens
   - confirmatory mode only: the plan fixes every setting, this script's SHA-256
@@ -38,7 +38,7 @@ Approval at scoring alone came too late: a confirmatory run could be spent
 before anyone noticed it was unapproved.
 
 Usage: python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv
-           --provider anthropic --model <exact model id> --repeats 3 [--temperature 1.0]
+           --provider anthropic --model <exact model id> --repeats 3 --temperature omit\n           --api-version 2026-10-21 --max-attempts 3
 """
 import argparse
 import datetime as dt
