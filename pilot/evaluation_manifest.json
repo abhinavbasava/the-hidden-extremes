@@ -4,26 +4,31 @@
   "n_targets": 50,
   "frozen_utc": "2026-11-28T16:50:28+00:00",
   "note": "Written before any AI generation. The scorer refuses a scoring key that differs.",
-  "analysis_plan_sha256": "c67ef08964c39a5138af17b4588a3656e07c4fbf41d1a0cf66c92c53b53fa53a",
+  "analysis_plan_sha256": "0b7951b125684434ed1e2d50fc0f71b8b3a8254e7033dd835067b0787de08b99",
   "comparator_predictions_sha256": "6446fbcc44056f291d1f9b8af87d95303c378c08207f0163731cd5174ae4bb24",
-  "scorer_sha256": "ea31b75d2f4a499abfa732726d963b9207c9d6cafc3870532cd867b68dc8ea07",
+  "scorer_sha256": "3a7297ca7dee739b35385c12b0054d6e2952f52c0ca24d14c0e4d983ea8559b4",
   "bootstrap_lib_sha256": "6eb82d24da723b15cb4b574234370b4ff63aa7c33c7898b2755b9f3e631bbec9",
   "raw_sources_manifest_sha256": "dd8ea875f097918a2089f5bb5b67d967ffde74c5b8c6c59a24576ce673b0c560",
   "prompts_sha256": "2a631bffeb4e3bc26bc892d2071163d133365bcbaa76cf0a622a8ca852cac6bc",
-  "plan_frozen_utc": "2026-12-07T22:03:05+00:00",
-  "generator_sha256": "29e3a6bbc004c6b0bd3f73e445fd495aa96dd7d07d3f350fb9083906c38bb5f9",
+  "plan_frozen_utc": "2026-12-09T22:41:25+00:00",
+  "generator_sha256": "ed7da5fb58a9839c06e7a96aec832b49e77cff910a27838726d4dd96ba0f690a",
   "design_config_frozen_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
-  "protocol_lib_sha256": "fb60203f81ea917ec83ff2e27af9e2c5a4b6f90db0db48b7c6cdb1ccfc012217",
-  "validator_sha256": "b9fa5f51cffea72e898fc5e53bd9f8d5e62c01f4571e2b71017552840c7bec1e",
+  "protocol_lib_sha256": "edb7b6d0ca5a99bfd76331c7faf2e7b8c0d3f01b25426d0e67db331849cf4a6b",
+  "validator_sha256": "1ebfe0cd84babf3035cfc396d36378e318a57b54bf43bd8b8a031431e1b7310a",
   "approval_sha256": "f98b3e77ed6ea35f4516c2598e1ef659fcb2641bb699af7a585feef982b1d3fe",
   "sample_manifest_sha256": null,
-  "aggregate_lib_sha256": "5d2bcc9c9fbb5f2f71640d4a367be1d60f57b5d21c2c41d8f4c181d716558b75",
+  "aggregate_lib_sha256": "0a67ece34e794343172779b1301fe25ec1d82edf670bbda4575559cc110308d9",
   "code_hash_refresh": {
-    "utc": "2026-12-09T01:27:02+00:00",
+    "utc": "2026-12-09T22:41:25+00:00",
     "scope": "engineering runtime code hashes only; scientific inputs, analysis plan, hypotheses and protocol approval unchanged",
     "updated_fields": [
       "aggregate_lib_sha256",
-      "scorer_sha256"
+      "generator_sha256",
+      "protocol_lib_sha256",
+      "retry_policy_sha256",
+      "scorer_sha256",
+      "validator_sha256"
     ]
-  }
+  },
+  "retry_policy_sha256": "7983ecba10cad1b5b7c7b80f637d26b3566300400c67743cb28c0c02fb402826"
 }

@@ -89,7 +89,7 @@
     "direction_rule": "PROPOSED v16.1: the finite-frame bound covers the design-based high-day sampling component conditional on the selected reference values and realized outputs. State only a repeat-consistent descriptive direction when the bound excludes zero and all three single-repeat estimates have that sign. This is not a significance test, a practical-effect threshold or a winner declaration. Measurement, episode-adjudication, generation, selection and external-generalization uncertainties remain; a census of highs removes only the high-day design-sampling component. Unparsed high-day repeats count as misses; the manifest requires the full repeat grid",
     "false_alarm_price": "PROPOSED v16.1: pair the family-weighted primary miss result with family-weighted answered-case false-alarm rates on the same smoke-supported below-threshold site-days. Also report family-weighted missing-answer scenarios (all missing low answers quiet vs all alarms) and design-weighted answered-case scorecard rates. SEDI is design-weighted and conditional on answered low days; report low-day coverage and the two missingness scenarios separately. SEDI/missingness scenarios are descriptive, not another hypothesis test",
     "reference_aggregation": "The study-defined site-day reference is the median of retained POC-level 24-hour averages: median within each site/date/POC, then median across POCs. It is not claimed to be EPA's official combined site data record or NAAQS design-value input. POC is an AQS parameter-occurrence code; POC 1 does not identify the primary monitor. Before confirmatory generation, report maximum-POC and non-T640 sensitivities and, if authoritative date-ranged AQS primary-monitor periods are obtained, an Appendix N-inspired primary-POC/collocated-fallback sensitivity. Do not use lowest POC or a current-only primary flag as a historical proxy",
-    "comparator_information_limit": "The contextual regression is secondary/exploratory and not information-matched to arm_b: arm_b receives wind direction and neighbor bearings that the current regression does not. arm_b minus ctx_reg must not be described as a fair model-class comparison. The shared-input comparison is arm_n_masked minus IDW",
+    "comparator_information_limit": "The contextual regression receives circularly encoded wind direction but compresses the individual neighbor values and bearings supplied to arm_b. arm_b minus ctx_reg must not be described as a fair model-class comparison. The shared-input comparison is arm_n_masked minus IDW",
     "threshold_rule": "35.5 ug/m3 is the 24-hour PM2.5 AQI breakpoint associated with the start of the USG band. Because the study reference is a median across POC-level site-day summaries, call outcomes 35.5-threshold-high site-days, not official EPA AQI-category days. EPA's AQI rules (40 CFR 58 App. G) truncate PM2.5 to one decimal before comparing; on the 0.1 grid that equals comparing the raw value. The sampler refuses any IDW in [35.4995, 35.5), where 3-decimal rounding would disagree; none exists in the 2018-2025 data",
     "simulation_sha256": "9cb0f47d57739b66aca1ed27ad318ddb209216e7f8c63a7503dba603039d56d7",
     "rare_effect_stress_sha256": "d3aba5e81b739649d09fb3a298c460c93cbfd8bb61b7b07dc6850ec62d3e20e5"
@@ -125,7 +125,7 @@
     "identifier effect",
     "INTERACTION",
     "ctx_reg - idw",
-    "arm_b - ctx_reg (unequal information: regression lacks wind direction and neighbor bearings)",
+    "arm_b - ctx_reg (unequal information: regression compresses individual neighbor values and bearings)",
     "failure analysis",
     "compression slope",
     "all secondary metrics",
@@ -195,13 +195,30 @@
     "repeats": 3,
     "effort": null,
     "thinking": null,
-    "settings_note": "v13: Claude 4.7 and later models (Haiku 5.5 included) accept only the default temperature and API version 2026-10-21 rejects the parameter, so it is omitted (\"omit\"); the generator sends anthropic-version 2023-06-01. Haiku 5.5 thinks adaptively by default (default effort medium) and thinking counts toward max_tokens; thinking disabled is accepted at effort high or below. The engineering smoke test (one request per arm) must show text answers, no max_tokens stops and the returned model ID before the freeze",
-    "generator_sha256": "29e3a6bbc004c6b0bd3f73e445fd495aa96dd7d07d3f350fb9083906c38bb5f9",
+    "api_version": null,
+    "max_attempts": 3,
+    "retry_policy_version": "anthropic_http_retry_v1",
+    "retry_policy_sha256": "7983ecba10cad1b5b7c7b80f637d26b3566300400c67743cb28c0c02fb402826",
+    "settings_note": "v18.2: Anthropic API version is explicitly frozen; the current recommended version 2026-10-21 removes temperature, top_p and top_k. Claude Haiku 5.5 also requires sampling parameters to be omitted. Haiku 5.5 uses adaptive thinking by default; thinking disabled is supported only at effort high or below. Thinking tokens count toward max_tokens. A live smoke test must verify text answers, no max_tokens stops and the returned model ID before confirmatory generation.",
+    "generator_sha256": "ed7da5fb58a9839c06e7a96aec832b49e77cff910a27838726d4dd96ba0f690a",
     "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
     "tools": "none (no browsing, retrieval or code execution)",
-    "retries": "network failures: 3 tries, then the run stops and resumes later; an answer that does not parse is kept as a result and never retried",
-    "returned_model_policy": "confirmatory: the run stops if the returned model differs from the snapshot",
-    "status": "NOT FIXED: engineering pilot only; choose an exact dated snapshot before the confirmatory freeze"
+    "retry_policy": {
+      "version": "anthropic_http_retry_v1",
+      "max_attempts": 3,
+      "retry_when": "x-should-retry=true; otherwise connection errors, timeouts, HTTP 408, 409, 429 and 5xx",
+      "do_not_retry_when": "x-should-retry=false; otherwise HTTP errors not in the retry set",
+      "retry_after": "honor Retry-After seconds or HTTP date",
+      "fallback_backoff_seconds": [
+        0.5,
+        1,
+        2,
+        4,
+        8
+      ]
+    },
+    "returned_model_policy": "confirmatory: returned model must equal the pinned snapshot",
+    "status": "ENGINEERING ONLY: not approved for confirmatory generation"
   },
   "approval": {
     "status": "not approved",
