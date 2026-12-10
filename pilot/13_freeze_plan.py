@@ -270,7 +270,7 @@ if a.provider == "anthropic":
         effort=a.effort, thinking=a.thinking, max_tokens=a.max_tokens,
     )
     if opus_problems:
-        sys.exit("REFUSED: invalid Claude Opus 5.5 configuration:\\n  " + "\\n  ".join(opus_problems))
+        sys.exit("REFUSED: invalid Claude Opus 5.5 configuration:\n  " + "\n  ".join(opus_problems))
 RETRY_POLICY_SHA256 = psha("retry_policy.py")
 USG, BOUNDS, MIN_UNITS, MIN_DISCORDANT, MAX_EMPTY_DRAWS = 35.5, [5, 9], 20, 5, 0.05
 approval_status = parse_approval(a.approval)[0] if os.path.exists(a.approval) else "not approved"
@@ -284,7 +284,7 @@ if a.mode == "confirmatory":
         sys.exit(f"REFUSED: a confirmatory freeze needs every generation setting; missing {missing}")
     if not pinned_model(a.provider, a.model):
         sys.exit(f"REFUSED: {a.model!r} is an alias, not a pinned model ID. Anthropic: dateless IDs are pinned "
-                 "only from the 4.6 generation on (claude-haiku-5-5 is pinned; claude-haiku-4-5 is an alias of "
+                 "only from the 4.6 generation on (claude-opus-5-5 and claude-haiku-5-5 are pinned; claude-haiku-4-5 is an alias of "
                  "claude-haiku-4-5-20251001). OpenAI: use a dated snapshot")
     if not a.sample_manifest or not os.path.exists(a.sample_manifest):
         sys.exit("REFUSED: a confirmatory freeze needs --sample-manifest (the sampler's PRIVATE_manifest.json)")
