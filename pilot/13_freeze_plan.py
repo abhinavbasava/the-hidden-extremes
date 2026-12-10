@@ -111,6 +111,8 @@ import sys
 
 import pandas as pd
 
+from model_config import ANTHROPIC_API_VERSION, opus_55_setting_problems
+
 ap = argparse.ArgumentParser()
 ap.add_argument("daily", nargs="*")
 ap.add_argument("--comparator", default=None)
@@ -190,6 +192,7 @@ if a.refresh_code_hashes_only:
         "aggregate_lib_sha256": "aggregate_lib.py",
         "generator_sha256": "09_generate.py",
         "retry_policy_sha256": "retry_policy.py",
+        "model_config_sha256": "model_config.py",
     }
     changed = {}
     for field, file_path in code_files.items():
@@ -242,7 +245,7 @@ def pinned_model(provider, model):
     if provider == "openai":
         return bool(re.search(r"-20\d\d-\d\d-\d\d$", m))
     return False
-DEFAULT_ANTHROPIC_API_VERSION = "2026-10-21"
+DEFAULT_ANTHROPIC_API_VERSION = ANTHROPIC_API_VERSION
 API_VERSION = (a.api_version or DEFAULT_ANTHROPIC_API_VERSION) if a.provider == "anthropic" else "not_applicable"
 MAX_ATTEMPTS = a.max_attempts if a.max_attempts is not None else DEFAULT_MAX_ATTEMPTS
 if isinstance(MAX_ATTEMPTS, bool) or not isinstance(MAX_ATTEMPTS, int) or not 1 <= MAX_ATTEMPTS <= 10:
@@ -262,6 +265,12 @@ if a.provider == "anthropic":
         sys.exit("REFUSED: Claude Haiku 5.5 requires temperature to be omitted")
     if a.model == "claude-haiku-5-5" and a.thinking == "disabled" and a.effort in ("xhigh", "max"):
         sys.exit("REFUSED: Claude Haiku 5.5 does not support disabled thinking with xhigh or max effort")
+    opus_problems = opus_55_setting_problems(
+        model=a.model, api_version=API_VERSION, temperature=a.temperature,
+        effort=a.effort, thinking=a.thinking, max_tokens=a.max_tokens,
+    )
+    if opus_problems:
+        sys.exit("REFUSED: invalid Claude Opus 5.5 configuration:\\n  " + "\\n  ".join(opus_problems))
 RETRY_POLICY_SHA256 = psha("retry_policy.py")
 USG, BOUNDS, MIN_UNITS, MIN_DISCORDANT, MAX_EMPTY_DRAWS = 35.5, [5, 9], 20, 5, 0.05
 approval_status = parse_approval(a.approval)[0] if os.path.exists(a.approval) else "not approved"
@@ -681,13 +690,15 @@ plan = {
                    "api_version": API_VERSION if a.provider else None, "max_attempts": MAX_ATTEMPTS,
                    "retry_policy_version": RETRY_POLICY_VERSION,
                    "retry_policy_sha256": RETRY_POLICY_SHA256,
-                   "settings_note": ("v18.2: Anthropic API version is explicitly frozen; the current recommended "
-                                     "version 2026-10-21 removes temperature, top_p and top_k. Claude Haiku 5.5 "
-                                     "also requires sampling parameters to be omitted. Haiku 5.5 uses adaptive "
-                                     "thinking by default; thinking disabled is supported only at effort high or "
-                                     "below. Thinking tokens count toward max_tokens. A live smoke test must "
-                                     "verify text answers, no max_tokens stops and the returned model ID before "
-                                     "confirmatory generation."),
+                   "model_config_sha256": sha("model_config.py"),
+                   "settings_note": ("v18.3: Claude Opus 5.5 is the selected primary model. Its exact effort is "
+                                     "chosen only by a separate 2020 development-set calibration comparing "
+                                     "medium, high, xhigh and max; one setting is frozen before any confirmatory "
+                                     "output. Opus 5.5 uses always-on adaptive thinking; send thinking=adaptive, "
+                                     "never disabled or between_tools, omit temperature, and use Anthropic API "
+                                     "version 2026-10-21. Thinking counts toward max_tokens; a live five-request "
+                                     "smoke test must verify text answers, stop reasons, token use and returned "
+                                     "model ID before confirmatory generation."),
                    "generator_sha256": sha("09_generate.py"), "design_config_sha256": config_sha(),
                    "tools": "none (no browsing, retrieval or code execution)",
                    "retry_policy": {"version": RETRY_POLICY_VERSION,
@@ -797,6 +808,7 @@ em.update({"design_config_frozen_sha256": config_sha(),
            "aggregate_lib_sha256": sha("aggregate_lib.py"),
            "generator_sha256": sha("09_generate.py"),
            "retry_policy_sha256": sha("retry_policy.py"),
+           "model_config_sha256": sha("model_config.py"),
            "raw_sources_manifest_sha256": sha("raw_sources_manifest.csv"), "prompts_sha256": sha(a.prompts),
            "plan_frozen_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
 json.dump(em, open(a.eval_manifest, "w"), indent=2)
