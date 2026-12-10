@@ -1,9 +1,9 @@
 # The Hidden Extremes: Current Confirmatory Protocol
 
-**Version:** v16.1 engineering draft  
-**Last reconciled:** December 2, 2026  
-**Status:** NOT APPROVED. No confirmatory AI generation has been authorized or completed.  
-**Source of truth:** `pilot/design_config.json`, `pilot/analysis_plan.json`, `PROTOCOL_APPROVAL.md`, and the frozen registry/sample manifests. This document explains the design; it does not override those files.
+**Version:** v18.3 engineering draft  
+**Last reconciled:** December 10, 2026  
+**Status:** NOT APPROVED. Claude Opus 5.5 is the selected proposed primary model, but effort calibration and joint protocol approval remain outstanding. No confirmatory AI generation has been authorized or completed.  
+**Source of truth:** `pilot/design_config.json`, `pilot/analysis_plan.json`, `pilot/model_config.py`, `PROTOCOL_APPROVAL.md`, and the frozen registry/sample manifests. This document explains the design; it does not override those files.
 
 ## 1. Research question and scope
 
@@ -53,6 +53,16 @@ Identifier-masked does not mean anonymous or guaranteed unidentifiable. Context 
 
 Each target-condition combination receives three independent fresh requests with no chat history. The exact provider, pinned model ID, temperature handling, effort/thinking mode, maximum tokens, order seed, prompt hashes, input hashes and returned model IDs must be frozen before confirmatory generation. API keys remain environment variables and are never stored in project files.
 
+### 4.1 Primary model and API configuration (v18.3 proposal)
+
+The selected primary model is Claude Opus 5.5 (`claude-opus-5-5`) for all five AI conditions. Haiku and Opus responses must never be mixed in a primary estimate. The API version is pinned to `2026-10-21`; temperature is omitted; adaptive thinking is explicitly sent as `thinking={"type":"adaptive"}`. Opus 5.5 thinking is always on. The generator and memorization probe must not send `thinking=disabled` or `thinking=between_tools`.
+
+The model's documented training-data cutoff is June 2026. Every 2021-2025 confirmatory observation predates that cutoff, so the memorization probe remains mandatory. A negative probe does not prove absence of training exposure.
+
+Effort is not yet frozen. A development-only calibration is proposed on the existing 50-target 2020 engineering dataset, primary `arm_b` condition, three repeats at medium, high, xhigh and max (600 requests total). All four settings will be reported on MAE, RMSE, high-day miss rate, low-day false-alarm rate, parse coverage, max-token stops and repeat variability. One setting will be selected using a predeclared rule and frozen before any confirmatory output. The calibration is model selection, not independent scientific evidence.
+
+Project `max_tokens` floors are 2,048 (medium), 4,096 (high), 8,192 (xhigh) and 16,384 (max). These are conservative project guardrails, not Anthropic API requirements; increase them if the five-request smoke test or calibration reveals truncation. The five-request smoke test must verify returned model, request ID, token usage, stop reason, parseable text and API version. The model configuration code hash is frozen alongside the generator and retry-policy hashes.
+
 A response is parsed only from valid text output matching the strict JSON-number schema. An answer is available for a target-condition only when at least two of three repeats parse; the value is their median. An unparsable response is retained as a result and is not silently retried. Network failures may be retried under the generator's fixed retry policy; a run with missing request rows is incomplete and must resume before scoring.
 
 On a high site-day, an unavailable model estimate counts as a miss under the predeclared policy. On a below-threshold site-day, missing answers are not silently treated as quiet: report all-missing-quiet and all-missing-alarm bounds, plus answered-case rates and coverage.
@@ -81,14 +91,14 @@ Two reviewers independently adjudicate all 56 candidate episodes without seeing 
 - The 150 km versus 200 km choice is pending actual reviewed family counts and both partners' decision.
 - The full 2018-2025 raw AQS archive method-code inventory has not yet been rerun in this environment. The fail-closed map is in place, but historical code coverage is not certified until those raw archives are processed.
 - Target-plus-neighbor method-class sensitivity requires the raw 2018-2025 AQS archives and the rebuilt final-radius registry. No result is claimed here. The date-ranged primary-monitor-period export is also outstanding; the optional Appendix N-inspired sensitivity cannot run until it is supplied.
-- No 5-request live API smoke test, memorization probe, 750-request throughput pilot, or confirmatory generation is completed by this document.
+- No Opus 5.5 five-request live API smoke test, effort calibration, memorization probe, throughput pilot, or confirmatory generation is completed by this document. No paid API requests have been made under the Opus configuration.
 - The coordinator's structured CSV delivery and state-advisor approval questions remain unanswered.
 - Study 2 using post-cutoff 2026 observations is optional future work, not a prerequisite for Study 1 and not proof that historical contamination is absent.
 - No portfolio, poster, or semifinal performance result is yet established by the engineering tests.
 
 **Freeze rule:** both partners must approve every required row in `PROTOCOL_APPROVAL.md` with actual dates and distinct initials. The freeze script must verify all file hashes and exact settings. Only then may confirmatory generation begin.
 
-## Export rule (v18.1)
+## Export rule (v18.3)
 
 Only `pilot/22_ai_dataset_summary.py` in its default mode produces the competition dataset, and only from an
 approved confirmatory plan, live-transport rows and a passing validator postflight. Engineering-pilot and
