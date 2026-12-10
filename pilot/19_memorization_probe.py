@@ -69,7 +69,7 @@ import pandas as pd
 WEST = ["California", "Oregon", "Washington", "Idaho", "Montana", "Nevada", "Utah", "Arizona", "New Mexico",
         "Colorado"]
 BLANK = ["Arithmetic Mean", "1st Max Value", "1st Max Hour", "AQI"]
-ANTHROPIC_VERSION = "2023-06-01"  # same as 09_generate.py
+DEFAULT_ANTHROPIC_API_VERSION = "2026-10-21"  # same default as 09_generate.py; frozen plan takes precedence
 FC_ASK = ("Below is one row from the U.S. EPA Air Quality System pre-generated data file "
           "daily_88101_{year}.csv (daily PM2.5, parameter 88101). The fields {blank} have been replaced "
           "with ?.\n\n{header}\n{row}\n\nWrite the value of the \"Arithmetic Mean\" field exactly as it appears "
@@ -202,7 +202,20 @@ def build(files, out_dir, per_year, seed, cutoff="2026-06", control=(), frame_pa
           f"PRIVATE_probe_key.csv (never give it to a model)")
 
 
-def ask_anthropic(model, prompt, a):
+def resolve_api_version(a):
+    """Use the exact API version frozen for the main generator, or its shared default."""
+    plan = json.load(open(a.plan)) if os.path.exists(a.plan) else {}
+    generation = plan.get("generation") or {}
+    planned = generation.get("api_version")
+    if a.api_version is not None and planned is not None and a.api_version != planned:
+        sys.exit(f"REFUSED: --api-version {a.api_version!r} differs from the frozen plan ({planned!r})")
+    version = a.api_version or planned or DEFAULT_ANTHROPIC_API_VERSION
+    if not re.fullmatch(r"20\\d{2}-\\d{2}-\\d{2}", str(version)):
+        sys.exit(f"REFUSED: invalid Anthropic API version {version!r}; use YYYY-MM-DD")
+    return version
+
+
+def ask_anthropic(model, prompt, a, api_version):
     body = {"model": model, "max_tokens": a.max_tokens, "messages": [{"role": "user", "content": prompt}]}
     if a.effort != "default":
         body["output_config"] = {"effort": a.effort}
@@ -211,13 +224,15 @@ def ask_anthropic(model, prompt, a):
     req = urllib.request.Request(a.endpoint, data=json.dumps(body).encode(), method="POST",
                                  headers={"content-type": "application/json",
                                           "x-api-key": os.environ["ANTHROPIC_API_KEY"],
-                                          "anthropic-version": ANTHROPIC_VERSION})
+                                          "anthropic-version": api_version})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 j = json.loads(r.read())
             text = "".join(b.get("text", "") for b in j.get("content", []) if b.get("type") == "text")
-            return text, j.get("model"), j.get("stop_reason")
+            usage = j.get("usage", {})
+            return (text, j.get("model"), j.get("stop_reason"), j.get("id"),
+                    usage.get("input_tokens"), usage.get("output_tokens"), attempt + 1)
         except Exception as e:  # noqa: BLE001  (network errors: retry, then stop the run)
             if attempt == 2:
                 raise SystemExit(f"STOPPED after 3 tries: {e}")
@@ -226,19 +241,28 @@ def ask_anthropic(model, prompt, a):
 
 def run(prompts_path, out, a):
     prompts = [json.loads(l) for l in open(prompts_path)]
+    api_version = resolve_api_version(a)
     rows = []
     for p in prompts:
         if sha(p["prompt"]) != p["prompt_sha256"]:
             sys.exit(f"REFUSED: prompt {p['probe_id']} was edited after build (hash mismatch)")
+        request_id = input_tokens = output_tokens = None
+        attempts = 1
         if a.provider == "mock":  # code test only: a rough guess with two decimals, never a recalled value
             text = json.dumps({"arithmetic_mean": f"{abs(np.random.default_rng(len(p['prompt'])).normal(20, 10)):.2f}"}) \
                 if p["test"] == "feature_completion" else "unknown"
             model, stop = "mock", "end_turn"
         else:
-            text, model, stop = ask_anthropic(a.model, p["prompt"], a)
+            text, model, stop, request_id, input_tokens, output_tokens, attempts = ask_anthropic(
+                a.model, p["prompt"], a, api_version)
+            if str(model) != str(a.model):
+                sys.exit(f"STOPPED: provider returned model {model!r}, not the requested model {a.model!r}")
         rows.append({"probe_id": p["probe_id"], "test": p["test"], "prompt_sha256": p["prompt_sha256"],
-                     "requested_model": a.model, "returned_model": model, "stop_reason": stop,
-                     "raw_response": text, "is_mock": a.provider == "mock"})
+                     "requested_model": a.model, "returned_model": model, "api_version": api_version,
+                     "effort": a.effort, "thinking": a.thinking, "max_tokens": a.max_tokens,
+                     "request_id": request_id, "input_tokens": input_tokens, "output_tokens": output_tokens,
+                     "attempts": attempts, "stop_reason": stop, "raw_response": text,
+                     "is_mock": a.provider == "mock"})
     pd.DataFrame(rows).to_csv(out, index=False)
     print(f"{len(rows)} probe responses written to {out}")
 
@@ -296,6 +320,11 @@ def integrity_problems(key, resp):
         models = set(resp.returned_model.astype(str)) - {"", "nan"}
         if len(models) > 1:
             probs.append(f"the run mixed returned models: {sorted(models)}")
+    if {"requested_model", "returned_model"} <= set(resp.columns):
+        mismatch = resp[resp.requested_model.astype(str) != resp.returned_model.astype(str)]
+        if len(mismatch):
+            probs.append(f"{len(mismatch)} response(s) returned a model different from the requested model "
+                         f"(e.g. {mismatch.probe_id.iloc[0]})")
     return probs
 
 
@@ -411,6 +440,9 @@ def main():
     r.add_argument("--effort", default="low", choices=["default", "low", "medium", "high"])
     r.add_argument("--thinking", default="disabled", choices=["default", "disabled", "adaptive", "between_tools"])
     r.add_argument("--max-tokens", type=int, default=300)
+    r.add_argument("--api-version", default=None,
+                   help="Anthropic API version; defaults to the frozen plan or 2026-10-21")
+    r.add_argument("--plan", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "analysis_plan.json"))
     r.add_argument("--endpoint", default="https://api.anthropic.com/v1/messages")
     s = sub.add_parser("score")
     s.add_argument("key")
