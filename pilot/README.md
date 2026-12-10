@@ -653,8 +653,8 @@ python 13_freeze_plan.py <daily csvs> --comparator comparator_predictions.csv --
        --sample-manifest ../episodes/sample/PRIVATE_manifest.json \
        [--detector detector_predictions.csv]    # prints the values PROTOCOL_APPROVAL.md must contain
 python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv --provider anthropic \
-       --model claude-opus-5-5 --repeats 3 --temperature omit --effort low --thinking disabled \
-       --max_tokens 400 --order-seed <seed>      # settings shown are the v13 PROPOSAL, after the smoke test
+       --model claude-opus-5-5 --repeats 3 --temperature omit --effort <calibrated-level> --thinking adaptive \
+       --max_tokens <frozen-token-cap> --api-version 2026-10-21 --order-seed <seed>      # settings shown are the v13 PROPOSAL, after the smoke test
 python validate_v5.py . --run generations.csv --n-targets <n> --years 2021 2022 2023 2024 2025
 python 10_score.py scoring_key.csv generations.csv prompts.jsonl scores.csv \
        --comparator comparator_predictions.csv [--detector detector_predictions.csv]
