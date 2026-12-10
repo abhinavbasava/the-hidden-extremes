@@ -210,8 +210,18 @@ def resolve_api_version(a):
     if a.api_version is not None and planned is not None and a.api_version != planned:
         sys.exit(f"REFUSED: --api-version {a.api_version!r} differs from the frozen plan ({planned!r})")
     version = a.api_version or planned or DEFAULT_ANTHROPIC_API_VERSION
-    if not re.fullmatch(r"20\\d{2}-\\d{2}-\\d{2}", str(version)):
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", str(version)):
         sys.exit(f"REFUSED: invalid Anthropic API version {version!r}; use YYYY-MM-DD")
+    for key, actual in (("provider", a.provider), ("model", a.model)):
+        planned_value = generation.get(key)
+        if planned_value is not None and planned_value != actual:
+            sys.exit(f"REFUSED: {key} {actual!r} differs from the frozen plan ({planned_value!r})")
+    for key, fallback in (("effort", "low"), ("thinking", "disabled")):
+        planned_value = generation.get(key)
+        requested = getattr(a, key)
+        if requested is not None and planned_value is not None and requested != planned_value:
+            sys.exit(f"REFUSED: {key} {requested!r} differs from the frozen plan ({planned_value!r})")
+        setattr(a, key, requested or planned_value or fallback)
     return version
 
 
@@ -437,8 +447,8 @@ def main():
     r.add_argument("out")
     r.add_argument("--provider", required=True, choices=["anthropic", "mock"])
     r.add_argument("--model", required=True)
-    r.add_argument("--effort", default="low", choices=["default", "low", "medium", "high"])
-    r.add_argument("--thinking", default="disabled", choices=["default", "disabled", "adaptive", "between_tools"])
+    r.add_argument("--effort", default=None, choices=["default", "low", "medium", "high"])
+    r.add_argument("--thinking", default=None, choices=["default", "disabled", "adaptive", "between_tools"])
     r.add_argument("--max-tokens", type=int, default=300)
     r.add_argument("--api-version", default=None,
                    help="Anthropic API version; defaults to the frozen plan or 2026-10-21")
