@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PILOT = os.path.join(HERE, "..")
 sys.path.insert(0, PILOT)
 RETRY_POLICY_SHA = hashlib.sha256(open(os.path.join(PILOT, "retry_policy.py"), "rb").read()).hexdigest()
+MODEL_CONFIG_SHA = hashlib.sha256(open(os.path.join(PILOT, "model_config.py"), "rb").read()).hexdigest()
 GENERATOR_SHA = hashlib.sha256(open(os.path.join(PILOT, "09_generate.py"), "rb").read()).hexdigest()
 from aggregate_lib import frozen_run_problems, provenance_problems, repeat_estimate, reparse  # noqa: E402
 
@@ -26,7 +27,7 @@ MAN = {"repeats": 3, "provider": "anthropic", "model": "claude-haiku-5-5", "temp
        "max_tokens": 800, "order_seed": 2026, "effort": "low", "thinking": "disabled",
        "api_version": "2026-10-21", "max_attempts": 3,
        "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": RETRY_POLICY_SHA,
-       "script_sha256": GENERATOR_SHA}
+       "model_config_sha256": MODEL_CONFIG_SHA, "script_sha256": GENERATOR_SHA}
 
 
 def resp(v):
@@ -49,7 +50,7 @@ def run(values=None, targets=2, mock=False):
                           "returned_model": "claude-haiku-5-5", "temperature": "omit",
                           "api_version": "2026-10-21", "max_attempts": 3,
                           "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": RETRY_POLICY_SHA,
-                          "attempts": 1, "max_tokens": 800, "effort": "low", "thinking": "disabled",
+                          "model_config_sha256": MODEL_CONFIG_SHA, "attempts": 1, "max_tokens": 800, "effort": "low", "thinking": "disabled",
                           "prompt_sha256": f"h_{t}_{c}", "is_mock": mock, "transport": "live_https",
                           "request_id": f"msg_{t}_{c}_{r}"})
     return pd.DataFrame(g), pd.DataFrame(p)
@@ -97,7 +98,8 @@ PLAN_CONF = {"mode": "confirmatory", "repeats": 3, "generation": {
     "provider": "anthropic", "model": "claude-haiku-5-5", "temperature": "omit", "max_tokens": 800,
     "repeats": 3, "order_seed": 2026, "effort": "low", "thinking": "disabled",
     "api_version": "2026-10-21", "max_attempts": 3, "retry_policy_version": "anthropic_http_retry_v1",
-    "retry_policy_sha256": RETRY_POLICY_SHA, "generator_sha256": GENERATOR_SHA},
+    "retry_policy_sha256": RETRY_POLICY_SHA, "model_config_sha256": MODEL_CONFIG_SHA,
+    "generator_sha256": GENERATOR_SHA},
     "approval": {"status": "approved", "record_sha256": None}}
 
 
@@ -141,6 +143,7 @@ FROZEN_PLAN_ALL = {
         "max_attempts": 3,
         "retry_policy_version": "anthropic_http_retry_v1",
         "retry_policy_sha256": RETRY_POLICY_SHA,
+        "model_config_sha256": MODEL_CONFIG_SHA,
         "generator_sha256": "generator-sha",
     },
 }
@@ -157,6 +160,7 @@ FROZEN_MANIFEST_ALL = {
     "max_attempts": 3,
     "retry_policy_version": "anthropic_http_retry_v1",
     "retry_policy_sha256": RETRY_POLICY_SHA,
+    "model_config_sha256": MODEL_CONFIG_SHA,
     "script_sha256": "generator-sha",
 }
 
@@ -174,6 +178,7 @@ FROZEN_MANIFEST_ALL = {
     ("max_attempts", 4),
     ("retry_policy_version", "other-retry-policy"),
     ("retry_policy_sha256", "other-retry-hash"),
+    ("model_config_sha256", "other-model-config-hash"),
 ])
 def test_frozen_plan_checks_every_generation_setting(key, bad):
     plan = json.loads(json.dumps(FROZEN_PLAN_ALL))
@@ -195,7 +200,8 @@ def test_confirmatory_export_requires_all_generation_settings():
             "approval": {"status": "not approved"}}
     problems = frozen_run_problems(plan, {"repeats": 3}, require_approved_confirmatory=True)
     for key in ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking",
-                "api_version", "max_attempts", "retry_policy_version", "retry_policy_sha256", "generator_sha256"):
+                "api_version", "max_attempts", "retry_policy_version", "retry_policy_sha256",
+                "model_config_sha256", "generator_sha256"):
         assert any(key in problem for problem in problems), (key, problems)
 
 def test_provenance_blocks_synthetic_transport_and_fixture_ids():
