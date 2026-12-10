@@ -264,7 +264,7 @@ def run(prompts_path, out, a):
             effort=a.effort, thinking=a.thinking, max_tokens=a.max_tokens,
         )
         if problems:
-            sys.exit("REFUSED: invalid Claude Opus 5.5 probe settings:\\n  " + "\\n  ".join(problems))
+            sys.exit("REFUSED: invalid Claude Opus 5.5 probe settings:\n  " + "\n  ".join(problems))
 
     retry_path = os.path.join(HERE, "retry_policy.py")
     model_config_path = os.path.join(HERE, "model_config.py")
