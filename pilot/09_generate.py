@@ -57,6 +57,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from retry_policy import (DEFAULT_MAX_ATTEMPTS, RETRY_POLICY_VERSION, NonRetryableHTTPError,
                           RetryExhausted, InvalidJSONResponse, post_json)
+from model_config import ANTHROPIC_API_VERSION, opus_55_setting_problems
 
 ap = argparse.ArgumentParser()
 ap.add_argument("prompts")
@@ -69,15 +70,15 @@ def temp_arg(s):
     return "omit" if str(s).lower() == "omit" else float(s)
 
 
-# v13: current Claude models (4.6 generation and later, e.g. claude-haiku-5-5) take no temperature and think
-# adaptively by default; thinking counts toward max_tokens. "omit" leaves temperature out of the request.
+# Current Claude models use adaptive thinking and count thinking tokens toward max_tokens.
+# Claude Opus 5.5 specifically requires explicit adaptive thinking, an explicit effort,
+# omitted temperature, and a large enough max_tokens budget (enforced below).
 ap.add_argument("--temperature", type=temp_arg, default=1.0, help='a number, or "omit" when the model requires it')
 ap.add_argument("--max_tokens", type=int, default=200)
 ap.add_argument("--effort", default="default", choices=["default", "low", "medium", "high", "xhigh", "max"],
-                help="Anthropic output_config.effort; default = the model's own default (not sent)")
+                help="Anthropic output_config.effort; Opus 5.5 must use an explicit calibrated level")
 ap.add_argument("--thinking", default="default", choices=["default", "disabled", "adaptive", "between_tools"],
-                help="Anthropic thinking mode; default = not sent. Haiku 5.5 accepts disabled at effort high or "
-                     "below; Sonnet 5.5 and Opus 5.5 reject disabled and take between_tools instead (v13)")
+                help="Anthropic thinking mode; Opus 5.5 requires adaptive thinking (always on)")
 ap.add_argument("--order-seed", type=int, default=2026)
 ap.add_argument("--api-version", default=None, help="Anthropic API version; defaults to the frozen plan or current supported version")
 ap.add_argument("--max-attempts", type=int, default=None, help="total HTTP attempts per request, including the first attempt")
@@ -103,7 +104,7 @@ if CONFIRM or os.path.exists(a.eval_manifest):
     if os.path.exists(a.plan) and em.get("analysis_plan_sha256") not in (None, sha_file(a.plan)):
         refuse.append("analysis plan changed since the evaluation manifest froze it")
 GEN = plan.get("generation", {})
-DEFAULT_ANTHROPIC_API_VERSION = "2026-10-21"
+DEFAULT_ANTHROPIC_API_VERSION = ANTHROPIC_API_VERSION
 if a.provider == "anthropic":
     API_VERSION = a.api_version or GEN.get("api_version") or DEFAULT_ANTHROPIC_API_VERSION
 else:
@@ -127,11 +128,17 @@ if a.provider == "anthropic":
         refuse.append("Claude Haiku 5.5 requires temperature to be omitted")
     if a.model == "claude-haiku-5-5" and a.thinking == "disabled" and a.effort in ("xhigh", "max"):
         refuse.append("Claude Haiku 5.5 does not support disabled thinking with xhigh or max effort")
+    refuse.extend(opus_55_setting_problems(
+        model=a.model, api_version=API_VERSION, temperature=a.temperature,
+        effort=a.effort, thinking=a.thinking, max_tokens=a.max_tokens,
+    ))
+MODEL_CONFIG_SHA256 = sha_file(os.path.join(HERE, "model_config.py"))
 for key, val in (("provider", a.provider), ("model", a.model), ("temperature", a.temperature),
                  ("max_tokens", a.max_tokens), ("repeats", a.repeats), ("order_seed", a.order_seed),
                  ("effort", a.effort), ("thinking", a.thinking), ("api_version", API_VERSION),
                  ("max_attempts", MAX_ATTEMPTS), ("retry_policy_version", RETRY_POLICY_VERSION),
-                 ("retry_policy_sha256", RETRY_POLICY_SHA256)):
+                 ("retry_policy_sha256", RETRY_POLICY_SHA256),
+                 ("model_config_sha256", MODEL_CONFIG_SHA256)):
     want = GEN.get(key, plan.get(key) if key == "repeats" else None)
     if want is not None and want != val:
         refuse.append(f"--{key.replace('_', '-')} {val!r} differs from the frozen plan ({want!r})")
@@ -179,6 +186,7 @@ manifest = {"provider": a.provider, "model": a.model, "temperature": a.temperatu
             "effort": a.effort, "thinking": a.thinking,
             "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
             "retry_policy_version": RETRY_POLICY_VERSION, "retry_policy_sha256": RETRY_POLICY_SHA256,
+            "model_config_sha256": MODEL_CONFIG_SHA256,
             "prompts_sha256": sha_file(a.prompts), "inputs_sha256": sha_file(a.inputs),
             "script_sha256": sha_file(__file__),
             "is_mock": a.provider == "mock", "transport": TRANSPORT_LABEL}
@@ -300,6 +308,7 @@ try:
                     "max_tokens": a.max_tokens, "effort": a.effort, "thinking": a.thinking,
                     "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
                     "retry_policy_version": RETRY_POLICY_VERSION, "retry_policy_sha256": RETRY_POLICY_SHA256,
+                    "model_config_sha256": MODEL_CONFIG_SHA256,
                     "prompt_sha256": p["prompt_sha256"],
                     "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                     "is_mock": a.provider == "mock", "transport": TRANSPORT_LABEL})
