@@ -3,13 +3,14 @@
 Reads only prompts.jsonl and pilot_inputs.csv. It never sees truth.
 
 Each prompt goes in its own fresh request (no chat history). Every response is
-saved raw, then parsed. A response that does not parse stays in the file with
-parse_ok = False and is never silently retried: a model that fails to answer is
-itself a result. A request that gets NO response after 3 network tries stops
-the run so it can be resumed later; nothing fake is written for it.
+saved raw, then parsed. A completed response that does not parse stays in
+the file with parse_ok = False and is never silently retried: a model that fails
+to answer is itself a result. Transient transport/API failures follow the
+versioned bounded retry policy (3 total attempts by default); exhaustion stops
+the run so it can be resumed later. Nothing fake is written for a failed request.
 
 Run manifest: the first run writes <out>.manifest.json (provider, model,
-settings, SHA-256 of the prompts file, the inputs file and this script). A resumed run must
+settings (including API version and retry policy), SHA-256 of the prompts file, the inputs file and this script). A resumed run must
 match it exactly, or the script refuses. Mock and real rows can never mix.
 
 Per record it logs: requested and returned model, provider request ID, stop
@@ -26,7 +27,7 @@ Frozen-plan binding (v11, after the ChatGPT v10 audit). With --plan (default
 analysis_plan.json beside this script) the generator checks, BEFORE any request:
   - prompts and inputs match the frozen evaluation manifest
   - every generation setting the plan fixes (provider, model, temperature,
-    max_tokens, repeats, order_seed, and in v13 effort and thinking) matches this command
+    max_tokens, repeats, order_seed, effort, thinking, API version, max attempts and retry-policy code hash) matches this command
   - v13: only text blocks count as the answer; thinking blocks are ignored, and
     stop_reason is kept so the validator can refuse runs cut off by max_tokens
   - confirmatory mode only: the plan fixes every setting, this script's SHA-256
@@ -37,7 +38,7 @@ Approval at scoring alone came too late: a confirmatory run could be spent
 before anyone noticed it was unapproved.
 
 Usage: python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv
-           --provider anthropic --model <exact model id> --repeats 3 [--temperature 1.0]
+           --provider anthropic --model <exact model id> --repeats 3 --temperature omit\n           --api-version 2026-10-21 --max-attempts 3
 """
 import argparse
 import datetime as dt
@@ -51,6 +52,11 @@ import urllib.request
 
 import numpy as np
 import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from retry_policy import (DEFAULT_MAX_ATTEMPTS, RETRY_POLICY_VERSION, NonRetryableHTTPError,
+                          RetryExhausted, InvalidJSONResponse, post_json)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("prompts")
@@ -73,7 +79,8 @@ ap.add_argument("--thinking", default="default", choices=["default", "disabled",
                 help="Anthropic thinking mode; default = not sent. Haiku 5.5 accepts disabled at effort high or "
                      "below; Sonnet 5.5 and Opus 5.5 reject disabled and take between_tools instead (v13)")
 ap.add_argument("--order-seed", type=int, default=2026)
-HERE = os.path.dirname(os.path.abspath(__file__))
+ap.add_argument("--api-version", default=None, help="Anthropic API version; defaults to the frozen plan or current supported version")
+ap.add_argument("--max-attempts", type=int, default=None, help="total HTTP attempts per request, including the first attempt")
 ap.add_argument("--plan", default=os.path.join(HERE, "analysis_plan.json"))
 ap.add_argument("--eval-manifest", default=os.path.join(HERE, "evaluation_manifest.json"))
 ap.add_argument("--approval", default=os.path.join(HERE, "..", "PROTOCOL_APPROVAL.md"))
@@ -96,9 +103,35 @@ if CONFIRM or os.path.exists(a.eval_manifest):
     if os.path.exists(a.plan) and em.get("analysis_plan_sha256") not in (None, sha_file(a.plan)):
         refuse.append("analysis plan changed since the evaluation manifest froze it")
 GEN = plan.get("generation", {})
+DEFAULT_ANTHROPIC_API_VERSION = "2026-10-21"
+if a.provider == "anthropic":
+    API_VERSION = a.api_version or GEN.get("api_version") or DEFAULT_ANTHROPIC_API_VERSION
+else:
+    API_VERSION = "not_applicable"
+MAX_ATTEMPTS = a.max_attempts if a.max_attempts is not None else GEN.get("max_attempts", DEFAULT_MAX_ATTEMPTS)
+RETRY_POLICY_SHA256 = sha_file(os.path.join(HERE, "retry_policy.py"))
+if isinstance(MAX_ATTEMPTS, bool) or not isinstance(MAX_ATTEMPTS, int) or not 1 <= MAX_ATTEMPTS <= 10:
+    refuse.append("--max-attempts must be an integer from 1 through 10")
+if a.api_version is not None and a.provider != "anthropic":
+    refuse.append("--api-version applies only to the Anthropic provider")
+if a.provider == "anthropic":
+    try:
+        dt.date.fromisoformat(API_VERSION)
+        if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", API_VERSION):
+            raise ValueError(API_VERSION)
+    except ValueError:
+        refuse.append(f"invalid Anthropic API version {API_VERSION!r}; use YYYY-MM-DD")
+    if API_VERSION >= "2026-10-21" and a.temperature != "omit":
+        refuse.append("Anthropic API version 2026-10-21 and later remove temperature; use --temperature omit")
+    if a.model == "claude-haiku-5-5" and a.temperature != "omit":
+        refuse.append("Claude Haiku 5.5 requires temperature to be omitted")
+    if a.model == "claude-haiku-5-5" and a.thinking == "disabled" and a.effort in ("xhigh", "max"):
+        refuse.append("Claude Haiku 5.5 does not support disabled thinking with xhigh or max effort")
 for key, val in (("provider", a.provider), ("model", a.model), ("temperature", a.temperature),
                  ("max_tokens", a.max_tokens), ("repeats", a.repeats), ("order_seed", a.order_seed),
-                 ("effort", a.effort), ("thinking", a.thinking)):
+                 ("effort", a.effort), ("thinking", a.thinking), ("api_version", API_VERSION),
+                 ("max_attempts", MAX_ATTEMPTS), ("retry_policy_version", RETRY_POLICY_VERSION),
+                 ("retry_policy_sha256", RETRY_POLICY_SHA256)):
     want = GEN.get(key, plan.get(key) if key == "repeats" else None)
     if want is not None and want != val:
         refuse.append(f"--{key.replace('_', '-')} {val!r} differs from the frozen plan ({want!r})")
@@ -132,10 +165,7 @@ if refuse:
     sys.exit("REFUSED before any request:\n  " + "\n  ".join(refuse))
 
 
-# v13: the Anthropic API version is fixed in code (so the frozen generator hash fixes it too) and recorded.
-# 2023-06-01 accepts output_config.effort and thinking; API version 2026-10-21 rejects temperature, top_p and
-# top_k outright, so this generator omits them whenever the plan says "omit".
-ANTHROPIC_VERSION = "2023-06-01"
+# v18.2: API version is a first-class frozen setting; model-specific parameter rules are checked above.
 # v18.1: transport provenance. "live_https" only when the provider is real and urllib's own urlopen is in place;
 # a patched urlopen (tests/e2e/fake_provider.py) or an explicit HIDDEN_EXTREMES_TRANSPORT label marks the rows
 # as synthetic, and the competition export refuses them.
@@ -147,7 +177,8 @@ TRANSPORT_LABEL = ("mock" if a.provider == "mock"
 manifest = {"provider": a.provider, "model": a.model, "temperature": a.temperature,
             "max_tokens": a.max_tokens, "repeats": a.repeats, "order_seed": a.order_seed,
             "effort": a.effort, "thinking": a.thinking,
-            "api_version": ANTHROPIC_VERSION if a.provider == "anthropic" else None,
+            "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
+            "retry_policy_version": RETRY_POLICY_VERSION, "retry_policy_sha256": RETRY_POLICY_SHA256,
             "prompts_sha256": sha_file(a.prompts), "inputs_sha256": sha_file(a.inputs),
             "script_sha256": sha_file(__file__),
             "is_mock": a.provider == "mock", "transport": TRANSPORT_LABEL}
@@ -157,7 +188,7 @@ if os.path.exists(a.out) and not os.path.exists(mpath):
 if os.path.exists(mpath):
     old = json.load(open(mpath))
     diff = {k: (old.get(k), v) for k, v in manifest.items()
-            if old.get(k, {"effort": "default", "thinking": "default", "api_version": v}.get(k)) != v}
+            if old.get(k, {"effort": "default", "thinking": "default"}.get(k)) != v}
     if diff:
         sys.exit(f"REFUSED: settings differ from the existing run: {diff}. Use a new output file.")
 else:
@@ -167,13 +198,14 @@ else:
 
 def post(url, headers, body):
     req = urllib.request.Request(url, json.dumps(body).encode(), {**headers, "content-type": "application/json"})
-    for attempt in range(1, 4):
-        try:
-            return json.loads(urllib.request.urlopen(req, timeout=120).read()), attempt
-        except Exception as e:
-            err = e
-            time.sleep(5 * attempt)
-    sys.exit(f"STOPPED: no response after 3 tries ({err}). Rerun the same command to resume.")
+    try:
+        return post_json(req, urllib.request.urlopen, max_attempts=MAX_ATTEMPTS)
+    except NonRetryableHTTPError as exc:
+        sys.exit(f"STOPPED: non-retryable {exc}. Fix the request or credentials before resuming.")
+    except RetryExhausted as exc:
+        sys.exit(f"STOPPED: {exc}. Rerun the same command to resume.")
+    except InvalidJSONResponse as exc:
+        sys.exit(f"STOPPED: {exc}. The response was not retried.")
 
 
 def call(prompt, inp, rng):
@@ -186,7 +218,7 @@ def call(prompt, inp, rng):
         if a.thinking != "default":
             body["thinking"] = {"type": a.thinking}
         r, n = post("https://api.anthropic.com/v1/messages",
-                    {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": ANTHROPIC_VERSION},
+                    {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": API_VERSION},
                     body)
         return {"raw_response": "".join(b.get("text", "") for b in r.get("content", []) if b.get("type", "text") == "text"),
                 "returned_model": r.get("model"), "request_id": r.get("id"), "stop_reason": r.get("stop_reason"),
@@ -266,6 +298,8 @@ try:
                     "ai_pm25_ug_m3": v, "parse_ok": ok, **res,
                     "provider": a.provider, "requested_model": a.model, "temperature": a.temperature,
                     "max_tokens": a.max_tokens, "effort": a.effort, "thinking": a.thinking,
+                    "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
+                    "retry_policy_version": RETRY_POLICY_VERSION, "retry_policy_sha256": RETRY_POLICY_SHA256,
                     "prompt_sha256": p["prompt_sha256"],
                     "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                     "is_mock": a.provider == "mock", "transport": TRANSPORT_LABEL})

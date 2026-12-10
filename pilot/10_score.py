@@ -289,12 +289,22 @@ problems += frozen_run_problems(plan, man)  # v18.1: the same frozen-plan check 
 for mk, frozen in [("prompts_sha256", em.get("prompts_sha256")), ("inputs_sha256", em.get("inputs_sha256"))]:
     if man.get(mk) != frozen:
         problems.append(f"run manifest {mk} does not match the frozen evaluation manifest")
-for col, mk in [("provider", "provider"), ("requested_model", "model"), ("temperature", "temperature")]:
-    if gen[col].nunique() != 1 or gen[col].iloc[0] != man[mk]:
-        problems.append(f"{col} differs from the manifest or varies across rows")
+for col, mk in [("provider", "provider"), ("requested_model", "model"), ("temperature", "temperature"),
+              ("api_version", "api_version"), ("max_attempts", "max_attempts"),
+              ("retry_policy_version", "retry_policy_version"), ("retry_policy_sha256", "retry_policy_sha256")]:
+    if col not in gen or gen[col].nunique() != 1 or gen[col].iloc[0] != man.get(mk):
+        problems.append(f"{col} differs from the manifest, is missing, or varies across rows")
+if "attempts" not in gen:
+    problems.append("generation rows do not record actual HTTP attempts")
+else:
+    _attempts = pd.to_numeric(gen.attempts, errors="coerce")
+    if _attempts.isna().any() or (_attempts < 1).any() or (_attempts > int(man.get("max_attempts", 0))).any():
+        problems.append("actual HTTP attempts fall outside the frozen max_attempts bound")
 GEN = plan.get("generation", {})
 for gk, mk in [("provider", "provider"), ("model", "model"), ("temperature", "temperature"),
-               ("max_tokens", "max_tokens"), ("order_seed", "order_seed"), ("effort", "effort"), ("thinking", "thinking")]:
+               ("max_tokens", "max_tokens"), ("order_seed", "order_seed"), ("effort", "effort"), ("thinking", "thinking"),
+               ("api_version", "api_version"), ("max_attempts", "max_attempts"),
+               ("retry_policy_version", "retry_policy_version"), ("retry_policy_sha256", "retry_policy_sha256")]:
     if GEN.get(gk) is not None and man.get(mk, "default" if mk in ("effort", "thinking") else None) != GEN[gk]:
         problems.append(f"run {mk} = {man.get(mk)!r}; the frozen plan requires {GEN[gk]!r} (v11)")
     if CONFIRM and GEN.get(gk) is None:

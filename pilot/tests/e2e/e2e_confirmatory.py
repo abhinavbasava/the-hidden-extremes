@@ -492,8 +492,21 @@ def main():
     frz = ["13_freeze_plan.py", "unused_daily.csv", "--comparator", "comparator_predictions.csv", "--reuse-collocated",
            "--mode", "confirmatory", "--provider", "anthropic", "--model", MODEL, "--temperature", "omit",
            "--effort", "low", "--thinking", "disabled", "--max-tokens", "400", "--order-seed", "99",
+           "--api-version", "2026-10-21", "--max-attempts", "3",
            "--approval", APPROVAL, "--detector", "detector_predictions.csv"]
     good_samp = ["--sample-manifest", os.path.join(FX, "sample", "PRIVATE_manifest.json")]
+    missing_api = list(frz)
+    del missing_api[missing_api.index("--api-version"):missing_api.index("--api-version") + 2]
+    run(missing_api + good_samp, P, expect_ok=False, expect=["missing ['api_version']"],
+        label="NEG 13 refuses confirmatory freeze without an explicit API version")
+    missing_attempts = list(frz)
+    del missing_attempts[missing_attempts.index("--max-attempts"):missing_attempts.index("--max-attempts") + 2]
+    run(missing_attempts + good_samp, P, expect_ok=False, expect=["missing ['max_attempts']"],
+        label="NEG 13 refuses confirmatory freeze without an explicit total-attempt limit")
+    bad_temperature = list(frz)
+    bad_temperature[bad_temperature.index("--temperature") + 1] = "1.0"
+    run(bad_temperature + good_samp, P, expect_ok=False, expect=["remove temperature"],
+        label="NEG 13 refuses a sampling parameter removed by the frozen Anthropic API version")
     run(frz + ["--sample-manifest", os.path.join(FX, "sizing", "SIZING_manifest.json")], P, expect_ok=False,
         expect=["pre-adjudication sizing run"], label="NEG 13 refuses a SIZING sample")
     run(frz + good_samp, P, expect_ok=False, expect=["not 'approved'", "needs 'YYYY-MM-DD INITIALS'"],
@@ -506,8 +519,8 @@ def main():
     vals = {"Design configuration": sha(os.path.join(P, "design_config.json")),
             "Prompts": "0" * 64,  # stale on purpose
             "Comparator predictions": sha(os.path.join(P, "comparator_predictions.csv")),
-            "Generation": f"anthropic {MODEL}, temperature omitted, effort low, thinking disabled, max tokens 400, "
-                          f"3 repeats, order seed 99",
+            "Generation": f"anthropic {MODEL}, API version 2026-10-21, max attempts 3, retry policy anthropic_http_retry_v1, "
+                          f"temperature omitted, effort low, thinking disabled, max tokens 400, 3 repeats, order seed 99",
             "Primary interpretation": "finite frame, conservative frame bound; Q1 as a generalization diagnostic",
             "Primary contrast and metric": "arm_b minus IDW, smoke-supported USG+ miss rate; known-frame estimator",
             "Localized-extremes supplement": "defer",
@@ -521,6 +534,13 @@ def main():
     vals["Prompts"] = sha(os.path.join(P, "prompts.jsonl"))
     fill_approval(APPROVAL, vals)
     good_text = open(APPROVAL).read()
+    open(APPROVAL, "w").write(good_text.replace("API version 2026-10-21", "API version unspecified", 1))
+    run(frz + good_samp, P, expect_ok=False, expect=["approval row 'Generation' must contain API version 2026-10-21"],
+        label="NEG 13 refuses approval that omits the exact API version")
+    open(APPROVAL, "w").write(good_text.replace("max attempts 3", "max attempts unspecified", 1))
+    run(frz + good_samp, P, expect_ok=False, expect=["approval row 'Generation' must contain max attempts 3"],
+        label="NEG 13 refuses approval that omits the total-attempt limit")
+    open(APPROVAL, "w").write(good_text)
     open(APPROVAL, "w").write(good_text.replace("2026-11-28 PS |", "2026-02-31 PS |", 1))
     run(frz + good_samp, P, expect_ok=False, expect=["2026-02-31 is not a real calendar date"],
         label="NEG 13 refuses an approval row dated 2026-02-31")
@@ -546,6 +566,10 @@ def main():
           "plan activates family_id, adjudicated_wildfire and 2021-2025")
     check(plan["generation"]["model"] == MODEL and plan["approval"]["record_sha256"] == sha(APPROVAL),
           "plan freezes the snapshot and the approval record hash")
+    check(plan["generation"]["api_version"] == "2026-10-21" and plan["generation"]["max_attempts"] == 3
+          and plan["generation"]["retry_policy_version"] == "anthropic_http_retry_v1"
+          and len(plan["generation"]["retry_policy_sha256"]) == 64,
+          "plan freezes the API version, total attempts, retry policy version and policy hash")
     check(plan["comparator"]["feature_schema_version"] == "wind_direction_parity_v1"
           and {"wind_dir_sin", "wind_dir_cos", "wind_dir_missing"} <= set(plan["comparator"]["feature_schema"]),
           "freeze binds the wind-direction-parity comparator feature schema")
@@ -558,7 +582,15 @@ def main():
     print("\n[6] generation")
     gen_cmd = ["prompts.jsonl", "pilot_inputs.csv", "gen_e2e.csv", "--provider", "anthropic", "--model", MODEL,
                "--repeats", "3", "--temperature", "omit", "--effort", "low", "--thinking", "disabled",
-               "--max_tokens", "400", "--order-seed", "99"]
+               "--max_tokens", "400", "--order-seed", "99", "--api-version", "2026-10-21", "--max-attempts", "3"]
+    wrong_api = list(gen_cmd)
+    wrong_api[wrong_api.index("--api-version") + 1] = "2023-06-01"
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *wrong_api], P, expect_ok=False,
+        expect=["differs from the frozen plan"], label="NEG 09 refuses a run using a different Anthropic API version")
+    wrong_attempts = list(gen_cmd)
+    wrong_attempts[wrong_attempts.index("--max-attempts") + 1] = "2"
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *wrong_attempts], P, expect_ok=False,
+        expect=["differs from the frozen plan"], label="NEG 09 refuses a run with a different total-attempt limit")
     mock = list(gen_cmd)
     mock[mock.index("anthropic")] = "mock"
     run(["09_generate.py", *mock[:2], "gen_mock_x.csv", *mock[3:]], P, expect_ok=False,
@@ -587,12 +619,17 @@ def main():
     pat = lambda r: re.escape(f'"{r.site_name}" in Oregon') + r"[^\n]*" + re.escape(f"on {r.date}.")  # noqa: E731
     fake_log = os.path.join(FX, "fake_provider_mismatch.log")
     fail_env = {"FAKE_FAIL_PATTERN": f"{pat(first)}|{pat(low1)}", "FAKE_LOG": fake_log,
-                "FAKE_EXPECT": json.dumps({"no_temperature": True, "output_config": {"effort": "low"},
-                                           "thinking": {"type": "disabled"}, "max_tokens": 400})}
+                "FAKE_EXPECT": json.dumps({"no_temperature": True, "api_version": "2026-10-21", "max_attempts": 3,
+                                           "output_config": {"effort": "low"},
+                                           "thinking": {"type": "disabled"}, "max_tokens": 400}),
+                "FAKE_HTTP_STATUS_SEQUENCE": "429,503"}
     run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *gen_cmd], P, label="09 runs the full grid",
         env=fail_env)
     g = pd.read_csv(os.path.join(P, "gen_e2e.csv"))
     check(len(g) == len(samp) * 5 * 3, f"generation grid complete ({len(g)} rows)")
+    check(g.attempts.max() == 3 and int((g.attempts == 3).sum()) == 1
+          and int((g.attempts == 1).sum()) == len(g) - 1,
+          "v18.2 retries the two transient fixture errors and records actual attempts per row")
     check(not os.path.exists(fake_log), "every request omitted temperature and carried effort low, thinking disabled "
           "and max_tokens 400" + ("" if not os.path.exists(fake_log) else f": {open(fake_log).read()[:200]}"))
     check(not (pd.to_numeric(g.ai_pm25_ug_m3, errors="coerce") == 999).any(),

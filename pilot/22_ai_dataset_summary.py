@@ -70,9 +70,17 @@ def integrity_problems(g, prm, man, allow_mock=False):
     if set(got) != expected:
         p.append(f"grid mismatch with prompts x repeats: {len(expected - set(got))} missing, "
                  f"{len(set(got) - expected)} unexpected")
-    for col, mk in [("provider", "provider"), ("requested_model", "model"), ("temperature", "temperature")]:
-        if col in g and (g[col].nunique() != 1 or (mk in man and g[col].iloc[0] != man[mk])):
-            p.append(f"{col} varies across rows or differs from the run manifest")
+    for col, mk in [("provider", "provider"), ("requested_model", "model"), ("temperature", "temperature"),
+                      ("api_version", "api_version"), ("max_attempts", "max_attempts"),
+                      ("retry_policy_version", "retry_policy_version"), ("retry_policy_sha256", "retry_policy_sha256")]:
+        if col not in g or g[col].nunique() != 1 or g[col].iloc[0] != man.get(mk):
+            p.append(f"{col} is missing, varies across rows or differs from the run manifest")
+    if "attempts" not in g:
+        p.append("actual HTTP attempts are missing from generation rows")
+    else:
+        attempts = pd.to_numeric(g.attempts, errors="coerce")
+        if attempts.isna().any() or (attempts < 1).any() or (attempts > int(man.get("max_attempts", 0))).any():
+            p.append("actual HTTP attempts fall outside the frozen max_attempts bound")
     if g.returned_model.nunique() != 1:
         p.append(f"more than one returned model: {sorted(map(str, g.returned_model.unique()))}")
     elif str(g.returned_model.iloc[0]) != str(g.requested_model.iloc[0]):

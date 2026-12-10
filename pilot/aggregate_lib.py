@@ -51,7 +51,7 @@ def plan_repeats(plan):
     return plan.get("repeats") or (plan.get("generation") or {}).get("repeats")
 
 
-FROZEN_GENERATION_KEYS = ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking")
+FROZEN_GENERATION_KEYS = ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking", "api_version", "max_attempts", "retry_policy_version", "retry_policy_sha256")
 
 
 def frozen_run_problems(plan, man, approval_path=None, require_approved_confirmatory=False):
@@ -83,6 +83,12 @@ def frozen_run_problems(plan, man, approval_path=None, require_approved_confirma
             p.append("confirmatory plan does not freeze generation.generator_sha256")
     elif man.get("script_sha256") != generator_sha:
         p.append("run generator script_sha256 differs from the frozen plan's generator_sha256")
+
+    retry_sha = gen.get("retry_policy_sha256")
+    if retry_sha is not None:
+        retry_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "retry_policy.py")
+        if not os.path.exists(retry_path) or _sha(retry_path) != retry_sha:
+            p.append("local retry_policy.py differs from the retry policy frozen in the analysis plan")
 
     if require_approved_confirmatory:
         if not confirmatory:
