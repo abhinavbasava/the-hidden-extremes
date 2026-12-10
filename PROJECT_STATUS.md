@@ -1,10 +1,28 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** December 8, 2026 (Eastern Time). **Working branch:** `claude/v18-release`, PR #6, updated with the v18.2 audit patch. **PR #6 remains open and unmerged.** `main` remains v13; PRs #2–#6 are open. PR #6 targets `main` and contains the v14–v18.1 release history; do not merge the stacked PRs separately without reconciling the branch history.
+**Snapshot:** December 10, 2026 (Eastern Time). **main:** v18.2 release merged through PR #8. **Open draft PR:** #7, archived TSA benchmark and proposed reduced-disclosure review packets; not merged. **Current working branch:** `chatgpt/opus55-migration-20261210`, implementing the Claude Opus 5.5 migration; its draft PR will be opened after validation. Historical PR #6/v13 statements below are superseded by this current status.
 
 **Actual AI research results: none.** No live smoke test, memorization probe, engineering AI pilot or confirmatory AI generation has been completed.
 
-## v18.2: latest audit patch and truthful readiness (Dec 8, 2026)
+## v18.3: Claude Opus 5.5 primary-model migration (Dec 10, 2026)
+
+**Model decision:** the primary model is now Claude Opus 5.5 (`claude-opus-5-5`), not Haiku 5.5. Every one of the five AI conditions uses the same Opus model. No Haiku outputs are to be mixed into the primary analysis.
+
+**Implementation on `chatgpt/opus55-migration-20261210`:**
+- Added `pilot/model_config.py` with the pinned API version `2026-10-21`, June 2026 training cutoff, explicit adaptive-thinking requirement, effort validation, conservative token floors and 128,000-token API ceiling.
+- Updated `09_generate.py` and `13_freeze_plan.py` to fail closed on invalid Opus settings.
+- Added the model-configuration SHA-256 to generation rows, manifests, frozen-plan checks, code-hash refresh, and postflight validation.
+- Updated `aggregate_lib.py`, `validate_v5.py`, and regression tests to bind the model configuration into the reproducibility chain.
+- Updated `19_memorization_probe.py` to use the same API version and retry policy as the main generator; it now records request IDs, input/output token usage, stop reasons, attempts, API version and model-config hash, and refuses model-ID mismatches.
+- Added dedicated Opus 5.5 configuration tests. Full CI validation is still pending.
+
+**Effort selection:** do not assume max is automatically best. The proposed development-only calibration compares medium, high, xhigh and max on the 50-target 2020 engineering dataset using `arm_b` and three repeats (600 requests). Report continuous and threshold metrics for every effort; predeclare the selection rule before requests; freeze one setting before confirmatory outputs.
+
+**Not done:** no Opus API smoke test, no effort calibration, no Opus memorization probe, no live engineering pilot, no confirmatory generation, and no protocol approvals. The current `analysis_plan.json` remains unapproved and its old Haiku settings note is historical; it was intentionally not rewritten as part of this migration branch. A new approved freeze must replace those stale proposed settings after calibration and both partners' approval.
+
+**Human gates remain:** both partners independently review all 56 candidate episodes; the 150/200 km decision remains pending; raw AQS method-code coverage and target/neighbor audits remain incomplete; NCTSA clarification and state-advisor questions remain outstanding. PR #7 remains an unmerged draft and its reduced-disclosure packets have not been used or jointly approved.
+
+## Historical v18.2 handoff (Dec 8, 2026; superseded by the current status above)
 
 **1. Verified repository state.** The v18.1 release on PR #6 has 282 project files in its ZIP matching the v18 Git release. The v18.1 logs report self-test 31/31, 110 unit tests, end-to-end 107/107 (31 refusal checks), preflight PASS and clean-room restoration 1,838/1,838. The end-to-end suite uses a synthetic provider; these are software checks, not AI research findings. GitHub reports PR #6 open, unmerged and targeting `main`.
 
