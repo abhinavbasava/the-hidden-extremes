@@ -157,3 +157,20 @@ def test_probe_uses_frozen_api_version_and_refuses_mismatch(built, tmp_path):
             "--provider", "mock", "--model", "m", "--plan", str(plan),
             "--api-version", "2023-06-01", check=False)
     assert p.returncode and "differs from the frozen plan" in p.stderr
+    plan.write_text(json.dumps({"generation": {"api_version": "2026-10-21", "provider": "mock",
+                                                "model": "m", "effort": "medium", "thinking": "adaptive"}}))
+    run("run", str(out / "probe_prompts.jsonl"), str(out / "settings.csv"),
+        "--provider", "mock", "--model", "m", "--plan", str(plan))
+    settings = pd.read_csv(out / "settings.csv", dtype=str)
+    assert set(settings.effort) == {"medium"} and set(settings.thinking) == {"adaptive"}
+
+
+
+def test_integrity_rejects_single_wrong_returned_model(built):
+    out, prompts, key = built
+    r = responses(prompts, key)
+    r["returned_model"] = "wrong-model"
+    r.to_csv(out / "wrong-model.csv", index=False)
+    p = run("score", str(out / "PRIVATE_probe_key.csv"), str(out / "wrong-model.csv"),
+            str(out / "x.csv"), check=False)
+    assert p.returncode and "different from the requested model" in p.stderr
