@@ -134,3 +134,26 @@ def test_frame_pairs_must_hold_no_values(tmp_path):
     run("build", str(f), str(tmp_path / "o3"), "--per-year", "10", "--frame-pairs", str(tmp_path / "ok.csv"))
     key = pd.read_csv(tmp_path / "o3" / "PRIVATE_probe_key.csv", dtype=str)
     assert (key.stratum == "confirmatory frame site-days").sum() == 5
+
+
+
+def test_probe_api_version_defaults_to_main_generator_and_is_recorded(built):
+    out, prompts, key = built
+    run("run", str(out / "probe_prompts.jsonl"), str(out / "api.csv"),
+        "--provider", "mock", "--model", "m")
+    d = pd.read_csv(out / "api.csv", dtype=str)
+    assert set(d.api_version) == {"2026-10-21"}
+
+
+def test_probe_uses_frozen_api_version_and_refuses_mismatch(built, tmp_path):
+    out, prompts, key = built
+    plan = tmp_path / "analysis_plan.json"
+    plan.write_text(json.dumps({"generation": {"api_version": "2026-10-21"}}))
+    run("run", str(out / "probe_prompts.jsonl"), str(out / "api.csv"),
+        "--provider", "mock", "--model", "m", "--plan", str(plan))
+    d = pd.read_csv(out / "api.csv", dtype=str)
+    assert set(d.api_version) == {"2026-10-21"}
+    p = run("run", str(out / "probe_prompts.jsonl"), str(out / "mismatch.csv"),
+            "--provider", "mock", "--model", "m", "--plan", str(plan),
+            "--api-version", "2023-06-01", check=False)
+    assert p.returncode and "differs from the frozen plan" in p.stderr
