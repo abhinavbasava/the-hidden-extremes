@@ -75,9 +75,11 @@ have been processed. The research-defined median of POC-level values is not repr
 EPA's designated-primary or combined site record; POC 1 is not a primary-monitor flag.
 
 Keep API keys in environment variables (`ANTHROPIC_API_KEY` or
-`OPENAI_API_KEY`), never in a file, the ZIP or a chat. Cost: 750 short
-requests, under $0.20 on Claude Haiku 5.5 (v13 estimate) and roughly $1-2 on a
-mid-tier model.
+`OPENAI_API_KEY`), never in a file, the ZIP or a chat. The old Haiku-based
+cost estimate is superseded. Claude Opus 5.5 is priced at $4 per million input
+tokens and $20 per million output tokens. Estimate the actual run from returned
+token usage and the final frozen request count; do not budget from the old Haiku
+estimate or from max_tokens ceilings.
 
 ## Design: 2 x 2 factorial, a naive reference, two conventional methods
 
@@ -560,25 +562,45 @@ Mean", and continue a file's first rows. Any four-decimal match is evidence of v
 not proof of absence. About 170 requests. Run it with the frozen model before the main generation and
 report it in the AI Reflection whatever it shows.
 
-## v13: model settings, the frame result and the review gate
+## v18.3: Claude Opus 5.5 primary-model migration
 
-**Model settings (verified on Anthropic's docs, Nov 29, 2026).** `claude-haiku-5-5`
-is a pinned snapshot (dateless IDs from the 4.6 generation on never move);
-retirement not before Oct 7, 2027; $0.10 input and $0.50 output per million
-tokens for prompts under 100K, so the whole primary run (11,055 requests of
-about 200 input tokens) costs about $2.50 even if every answer used 400
-tokens. It thinks adaptively by default (default effort medium) and thinking
-counts toward `max_tokens`; `thinking: disabled` is accepted at effort high or
-below. Claude 4.7 and later models accept only the default temperature, and
-API version 2026-10-21 rejects the parameter, so `--temperature omit` sends
-none. The generator sends `anthropic-version: 2023-06-01` (fixed in code,
-recorded in the manifest). Sonnet 5.5 and Opus 5.5 refuse `disabled`; use
-`--thinking between_tools` there. The generator keeps text blocks only.
-Postflight refuses a run where 1% or more answers stop at `max_tokens`.
-Haiku 4.5 (`claude-haiku-4-5-20251001`) still works and accepts temperature,
-but its "not sooner than Oct 15, 2026" retirement date has passed.
-**Before the freeze:** five real requests, one per arm, with the frozen
-settings; check text answers, stop reasons and the returned model ID.
+**Primary model decision.** Use `claude-opus-5-5` for every primary experimental
+condition. Do not mix Haiku and Opus outputs. Opus 5.5's documented training
+cutoff is June 2026, so the 2021-2025 historical observations still require the
+memorization probe; a negative probe is not proof of no exposure.
+
+**API configuration.** The project pins Anthropic API version `2026-10-21`.
+Omit temperature, explicitly send `thinking: {"type":"adaptive"}`, and set
+`output_config.effort` explicitly. Opus 5.5 thinking is always on; do not send
+`thinking: disabled` or `between_tools`. The project guardrail module
+`model_config.py` enforces these settings and records its SHA-256 in the run
+manifest, each response row, the frozen plan and the validator. The API supports
+a 128,000-token output ceiling. Project minimum `max_tokens` budgets are 2,048
+(medium), 4,096 (high), 8,192 (xhigh) and 16,384 (max); these are conservative
+project guardrails, not vendor requirements, and must be increased if the smoke
+test or calibration records any material truncation.
+
+**Effort calibration (proposed, development only).** Use the existing 50-target
+2020 engineering dataset, primary `arm_b` condition, three repeats, and four
+effort levels (medium/high/xhigh/max): 600 requests. Interleave the effort
+blocks using a recorded schedule so service-time drift does not align with one
+effort. Report MAE, RMSE, high-day miss rate, low-day false-alarm rate, parse
+coverage, max-token stops and repeat variability for every level. Select and
+freeze one effort using a predeclared development-only rule before any
+confirmatory output. The calibration is model selection, not independent
+evidence for the scientific hypothesis.
+
+**Before confirmatory generation:** complete the five-request live smoke test
+(one prompt per condition); verify the returned model ID, text answer, request
+ID, token usage, stop reason, no unexpected truncation and exact API version.
+Then complete the memorization probe using the exact selected effort and token
+cap. Keep the probe's private answer key separate from model-visible files.
+
+**Cost.** Opus 5.5 is priced at $4 per million input tokens and $20 per million
+output tokens. Calculate cost from actual API usage and the final sample size.
+The old Haiku estimate (including the 11,055-request planning scenario) is not a
+valid Opus budget. No paid generation is authorized by this documentation.
+
 
 **The frame result (PROPOSED primary interpretation).** The verdict line now
 starts `FRAME RESULT`: the family-weighted arm_b minus IDW miss-rate
@@ -626,12 +648,12 @@ python 12_contextual_comparator.py site_days_2018_2020.csv.gz isd-history.csv ca
        --years 2018 2019 2020 --final-train-years 2018 2019 2020
 python 17_detection_benchmark.py comparator_training.csv pilot_inputs.csv .     # only if adopted
 python 13_freeze_plan.py <daily csvs> --comparator comparator_predictions.csv --reuse-collocated \
-       --mode confirmatory --provider anthropic --model claude-haiku-5-5 --temperature omit \
-       --effort low --thinking disabled --max-tokens 400 --order-seed <seed> \
+       --mode confirmatory --provider anthropic --model claude-opus-5-5 --temperature omit \
+       --effort <calibrated-level> --thinking adaptive --max-tokens <frozen-token-cap> --api-version 2026-10-21 --order-seed <seed> \
        --sample-manifest ../episodes/sample/PRIVATE_manifest.json \
        [--detector detector_predictions.csv]    # prints the values PROTOCOL_APPROVAL.md must contain
 python 09_generate.py prompts.jsonl pilot_inputs.csv generations.csv --provider anthropic \
-       --model claude-haiku-5-5 --repeats 3 --temperature omit --effort low --thinking disabled \
+       --model claude-opus-5-5 --repeats 3 --temperature omit --effort low --thinking disabled \
        --max_tokens 400 --order-seed <seed>      # settings shown are the v13 PROPOSAL, after the smoke test
 python validate_v5.py . --run generations.csv --n-targets <n> --years 2021 2022 2023 2024 2025
 python 10_score.py scoring_key.csv generations.csv prompts.jsonl scores.csv \
