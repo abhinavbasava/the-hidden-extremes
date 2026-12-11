@@ -52,8 +52,9 @@ def run(args):
     return result
 
 
-def score(path, mock=True, key="scoring_key.csv", plan="analysis_plan.json", comp="comparator_predictions.csv",
-          em="evaluation_manifest.json"):
+def score(path, mock=True, key="scoring_key.csv", plan=None, comp="comparator_predictions.csv", em=None):
+    plan = plan or MOCK_PLAN
+    em = em or MOCK_EM
     return run(["10_score.py", key, path, "prompts.jsonl", os.path.join(tmp, "s.csv"), "--plan", plan,
                 "--comparator", comp, "--eval-manifest", em] + (["--allow-mock"] if mock else []))
 
@@ -73,6 +74,21 @@ def variant(name, edit):
 
 r = run(["09_generate.py", "prompts.jsonl", "pilot_inputs.csv", gen, "--provider", "mock", "--model", "mock"])
 assert r.returncode == 0, r.stderr
+
+# A mock-only plan/manifest pair lets the self-test exercise the scorer without weakening
+# the real engineering plan, which is pinned to Anthropic Claude Opus 5.5.
+mock_plan = json.load(open(os.path.join(HERE, "analysis_plan.json")))
+mock_plan["generation"].update({
+    "provider": "mock", "model": "mock", "api_version": "not_applicable",
+    "model_training_cutoff": None
+})
+MOCK_PLAN = os.path.join(tmp, "mock_analysis_plan.json")
+json.dump(mock_plan, open(MOCK_PLAN, "w"), indent=2)
+mock_em = json.load(open(os.path.join(HERE, "evaluation_manifest.json")))
+mock_em["analysis_plan_sha256"] = __import__("hashlib").sha256(open(MOCK_PLAN, "rb").read()).hexdigest()
+MOCK_EM = os.path.join(tmp, "mock_evaluation_manifest.json")
+json.dump(mock_em, open(MOCK_EM, "w"), indent=2)
+
 results = []
 ok_s, ok_v = score(gen), validate(gen)
 results.append(("clean mock run is accepted (scored with the frozen comparator)",
@@ -152,13 +168,13 @@ k = pd.read_csv(os.path.join(HERE, "scoring_key.csv"))
 k.loc[0, "cluster"] = ""
 kp = os.path.join(tmp, "blank_unit_key.csv")
 k.to_csv(kp, index=False)
-em2 = json.load(open(os.path.join(HERE, "evaluation_manifest.json")))
+em2 = json.load(open(MOCK_EM))
 em2["scoring_key_sha256"] = __import__("hashlib").sha256(open(kp, "rb").read()).hexdigest()
 emp2 = os.path.join(tmp, "em_blank_unit.json")
 json.dump(em2, open(emp2, "w"), indent=2)
 bu = score(gen, key=kp, em=emp2)
 results.append(("blank analysis-unit ID: scorer refuses", bu.returncode != 0 and "analysis unit" in (bu.stdout + bu.stderr)))
-em3 = json.load(open(os.path.join(HERE, "evaluation_manifest.json")))
+em3 = json.load(open(MOCK_EM))
 em3["prompts_sha256"] = "0" * 64
 emp3 = os.path.join(tmp, "em_bad_prompts.json")
 json.dump(em3, open(emp3, "w"), indent=2)
