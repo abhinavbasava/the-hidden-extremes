@@ -65,7 +65,7 @@ Use separate output files and manifests for each effort. Use predeclared distinc
 
 ### Effort selection rule
 
-First apply technical reliability gates: exact returned model on every live request, a complete three-repeat grid, at least 99% strict-JSON parse-valid answers in every condition, zero max-token stops, and at least two valid repeats in every target-condition. For effort selection, use only the 40 Western development targets; the 10 Southeast scope-check targets are reported separately and do not influence the primary selection. Select the effort with the lowest region-day-weighted balanced error for primary arm_b, defined as one-half the high-day miss rate plus one-half the low-day false-alarm rate. Missing high predictions count as misses; missing low predictions count as alarms for this selection metric. If two settings are within one percentage point of the best balanced error, choose the higher effort. Report MAE, RMSE, bias, availability, repeat spread, tokens, latency and estimated cost for all four efforts. Do not tune prompts or thresholds or use 2021-2025 outcomes to select effort.
+Preselect Opus 5.5 Max as the intended confirmatory configuration because the research objective is to evaluate the strongest available Opus setting. The four-effort 2020 sweep is a sensitivity and operational-calibration analysis only; it must not select the confirmatory effort based on accuracy. Every 2020 target predates the June 2026 training cutoff and may have appeared in training data, so using its lowest error to choose effort could select for memorization rather than reconstruction. Report MAE, RMSE, bias, availability, repeat spread, tokens, latency and estimated cost for medium, high, xhigh and max. If Max fails technical reliability gates after an adequate token cap and a complete rerun, document a protocol amendment and fall back to xhigh; do not fall back to high or medium merely because their development error is lower. Do not tune prompts or thresholds or use 2021-2025 outcomes to select settings.
 
 These are engineering/calibration results, not confirmatory findings.
 
@@ -75,7 +75,7 @@ Before the full calibration, send one request for each of five conditions at eac
 
 ## 5. Memorization probe
 
-After radius selection, prompt rebuild and effort calibration, run 19_memorization_probe.py before any primary generation, using the same model, selected effort, effort-specific token cap, thinking, API version and retry policy as the selected generation configuration.
+After the 20-request API smoke, run 19_memorization_probe.py at Opus Max with a 65,536-token cap, before the radius decision and before the 3,000-request development sweep. The probe uses site/date recall prompts and does not depend on neighbor radius. Record exact matches, near matches, permutation-null comparisons, positive-control behavior, parse rate and truncation. A negative probe is not proof of no training-data contamination; any direct-recall evidence must be disclosed when interpreting the 2020 effort sweep.
 
 The probe includes EPA feature-completion prompts with withheld exact values, historical header continuation, an Iris positive control, permutation-null expectations, optional post-cutoff EPA rows dated after June 2026, and optional site/date pairs from the final reviewed frame without target values.
 
@@ -89,6 +89,6 @@ The official 2027-2028 guide requires a data source with at least 500 rows, whil
 
 ## 7. Confirmatory hold
 
-The current plan remains engineering_pilot. The model is selected, but effort remains unfrozen. Human episode reviews, radius decision, target/neighbor instrument audit, source/registry rebuild, coordinator clarification and both partners' 20-row approval record remain outstanding.
+The current plan remains engineering_pilot. Claude Opus 5.5 is selected; Max is the intended primary effort, but it is not frozen until the final protocol and both partners' approvals are complete. Human episode reviews, radius decision, target/neighbor instrument audit, source/registry rebuild, coordinator clarification and both partners' 20-row approval record remain outstanding.
 
 No confirmatory AI generation is authorized by this migration.
