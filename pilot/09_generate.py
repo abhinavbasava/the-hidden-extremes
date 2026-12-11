@@ -57,9 +57,9 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 OPUS_MODEL = "claude-opus-5-5"
 OPUS_TRAINING_DATA_CUTOFF = "2026-06"
-OPUS_DEFAULT_EFFORT = "high"
+OPUS_DEFAULT_EFFORT = "max"
 OPUS_DEFAULT_THINKING = "adaptive"
-OPUS_DEFAULT_MAX_TOKENS = 8192
+OPUS_DEFAULT_MAX_TOKENS = 65536
 sys.path.insert(0, HERE)
 from retry_policy import (DEFAULT_MAX_ATTEMPTS, RETRY_POLICY_VERSION, NonRetryableHTTPError,
                           RetryExhausted, InvalidJSONResponse, post_json)
