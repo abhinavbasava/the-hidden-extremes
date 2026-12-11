@@ -683,7 +683,7 @@ plan = {
                    "api_version": API_VERSION if a.provider else None, "max_attempts": MAX_ATTEMPTS,
                    "retry_policy_version": RETRY_POLICY_VERSION,
                    "retry_policy_sha256": RETRY_POLICY_SHA256,
-                   "model_training_cutoff": "2026-06" if a.model == "claude-opus-5-5" else None,
+                   "model_training_cutoff": "2026-06" if a.model == "claude-opus-5-5" else "not_applicable",
                    "settings_note": ("Opus 5.5 selected as the primary Anthropic model (claude-opus-5-5, a pinned "
                                      "dateless model ID). Training-data cutoff: June 2026. Adaptive thinking is "
                                      "always on; temperature is omitted; API version 2026-10-21; provisional "
@@ -714,7 +714,7 @@ plan = {
 # v16.1: freeze the reference-aggregation/method-code audit inputs in the plan.
 plan["memorization_probe"] = {
     "script_sha256": sha("19_memorization_probe.py"),
-    "training_data_cutoff": "2026-06" if a.model == "claude-opus-5-5" else None,
+    "training_data_cutoff": "2026-06" if a.model == "claude-opus-5-5" else "not_applicable",
     "status": "REQUIRED BEFORE CONFIRMATORY GENERATION; no probe result recorded",
 }
 plan["reference_method_audit"] = {

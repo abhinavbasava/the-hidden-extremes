@@ -311,7 +311,7 @@ def run(prompts_path, out, a):
     api_version = resolve_api_version(a)
     retry_sha = sha_file(os.path.join(HERE, "retry_policy.py"))
     script_sha = sha_file(__file__)
-    model_cutoff = OPUS_TRAINING_DATA_CUTOFF if a.model == OPUS_MODEL else None
+    model_cutoff = OPUS_TRAINING_DATA_CUTOFF if a.model == OPUS_MODEL else "not_applicable"
     prompt_sha = sha_file(prompts_path)
     manifest = {"provider": a.provider, "model": a.model, "api_version": api_version,
                 "effort": a.effort, "thinking": a.thinking, "max_tokens": a.max_tokens,

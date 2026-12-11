@@ -115,7 +115,7 @@ if CONFIRM or os.path.exists(a.eval_manifest):
         refuse.append("analysis plan changed since the evaluation manifest froze it")
 GEN = plan.get("generation", {})
 DEFAULT_ANTHROPIC_API_VERSION = "2026-10-21"
-MODEL_TRAINING_CUTOFF = OPUS_TRAINING_DATA_CUTOFF if a.model == OPUS_MODEL else None
+MODEL_TRAINING_CUTOFF = OPUS_TRAINING_DATA_CUTOFF if a.model == OPUS_MODEL else "not_applicable"
 if a.provider == "anthropic":
     API_VERSION = a.api_version or GEN.get("api_version") or DEFAULT_ANTHROPIC_API_VERSION
 else:

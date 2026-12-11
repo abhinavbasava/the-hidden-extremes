@@ -80,7 +80,7 @@ assert r.returncode == 0, r.stderr
 mock_plan = json.load(open(os.path.join(HERE, "analysis_plan.json")))
 mock_plan["generation"].update({
     "provider": "mock", "model": "mock", "api_version": "not_applicable",
-    "model_training_cutoff": None
+    "model_training_cutoff": "not_applicable"
 })
 MOCK_PLAN = os.path.join(tmp, "mock_analysis_plan.json")
 json.dump(mock_plan, open(MOCK_PLAN, "w"), indent=2)
