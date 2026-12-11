@@ -1,43 +1,49 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** December 11, 2026 (Eastern Time). **Main:** v18.2 is merged through PR #8. **Working branch:** claude/v18-release, latest commit afbdf0a. **PR #9** remains an open draft and now carries the Opus 5.5 migration, probe synchronization and mock self-test isolation. **PR #7** remains an open draft and is 39 commits behind main. Do not merge PR #9 until the latest migration commit passes the full engineering gate and the branch is reconciled with main.
+**Snapshot:** December 11, 2026 (Eastern Time). **Main:** v18.2 is merged through PR #8. **Working branch:** `claude/v18-release`, latest commit `b829fc9`. **PR #9** is an open draft carrying the Opus 5.5 migration, stricter token/reliability gates, and the 500-site-day export guard. GitHub currently reports the branch as not mergeable; it needs reconciliation with `main` before any merge. **PR #7** is also an open draft, 39 commits behind `main`, and contains proposed reduced-disclosure reviewer packets. Do not merge either PR until the latest code has passed CI and the review-packet integration is verified.
 
-**Latest verified pre-migration engineering CI:** run #48667559156 passed on code commit dba15ab: 149 unit tests, 31/31 pipeline self-tests, 117/117 fast synthetic E2E checks, 117/117 full synthetic E2E checks, and independent preflight PASS (50 targets, 250 unique prompts). The workflow then committed the engineering manifests as 53b32bc. These checks are software validation, not live AI research results. The uploaded artifact expires December 24, 2026: https://github.com/abhinavbasava/the-hidden-extremes/actions/runs/48667559156.
+**Latest verified v18.2 release gate before the Opus migration:** run [#48667559156](https://github.com/abhinavbasava/the-hidden-extremes/actions/runs/48667559156) passed 149 unit tests, 31/31 pipeline self-tests, 117/117 fast synthetic E2E checks, 117/117 full synthetic E2E checks and independent preflight. These are software checks, not AI research results. Preserve the artifact before its December 24 retention expiry.
 
-**Opus migration CI:** an initial run exposed that the synthetic self-test was still scoring mock output against the real Opus-pinned engineering plan. The self-test has now been changed to create a temporary mock-only plan and matching evaluation manifest, without weakening the real plan. A new run must pass on the latest commit before this migration is described as test-passing.
+**Current migration CI:** run #488716 on older migration commit `94b946c` has passed setup, manifest refresh, preflight, self-test, unit tests and fast synthetic E2E; its full synthetic E2E release gate is still running. Runs queued for later commits have not started. The latest branch head `b829fc9` therefore has **no complete green CI result yet**. Do not describe the Opus migration or new safeguards as fully test-passing, and do not merge PR #9.
 
-**Actual AI research results: none.** No live Opus smoke test, memorization probe, engineering AI generation, or confirmatory AI generation has been completed. No result should be described as evidence that AI can reconstruct PM2.5 extremes.
+**Actual AI research results: none.** No live Opus smoke test, memorization probe, development AI generation, or confirmatory AI generation has been completed. No claim that AI can reconstruct PM2.5 extremes is currently supported by model results.
 
 ## Opus 5.5 model decision and migration
 
-- Primary model selected: Claude Opus 5.5, API ID claude-opus-5-5, a pinned dateless model ID. Haiku outputs will not be mixed into the primary study.
-- Anthropic API version: 2026-10-21; temperature omitted; adaptive thinking always on.
-- Provisional maximum: 8,192 output tokens. The live smoke test must check truncation before any larger run.
-- Engineering default effort: high. Final effort remains unfrozen pending development-only comparison of medium, high, xhigh and max.
-- Training-data cutoff: June 2026. All 2021-2025 primary-study records predate the cutoff, so the memorization probe remains mandatory and a negative result cannot prove absence of contamination.
-- The 2020 engineering frame has 50 distinct target site-days, 250 unique prompts and 750 responses per effort at three repeats. Four effort levels would yield 3,000 response rows, not 3,000 independent environmental observations.
-- The generator and memorization probe now use the same frozen API version and retry policy. The probe records a run manifest, token usage, request IDs and resumable response rows. CI does not make live model calls.
+- Primary model: Claude Opus 5.5, API ID `claude-opus-5-5`; Haiku outputs will not be mixed into the primary study.
+- API version: `2026-10-21`; temperature omitted; adaptive thinking; every live returned model must exactly match the requested pinned ID.
+- **Intended primary effort: Max**, with a 65,536-token starting cap. Medium/high use 8,192; xhigh/max use 65,536. The generator and memorization probe refuse xhigh/max with a smaller cap.
+- The 20-request live configuration smoke is five conditions × four effort levels. It has not been run.
+- The 170-case memorization probe is intended to run at Opus Max/65,536 after the API smoke and before radius selection or development calibration. It has not been run.
+- The 2020 engineering frame contains 50 distinct target site-days and 250 unique prompts. Three repeats × five conditions = 750 response rows per effort; four efforts = 3,000 rows but still only 50 environmental site-days.
+- The four-effort development sweep occurs only after the radius decision and rebuild. It is a sensitivity/operational analysis, **not** an accuracy-based effort-selection exercise: all 2020 targets predate Opus's June 2026 training-data cutoff and may have appeared in training. Max remains the intended primary setting; if it fails technical gates after an adequate cap and rerun, only a documented amendment may move to xhigh.
+- Reliability gates: exact returned-model match, at least 99% strict-JSON parsing in every condition, zero max-token stops, and at least two valid responses out of three per target-condition.
+- The 750 Max responses inside the 3,000-request sweep also serve as the throughput pilot. Do not run a duplicate 750-request pilot.
 
 ## Competition and scientific status
 
-- **Coordinator clarification:** the seven-part email to events@nctsa.org was sent December 9. No reply was found as of December 11. The 500-row interpretation, distinction between the AI-generated dataset and supporting source datasets, and file-delivery requirements remain unresolved.
-- **Episode review:** 56 candidates total: 52 substantive Western candidates and four Southeast scope-only exclusions. Both reviewers still need to independently complete all 56 rows (112 individual reviews); the latest record shows 0 complete.
-- **Radius:** 150 km remains the current configuration. The 150 km versus 200 km decision is not approved.
-- **Protocol approval:** 0/20 rows complete. PROTOCOL_APPROVAL.md remains not approved.
-- **Scientific gates:** target-plus-neighbor T640/T640X audit, human episode adjudication, five-call live Opus smoke test, Opus memorization probe, effort calibration, engineering AI pilot, and final sample rebuild remain outstanding.
-- **Winner benchmarking:** the 2026 national top ten have been reconciled, but the actual top-three national project files/posters are not in the collection. Accessible full portfolio audits include Lucas Weatherwax (2026, national Top 24) and Bothell High School (Washington state first, not national first). Do not present state placements as national placements.
-- **Deliverables:** no final portfolio PDF, poster PDF or six-minute presentation exists. The 2027-2028 event guide requires a six-minute poster presentation and an onsite semifinal challenge for the top 12.
+- **Coordinator clarification:** the seven-part email to `events@nctsa.org` was sent December 9. No reply was found as of December 11. The interpretation of the 500-row rule, the relationship between the AI-generated dataset and supporting source data, and file-delivery requirements remain unresolved.
+- **500-row safeguard:** the confirmatory competition exporter now hard-fails below 500 distinct target site-days and cannot lower that floor. This is a conservative project standard, not a claim that the official guide explicitly requires 500 unique site-days. Engineering and fixture exports remain allowed but are stamped not for submission.
+- **Episode review:** 56 candidates total: 52 substantive Western candidates and four Southeast scope-only exclusions. Both reviewers must independently review all 56 (112 individual reviews); the latest records remain 0 complete. PR #7 proposes chronological reduced-disclosure packets that hide peak values and proposed families. They contain 56 blank rows each, but both partners must agree before use and the merge workflow still needs an integration test.
+- **Radius:** 150 km remains active, not finally approved. New literature makes the 150/200-only comparison insufficient. Evaluate 50, 100, 150 and 200 km using development-year data, with distance-stratified performance. McGuire et al. (2026, [DOI 10.1029/2026JD046306](https://doi.org/10.1029/2026JD046306)) reports strong smoke-type dependence in Colorado: regional-smoke correlations weakened beyond roughly 8 km, while long-range transport retained stronger correspondence up to roughly 50 km. This does not dictate our radius, but 150-200 km must be framed as regional sparse-network reconstruction, not local interpolation.
+- **Reference integrity:** the target-plus-neighbor T640/T640X audit, full method-code inventory and date-ranged EPA Primary Monitor Periods export remain outstanding.
+- **Additional baseline under evaluation:** ordinary kriging is a possible exploratory third conventional comparator, motivated by a 2026 PM2.5 imputation study ([Scientific Reports, DOI 10.1038/s41598-026-55848-4](https://doi.org/10.1038/s41598-026-55848-4)). It must be fitted on development data only and omitted if sparse-neighbor estimates are unstable. IDW remains the primary comparator.
+- **Protocol approval:** 0/20 rows complete. `PROTOCOL_APPROVAL.md` remains not approved.
+- **Winner benchmarking:** the 2026 national top ten have been reconciled. The actual top-three national project files/posters are not in the collection. Accessible full portfolio audits include Lucas Weatherwax (2026, national Top 24) and Bothell High School (Washington state first, not national first). North Carolina's Reagan High School placed third nationally in 2026, making it a relevant local benchmark.
+- **Deliverables:** no final portfolio PDF, one-page poster PDF or six-minute poster talk exists. The guide requires an oral poster presentation for the top 24; the top 12 advance to a two-hour onsite semifinal challenge with a 250-word synopsis and visualization.
 
-## Immediate next steps
+## Competition calendar and immediate next steps
 
-1. Pass the Opus migration CI gate on the latest commit and update PR #9's description with the verified results.
-2. Preserve the successful v18.2 artifact before December 24.
-3. Run a five-request live Opus smoke test, with no confirmatory data involved.
-4. Run development-only effort calibration on the 2020 engineering sample. Compare medium/high/xhigh/max using the same 50 targets, five conditions and three repeats; report accuracy, misses, false alarms, coverage, stability, truncation and token cost.
-5. Freeze one effort setting with a written rationale, then run the memorization probe with exactly that configuration.
-6. Complete independent review of all 56 candidate episodes, reconcile disagreements, decide the radius and rebuild every dependent confirmatory artifact.
-7. Complete the target-plus-neighbor measurement audit and obtain the coordinator's 500-row/file-format clarification.
-8. Complete all 20 approval rows and refreeze. Only then may confirmatory AI generation begin.
+- North Carolina State Conference: **April 15-17, 2027**; registration deadline **February 26, 2027**. Confirm any earlier event-specific project submission deadline with the advisor.
+- National TSA Conference: **June 23-27, 2027**. The national upload window is in May; prepare the portfolio and poster well before it.
+
+1. Finish the Opus migration CI on the latest branch head, resolve mergeability/rebase issues, preserve the v18.2 artifact, and update PR #9 only after verification.
+2. Decide with both partners whether to use PR #7's reduced-disclosure packets; test the merge script with synthetic completed reviews before starting. Then each reviewer independently completes all 56 rows with two distinct sources for each Western keep/merge.
+3. After approval of the API budget, run the 20-request Opus configuration smoke and 170-case Max memorization probe. No confirmatory data are involved.
+4. Run the 50/100/150/200 km radius sensitivity on 2018-2020 development data; complete the target-plus-neighbor instrument audit and obtain the primary-monitor-period export. Choose the radius jointly and rebuild every dependent artifact.
+5. Run the 3,000-request four-effort development sensitivity sweep after the radius rebuild. Max is the intended primary; do not select effort by lowest 2020 error.
+6. Obtain the coordinator's written 500-row/file-delivery clarification, complete all 20 approval rows, finalize a reviewed 2021-2025 frame with at least 500 distinct site-days under the conservative project standard, and refreeze every hash.
+7. Only after approval, run confirmatory generation and analysis. Then complete the portfolio, poster, six-minute oral presentation and timed onsite semifinal drills.
 
 ## Historical v18.2 snapshot (December 8, 2026; superseded by the current status above)
 
