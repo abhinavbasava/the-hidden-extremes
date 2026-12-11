@@ -187,20 +187,21 @@
   "collocated_table": "reused from file",
   "repeats": 3,
   "generation": {
-    "provider": null,
-    "model": null,
-    "temperature": null,
-    "max_tokens": null,
+    "provider": "anthropic",
+    "model": "claude-opus-5-5",
+    "temperature": "omit",
+    "max_tokens": 8192,
     "order_seed": null,
     "repeats": 3,
     "effort": null,
-    "thinking": null,
-    "api_version": null,
+    "thinking": "adaptive",
+    "api_version": "2026-10-21",
     "max_attempts": 3,
     "retry_policy_version": "anthropic_http_retry_v1",
     "retry_policy_sha256": "7983ecba10cad1b5b7c7b80f637d26b3566300400c67743cb28c0c02fb402826",
-    "settings_note": "v18.2: Anthropic API version is explicitly frozen; the current recommended version 2026-10-21 removes temperature, top_p and top_k. Claude Haiku 5.5 also requires sampling parameters to be omitted. Haiku 5.5 uses adaptive thinking by default; thinking disabled is supported only at effort high or below. Thinking tokens count toward max_tokens. A live smoke test must verify text answers, no max_tokens stops and the returned model ID before confirmatory generation.",
-    "generator_sha256": "ed7da5fb58a9839c06e7a96aec832b49e77cff910a27838726d4dd96ba0f690a",
+    "model_training_cutoff": "2026-06",
+    "settings_note": "Opus 5.5 selected as the primary Anthropic model (claude-opus-5-5, a pinned dateless model ID). Training-data cutoff: June 2026. Adaptive thinking is always on; temperature is omitted; API version 2026-10-21; provisional max_tokens 8192. Effort remains deliberately unfrozen for development-only calibration across medium/high/xhigh/max before confirmatory approval. No confirmatory generation is authorized by this engineering plan.",
+    "generator_sha256": "3cba3139bf7bf692258b6601d1b06869dc8a7f0d71bd0668bff0f625d5c34ad7",
     "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
     "tools": "none (no browsing, retrieval or code execution)",
     "retry_policy": {
@@ -223,7 +224,7 @@
   "approval": {
     "status": "not approved",
     "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
-    "record_sha256": "f98b3e77ed6ea35f4516c2598e1ef659fcb2641bb699af7a585feef982b1d3fe",
+    "record_sha256": "7b669e0a911ba551baae4a0da3a095f5c9aba352f9fc5b21f1db20c64cb2f4b1",
     "note": "a hash proves a file did not change; only the dated approval record shows who agreed"
   },
   "availability": "a target x condition counts only if >= 2 of 3 repeats parse; value = median",
@@ -231,6 +232,11 @@
   "out_of_range_policy": "v12: any finite JSON number >= 0 is the model's answer and is kept as given; values above 1,000 ug/m3 are counted and listed by the scorer, never edited; strings, booleans, negatives and prose do not parse (unavailable)",
   "negative_readings": "EPA values kept as measured (may be slightly negative); AI values must be >= 0 to parse",
   "validation_language": "the 2018-2020 comparator results are model-selection validation, not an independent test",
+  "memorization_probe": {
+    "script_sha256": "c3562a2fd0245349bd2bd27e84027bb9ffc3df3d15e849f6a2e70fd2b43dbd06",
+    "training_data_cutoff": "2026-06",
+    "status": "REQUIRED BEFORE CONFIRMATORY GENERATION; no probe result recorded"
+  },
   "reference_method_audit": {
     "epa_method_table_source": "https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html",
     "epa_method_table_snapshot": "2026-12-01",
