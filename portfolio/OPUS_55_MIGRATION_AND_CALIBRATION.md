@@ -17,7 +17,7 @@ Use Claude Opus 5.5 for every primary-study AI condition. Do not mix Haiku or an
 - Base API pricing: $4 per million input tokens and $20 per million output tokens. Actual cost must be computed from returned usage fields; thinking tokens count toward output usage.
 - API version: 2026-10-21.
 - Temperature: omit.
-- Provisional max_tokens: 8,192. Increase only if the live smoke test or calibration shows truncation.
+- Starting max_tokens caps: 8,192 for medium/high and 65,536 for xhigh/max. The latter follows Anthropic's recommendation because thinking and visible output share the hard token cap. These remain starting caps until an effort-specific smoke test confirms zero truncation.
 
 Official references:
 - https://platform.claude.com/docs/en/models/opus-5-5/overview
@@ -34,7 +34,7 @@ Post-cutoff records remain a separate temporal validation and must never be mixe
 
 ## 3. Effort calibration on development data only
 
-The 2020 engineering sample has 50 target site-days and 250 unique prompts across the five fixed conditions. Use the exact same 50 targets, prompts, baselines and reference observations for each effort level.
+The 2020 engineering sample has 50 target site-days and 250 unique prompts across the five fixed conditions. Use the exact same 50 targets, prompts, baselines and reference observations for each effort level. The current 2020 prompts were built under the 150 km neighbor configuration; do not run the 3,000-request calibration until the radius decision is made and the 2020 prompts, baselines and manifests are rebuilt under the chosen configuration.
 
 | Effort | Requests | Response rows |
 |---|---:|---:|
@@ -65,17 +65,17 @@ Use separate output files and manifests for each effort. Use predeclared distinc
 
 ### Effort selection rule
 
-First apply technical reliability gates: exact returned model, complete three-repeat grid, at least 95% parse-valid answers, and no more than 5% max-token stops. Choose the highest effort that passes those gates (max, then xhigh, then high, then medium). If the highest effort has a material adverse accuracy/false-alarm trade-off on the 2020 development data, report the full trade-off and document the decision before confirmatory data are touched. Do not select effort using 2021-2025 results.
+First apply technical reliability gates: exact returned model on every live request, a complete three-repeat grid, at least 99% strict-JSON parse-valid answers in every condition, zero max-token stops, and at least two valid repeats in every target-condition. For effort selection, use only the 40 Western development targets; the 10 Southeast scope-check targets are reported separately and do not influence the primary selection. Select the effort with the lowest region-day-weighted balanced error for primary arm_b, defined as one-half the high-day miss rate plus one-half the low-day false-alarm rate. Missing high predictions count as misses; missing low predictions count as alarms for this selection metric. If two settings are within one percentage point of the best balanced error, choose the higher effort. Report MAE, RMSE, bias, availability, repeat spread, tokens, latency and estimated cost for all four efforts. Do not tune prompts or thresholds or use 2021-2025 outcomes to select effort.
 
 These are engineering/calibration results, not confirmatory findings.
 
-## 4. Five-request live smoke test
+## 4. Twenty-request live configuration smoke test
 
-Before the full calibration, send five requests, one for each condition, using a single 2020 target and the proposed Opus configuration. Confirm API acceptance, adaptive thinking and effort, absent temperature, exact returned model, request IDs, usage metadata, strict JSON parsing, no max_tokens stops, and recorded retry attempts. The five smoke-test requests are excluded from all research datasets and results.
+Before the full calibration, send one request for each of five conditions at each of the four effort levels: 20 requests total. Use 8,192 for medium/high and 65,536 for xhigh/max. This can test the API contract before the radius decision, but because the current prompts use the 150 km context, it does not validate the final rebuilt prompts. Confirm API acceptance, adaptive thinking and effort, absent temperature, exact returned model, request IDs, usage metadata, strict JSON parsing, zero max_tokens stops, and recorded retry attempts. These 20 smoke-test requests are excluded from all research datasets and results.
 
 ## 5. Memorization probe
 
-Run 19_memorization_probe.py before any primary generation, using the same model, effort, thinking, API version, token cap and retry policy as the selected generation configuration.
+After radius selection, prompt rebuild and effort calibration, run 19_memorization_probe.py before any primary generation, using the same model, selected effort, effort-specific token cap, thinking, API version and retry policy as the selected generation configuration.
 
 The probe includes EPA feature-completion prompts with withheld exact values, historical header continuation, an Iris positive control, permutation-null expectations, optional post-cutoff EPA rows dated after June 2026, and optional site/date pairs from the final reviewed frame without target values.
 
@@ -85,7 +85,7 @@ A failed Iris positive control or inadequate parse/truncation performance makes 
 
 The engineering sample has 50 distinct site-days. Three repeats across five conditions yield 750 AI response rows at one effort, but those are repeated model outputs, not 750 independent environmental observations. Four effort levels yield 3,000 response rows but still only 50 distinct site-days.
 
-The official 2027-2028 guide and annual theme language leave an unresolved question about whether the 500-row threshold applies to the source dataset, the AI-generated dataset, or a particular submitted artifact. The coordinator email was sent December 9 and has not yet received a reply. Do not inflate row counts by treating repeats as independent observations. The final confirmatory sample and the coordinator's answer must determine the submitted dataset structure.
+The official 2027-2028 guide requires a data source with at least 500 rows, while the annual theme separately asks for one AI-generated dataset. The coordinator email was sent December 9 and has not yet received a reply on exactly which artifact the row threshold applies to. The competition exporter now applies a conservative project floor of 500 distinct target site-days; this is stricter than claiming the guide explicitly requires 500 unique site-days. Never inflate counts by treating repeats or conditions as independent environmental observations. The final confirmatory sample must produce at least 500 unique target site-days unless the coordinator provides a different written interpretation.
 
 ## 7. Confirmatory hold
 
