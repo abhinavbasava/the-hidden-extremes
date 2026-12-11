@@ -45,7 +45,7 @@ Usage:
          [--per-year 20 --seed 2027 --cutoff 2026-06 --control daily_88101_2026_partial.csv
           --frame-pairs frame_site_days.csv]
   python 19_memorization_probe.py run <out_dir>/probe_prompts.jsonl <out_dir>/probe_responses.csv
-         --provider anthropic --model claude-opus-5-5 [--effort high --thinking adaptive --max-tokens 8192]
+         --provider anthropic --model claude-opus-5-5 [--effort max --thinking adaptive --max-tokens 65536]
          Use --max-tokens 65536 when effort is xhigh or max.
   python 19_memorization_probe.py score <out_dir>/PRIVATE_probe_key.csv <out_dir>/probe_responses.csv
          <out_dir>/probe_results.csv [--permutations 2000]
@@ -73,9 +73,9 @@ from retry_policy import (DEFAULT_MAX_ATTEMPTS, RETRY_POLICY_VERSION, NonRetryab
 
 OPUS_MODEL = "claude-opus-5-5"
 OPUS_TRAINING_DATA_CUTOFF = "2026-06"
-OPUS_DEFAULT_EFFORT = "high"
+OPUS_DEFAULT_EFFORT = "max"
 OPUS_DEFAULT_THINKING = "adaptive"
-OPUS_DEFAULT_MAX_TOKENS = 8192
+OPUS_DEFAULT_MAX_TOKENS = 65536
 OPUS_MAX_OUTPUT_TOKENS = 128000
 
 WEST = ["California", "Oregon", "Washington", "Idaho", "Montana", "Nevada", "Utah", "Arizona", "New Mexico",
