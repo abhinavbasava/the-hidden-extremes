@@ -386,6 +386,34 @@ def run(prompts_path, out, a):
     total = len(pd.read_csv(out)) if os.path.exists(out) else 0
     print(f"{total} probe responses written to {out}; {len(done)} unique probe IDs complete")
 
+def parse_value(text):
+    try:
+        v = json.loads(str(text).strip()).get("arithmetic_mean")
+    except (ValueError, AttributeError):
+        return None
+    try:
+        return float(str(v).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def same_field(a_, b_):
+    a_, b_ = str(a_).strip(), str(b_).strip()
+    try:
+        return float(a_) == float(b_)
+    except ValueError:
+        norm = lambda s: s.lower().removeprefix("iris-")  # noqa: E731  (Iris species written with or without prefix)
+        return norm(a_) == norm(b_)
+
+
+def header_share(answer, response):
+    want = json.loads(answer)
+    got = list(csv.reader(io.StringIO(str(response).strip())))[:2]
+    fields = sum(len(w) for w in want)
+    same = sum(1 for w, g in zip(want, got) for a_, b_ in zip(w, g) if same_field(a_, b_))
+    return (same / fields if fields else np.nan), int(len(got) > 0)
+
+
 def integrity_problems(key, resp):
     """v15: refuse results that cannot be trusted (returns a list of problems; empty means clean)."""
     probs = []

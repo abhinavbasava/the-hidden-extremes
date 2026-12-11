@@ -139,6 +139,7 @@ FROZEN_PLAN_ALL = {
         "thinking": "adaptive",
         "api_version": "2026-10-21",
         "max_attempts": 3,
+        "model_training_cutoff": "2026-06",
         "retry_policy_version": "anthropic_http_retry_v1",
         "retry_policy_sha256": RETRY_POLICY_SHA,
         "generator_sha256": "generator-sha",
