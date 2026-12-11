@@ -30,10 +30,11 @@ analysis_plan.json beside this script) the generator checks, BEFORE any request:
     max_tokens, repeats, order_seed, effort, thinking, API version, max attempts and retry-policy code hash) matches this command
   - v13: only text blocks count as the answer; thinking blocks are ignored, and
     stop_reason is kept so the validator can refuse runs cut off by max_tokens
-  - confirmatory mode only: the plan fixes every setting, this script's SHA-256
-    matches the plan, PROTOCOL_APPROVAL.md says "approved" and still has the
-    hash the plan froze, the provider is not mock, and every response's
-    returned model equals the requested snapshot (the run stops on a mismatch)
+  - every live Anthropic request: the returned model must equal the requested
+    pinned model ID; a mismatch stops engineering calibration and confirmatory runs
+  - confirmatory mode additionally: the plan fixes every setting, this script's
+    SHA-256 matches the plan, PROTOCOL_APPROVAL.md says "approved" and still has
+    the hash the plan froze, and the provider is not mock
 Approval at scoring alone came too late: a confirmatory run could be spent
 before anyone noticed it was unapproved.
 
