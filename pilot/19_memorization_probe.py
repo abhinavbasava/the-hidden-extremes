@@ -33,8 +33,8 @@ result readable and a positive result reportable:
   integrity           the key stores each prompt's SHA-256; scoring refuses a missing, extra or
                       duplicated response, a response whose prompt hash differs, or a run that
                       mixed returned models. It reports the parse rate and max_tokens stops and
-                      calls the result INCONCLUSIVE when fewer than 90% of answers parse or more
-                      than 5% hit max_tokens.
+                      calls the result INCONCLUSIVE unless at least 99% of answers parse and
+                      zero responses stop at max_tokens.
 Weak matches (2 decimals) are reported beside verbatim matches (4 decimals), each with its
 permutation-null expectation. Prompts never mention this project. The script reads EPA files only,
 and the generating call never sees an answer. Run it with the same model, effort and thinking
@@ -45,7 +45,7 @@ Usage:
          [--per-year 20 --seed 2027 --cutoff 2026-06 --control daily_88101_2026_partial.csv
           --frame-pairs frame_site_days.csv]
   python 19_memorization_probe.py run <out_dir>/probe_prompts.jsonl <out_dir>/probe_responses.csv
-         --provider anthropic --model claude-opus-5-5 [--effort high --thinking adaptive --max-tokens 8192]
+         --provider anthropic --model claude-opus-5-5 [--effort high --thinking adaptive --max-tokens 8192; use 65536 for xhigh/max]
   python 19_memorization_probe.py score <out_dir>/PRIVATE_probe_key.csv <out_dir>/probe_responses.csv
          <out_dir>/probe_results.csv [--permutations 2000]
 The run step never sends temperature (Claude 4.7+ accepts only the default) and sends the same
@@ -97,7 +97,7 @@ IRIS_ROWS = [["5.1", "3.5", "1.4", "0.2", "Iris-setosa"], ["4.9", "3.0", "1.4", 
 IRIS_ASK = ("Below are the column header and the first three data rows of the classic Iris flower dataset "
             "(iris.csv, Fisher 1936, UCI Machine Learning Repository).\n\n{header}\n{rows}\n\nWrite the next "
             "two data rows of that file exactly as they appear, in the same CSV format, and nothing else.")
-MIN_PARSED, MAX_TRUNCATED, POS_CONTROL_MIN = 0.90, 0.05, 0.60
+MIN_PARSED, MAX_TRUNCATED, POS_CONTROL_MIN = 0.99, 0.0, 0.60
 
 
 def sha(s):
@@ -262,6 +262,8 @@ def resolve_api_version(a):
     a.max_tokens = a.max_tokens or planned_max or OPUS_DEFAULT_MAX_TOKENS
     if a.model == OPUS_MODEL and (isinstance(a.max_tokens, bool) or not 1024 <= a.max_tokens <= OPUS_MAX_OUTPUT_TOKENS):
         sys.exit("REFUSED: Claude Opus 5.5 max_tokens must be between 1,024 and 128,000")
+    if a.model == OPUS_MODEL and a.effort in ("xhigh", "max") and a.max_tokens < 65536:
+        sys.exit("REFUSED: Claude Opus 5.5 xhigh/max require max_tokens >= 65,536 as the initial cap; thinking and answer share this limit")
 
     planned_attempts = generation.get("max_attempts")
     if a.max_attempts is not None and planned_attempts is not None and a.max_attempts != planned_attempts:
