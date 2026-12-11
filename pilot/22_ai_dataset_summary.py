@@ -71,7 +71,9 @@ def integrity_problems(g, prm, man, allow_mock=False):
         p.append(f"grid mismatch with prompts x repeats: {len(expected - set(got))} missing, "
                  f"{len(set(got) - expected)} unexpected")
     for col, mk in [("provider", "provider"), ("requested_model", "model"), ("temperature", "temperature"),
+                      ("max_tokens", "max_tokens"), ("effort", "effort"), ("thinking", "thinking"),
                       ("api_version", "api_version"), ("max_attempts", "max_attempts"),
+                      ("model_training_cutoff", "model_training_cutoff"),
                       ("retry_policy_version", "retry_policy_version"), ("retry_policy_sha256", "retry_policy_sha256")]:
         if col not in g or g[col].nunique() != 1 or g[col].iloc[0] != man.get(mk):
             p.append(f"{col} is missing, varies across rows or differs from the run manifest")

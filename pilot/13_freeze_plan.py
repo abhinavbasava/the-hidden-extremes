@@ -123,7 +123,8 @@ ap.add_argument("--stress", default="rare_effect_stress.csv")
 # a confirmatory freeze refuses unless every one is fixed and PROTOCOL_APPROVAL.md says "approved".
 ap.add_argument("--mode", choices=["engineering_pilot", "confirmatory"], default="engineering_pilot")
 ap.add_argument("--provider", choices=["anthropic", "openai"], default=None)
-ap.add_argument("--model", default=None, help="exact dated snapshot ID, never an alias")
+ap.add_argument("--model", default=None,
+                help="exact pinned model ID; Claude 4.6+ dateless IDs are pinned snapshots, not moving aliases")
 ap.add_argument("--temperature", type=lambda s: "omit" if str(s).lower() == "omit" else float(s), default=None,
                 help='a number, or "omit" for models that take no temperature (Claude 4.6 generation and later)')
 ap.add_argument("--max-tokens", type=int, default=None)
@@ -190,6 +191,7 @@ if a.refresh_code_hashes_only:
         "aggregate_lib_sha256": "aggregate_lib.py",
         "generator_sha256": "09_generate.py",
         "retry_policy_sha256": "retry_policy.py",
+        "memorization_probe_sha256": "19_memorization_probe.py",
     }
     changed = {}
     for field, file_path in code_files.items():
@@ -681,13 +683,13 @@ plan = {
                    "api_version": API_VERSION if a.provider else None, "max_attempts": MAX_ATTEMPTS,
                    "retry_policy_version": RETRY_POLICY_VERSION,
                    "retry_policy_sha256": RETRY_POLICY_SHA256,
-                   "settings_note": ("v18.2: Anthropic API version is explicitly frozen; the current recommended "
-                                     "version 2026-10-21 removes temperature, top_p and top_k. Claude Haiku 5.5 "
-                                     "also requires sampling parameters to be omitted. Haiku 5.5 uses adaptive "
-                                     "thinking by default; thinking disabled is supported only at effort high or "
-                                     "below. Thinking tokens count toward max_tokens. A live smoke test must "
-                                     "verify text answers, no max_tokens stops and the returned model ID before "
-                                     "confirmatory generation."),
+                   "model_training_cutoff": "2026-06" if a.model == "claude-opus-5-5" else None,
+                   "settings_note": ("Opus 5.5 selected as the primary Anthropic model (claude-opus-5-5, a pinned "
+                                     "dateless model ID). Training-data cutoff: June 2026. Adaptive thinking is "
+                                     "always on; temperature is omitted; API version 2026-10-21; provisional "
+                                     "max_tokens 8192. Effort remains deliberately unfrozen for development-only "
+                                     "calibration across medium/high/xhigh/max before confirmatory approval. "
+                                     "No confirmatory generation is authorized by this engineering plan."),
                    "generator_sha256": sha("09_generate.py"), "design_config_sha256": config_sha(),
                    "tools": "none (no browsing, retrieval or code execution)",
                    "retry_policy": {"version": RETRY_POLICY_VERSION,
@@ -710,6 +712,11 @@ plan = {
     "validation_language": "the 2018-2020 comparator results are model-selection validation, not an independent test",
 }
 # v16.1: freeze the reference-aggregation/method-code audit inputs in the plan.
+plan["memorization_probe"] = {
+    "script_sha256": sha("19_memorization_probe.py"),
+    "training_data_cutoff": "2026-06" if a.model == "claude-opus-5-5" else None,
+    "status": "REQUIRED BEFORE CONFIRMATORY GENERATION; no probe result recorded",
+}
 plan["reference_method_audit"] = {
     "epa_method_table_source": "https://aqs.epa.gov/aqsweb/documents/codetables/methods_criteria.html",
     "epa_method_table_snapshot": EPA_METHODS_SNAPSHOT,
@@ -797,6 +804,7 @@ em.update({"design_config_frozen_sha256": config_sha(),
            "aggregate_lib_sha256": sha("aggregate_lib.py"),
            "generator_sha256": sha("09_generate.py"),
            "retry_policy_sha256": sha("retry_policy.py"),
+           "memorization_probe_sha256": sha("19_memorization_probe.py"),
            "raw_sources_manifest_sha256": sha("raw_sources_manifest.csv"), "prompts_sha256": sha(a.prompts),
            "plan_frozen_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
 json.dump(em, open(a.eval_manifest, "w"), indent=2)
