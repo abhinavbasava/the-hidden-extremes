@@ -45,7 +45,8 @@ Usage:
          [--per-year 20 --seed 2027 --cutoff 2026-06 --control daily_88101_2026_partial.csv
           --frame-pairs frame_site_days.csv]
   python 19_memorization_probe.py run <out_dir>/probe_prompts.jsonl <out_dir>/probe_responses.csv
-         --provider anthropic --model claude-opus-5-5 [--effort high --thinking adaptive --max-tokens 8192; use 65536 for xhigh/max]
+         --provider anthropic --model claude-opus-5-5 [--effort high --thinking adaptive --max-tokens 8192]
+         Use --max-tokens 65536 when effort is xhigh or max.
   python 19_memorization_probe.py score <out_dir>/PRIVATE_probe_key.csv <out_dir>/probe_responses.csv
          <out_dir>/probe_results.csv [--permutations 2000]
 The run step never sends temperature (Claude 4.7+ accepts only the default) and sends the same
