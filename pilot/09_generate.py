@@ -312,9 +312,9 @@ try:
             continue
         inp = inputs.loc[p["target_id"]]
         res = call(p["prompt"], inp, rng)
-        if CONFIRM and str(res["returned_model"]) != a.model:
+        if a.provider == "anthropic" and str(res["returned_model"]) != a.model:
             flush()
-            sys.exit(f"STOPPED: provider returned model {res['returned_model']!r}, not the frozen snapshot "
+            sys.exit(f"STOPPED: Anthropic returned model {res['returned_model']!r}, not the requested pinned model "
                      f"{a.model!r}. Nothing was written for this request.")
         v, ok = parse(res["raw_response"])
         buf.append({"record_id": f"{p['target_id']}_{p['generation_condition']}_r{rep}",
