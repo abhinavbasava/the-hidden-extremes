@@ -1,6 +1,7 @@
 """v15 (ChatGPT v14 audit, P0): the memorization probe's controls and integrity checks.
 Synthetic EPA-shaped files; no API calls."""
 import json
+import os
 import subprocess
 import sys
 
@@ -10,8 +11,9 @@ import pytest
 from test_v14_probe import COLS, SCRIPT, fake_file
 
 
-def run(*args, check=True):
-    p = subprocess.run([sys.executable, SCRIPT, *args], capture_output=True, text=True)
+def run(*args, check=True, env=None):
+    p = subprocess.run([sys.executable, SCRIPT, *args], capture_output=True, text=True,
+                       env={**os.environ, **(env or {})})
     if check and p.returncode:
         raise AssertionError(p.stdout + p.stderr)
     return p
@@ -143,6 +145,8 @@ def test_probe_api_version_defaults_to_main_generator_and_is_recorded(built):
         "--provider", "mock", "--model", "m")
     d = pd.read_csv(out / "api.csv", dtype=str)
     assert set(d.api_version) == {"2026-10-21"}
+    assert set(d.effort) == {"high"} and set(d.thinking) == {"adaptive"}
+    assert set(d.max_tokens) == {"8192"}
 
 
 def test_probe_uses_frozen_api_version_and_refuses_mismatch(built, tmp_path):
@@ -174,3 +178,39 @@ def test_integrity_rejects_single_wrong_returned_model(built):
     p = run("score", str(out / "PRIVATE_probe_key.csv"), str(out / "wrong-model.csv"),
             str(out / "x.csv"), check=False)
     assert p.returncode and "different from the requested model" in p.stderr
+
+
+
+def test_opus_probe_max_effort_is_supported_and_run_is_resumable(built):
+    out, prompts, key = built
+    target = out / "opus_max.csv"
+    args = ("run", str(out / "probe_prompts.jsonl"), str(target),
+            "--provider", "mock", "--model", "claude-opus-5-5", "--effort", "max")
+    run(*args)
+    first = pd.read_csv(target, dtype=str)
+    manifest = json.loads((out / "opus_max.csv.manifest.json").read_text())
+    assert len(first) == len(prompts)
+    assert set(first.returned_model) == {"claude-opus-5-5"}
+    assert set(first.effort) == {"max"}
+    assert set(first.thinking) == {"adaptive"}
+    assert set(first.max_tokens) == {"8192"}
+    assert set(first.model_training_cutoff) == {"2026-06"}
+    assert manifest["retry_policy_version"] == "anthropic_http_retry_v1"
+    run(*args)
+    second = pd.read_csv(target, dtype=str)
+    assert len(second) == len(first)
+    assert second.probe_id.is_unique
+
+
+def test_opus_probe_refuses_disabled_thinking_before_network_call(built, tmp_path):
+    out, prompts, key = built
+    plan = tmp_path / "opus_plan.json"
+    plan.write_text(json.dumps({"generation": {
+        "provider": "anthropic", "model": "claude-opus-5-5",
+        "api_version": "2026-10-21", "effort": None, "thinking": None
+    }}))
+    p = run("run", str(out / "probe_prompts.jsonl"), str(out / "disabled.csv"),
+            "--provider", "anthropic", "--model", "claude-opus-5-5",
+            "--thinking", "disabled", "--plan", str(plan),
+            env={"ANTHROPIC_API_KEY": "test-only"}, check=False)
+    assert p.returncode and "requires adaptive thinking" in p.stderr
