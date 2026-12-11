@@ -1,7 +1,7 @@
 # The Hidden Extremes: Current Confirmatory Protocol
 
-**Version:** v16.1 engineering draft  
-**Last reconciled:** December 2, 2026  
+**Version:** v18.2 engineering draft, Opus 5.5 migration  
+**Last reconciled:** December 11, 2026  
 **Status:** NOT APPROVED. No confirmatory AI generation has been authorized or completed.  
 **Source of truth:** `pilot/design_config.json`, `pilot/analysis_plan.json`, `PROTOCOL_APPROVAL.md`, and the frozen registry/sample manifests. This document explains the design; it does not override those files.
 
@@ -93,3 +93,28 @@ Two reviewers independently adjudicate all 56 candidate episodes without seeing 
 Only `pilot/22_ai_dataset_summary.py` in its default mode produces the competition dataset, and only from an
 approved confirmatory plan, live-transport rows and a passing validator postflight. Engineering-pilot and
 fixture exports are stamped NOT_FOR_SUBMISSION on every row.
+
+
+## 8. Primary model and Opus 5.5 calibration (engineering draft; not approved)
+
+The selected primary model is **Claude Opus 5.5**, API model ID claude-opus-5-5. Anthropic documents this dateless ID as a pinned model snapshot, not a moving alias. All five experimental conditions use the same Opus model. Haiku outputs are not mixed into the primary study.
+
+- Anthropic API version: 2026-10-21.
+- Temperature: omitted.
+- Thinking: adaptive, always on. Opus 5.5 does not support disabling thinking or between_tools.
+- Maximum output: 8,192 tokens provisionally. This is an engineering cap, not the model's maximum capability; a live smoke test must verify that no answers are cut off.
+- Effort: deliberately not frozen yet. Development-only calibration compares medium, high, xhigh and max on the 2020 engineering set. The current command-line default high is only a pilot default, not the confirmatory choice.
+- Repeats: three independent fresh requests per target-condition, no conversation history.
+- Model training-data cutoff: June 2026. Every 2021-2025 primary-study year predates this cutoff, so historical memorization remains a live validity threat.
+
+The 2020 engineering sample contains 50 target site-days and 250 unique prompts. At three repeats across five conditions, one effort level produces 750 raw model responses. Four effort levels produce 3,000 raw responses, but still only 50 distinct environmental target site-days. Repeated generations are not independent environmental observations and must not be represented as such.
+
+Before confirmatory generation:
+1. Complete a five-request live Opus smoke test and verify returned model, valid JSON, token usage, request IDs and stop reasons.
+2. Complete the effort calibration using only the 2020 development sample. Report parse rate, truncation, PM2.5 error, high-day misses, low-day false alarms, repeat variability, and actual token cost for every effort.
+3. Select and freeze one effort setting with a written rationale. Do not use 2021-2025 outcomes to tune it.
+4. Run the memorization probe with the same Opus model, effort, thinking and API version as the selected generation configuration. Include the Iris positive control, permutation null, and post-cutoff EPA controls where eligible.
+5. Preserve the distinction between a negative memorization test and proof of no contamination. A failed positive control or inadequate parse/truncation rate makes the probe inconclusive.
+6. Both partners must approve the final model settings and the complete scientific protocol before confirmatory generation.
+
+The 2021-2025 confirmatory frame, episode adjudication, radius decision, reference-measurement audit, sample design, and the coordinator's interpretation of the 500-row requirement remain unresolved. This model migration does not authorize confirmatory generation.

@@ -15,14 +15,14 @@ weighting and a contextual regression)?
 | `research-audits/` | Independent audits (ChatGPT) with their scripts and outputs |
 | `research/` | Research register (every source, its use, who verified it how), topic audits, and `FUTURE_WORK_MAP.md` (what the literature says is open and what this project answers) |
 | `figures/` | Portfolio figures regenerated from repo files, with a ledger of every number drawn; `radius_200km/` holds the same figures at 200 km for the radius decision |
-| `portfolio/` | Portfolio drafts: data dictionary (built from the data by `make_data_dictionary.py`), datasheet scaffold, coordinator email; v15: which rows each number comes from, the validated poster case, the Dec 15 decisions and the optional post-cutoff Study 2 |
+| `portfolio/` | Portfolio drafts, data dictionary, datasheet scaffold, coordinator email, and the Opus 5.5 migration/calibration record (`OPUS_55_MIGRATION_AND_CALIBRATION.md`) |
 | `semifinal/` | Semifinal practice plan and drill records |
 | `WEAKNESSES.md` | Red-team register: every known reason this entry could fall short |
 | `PROJECT_STATUS.md` | Current state, blockers and decisions. Read first |
 | `portfolio/SOURCE_RESTORATION_REPORT.md` | v17: raw EPA/NOAA sources restored and hash-verified; comparator rebuild |
 | `portfolio/THREATS_SCHEDULE_TASKS.md` | v17: ranked threats, dated schedule, who does what |
 | `portfolio/WINNERS_AND_RUBRIC_DEC5.md` | v17: verified national placements and the 230-point scoring matrix |
-| `CURRENT_PROTOCOL.md` | Consolidated v16.1 engineering protocol draft; not approved for confirmatory generation |
+| `CURRENT_PROTOCOL.md` | Consolidated v18.2 engineering protocol draft with Opus 5.5 migration; not approved for confirmatory generation |
 | `V16_1_APPLY.md` | Instructions for applying the v16.1 patch to the exact PR #4 base tree |
 | `AGENTS.md` | Rules for any AI session in this repo |
 | `PROTOCOL_APPROVAL.md` | Dated, itemized sign-off by both partners (20 rows); in confirmatory mode the freeze refuses unless every row is dated by both and matches what is frozen |

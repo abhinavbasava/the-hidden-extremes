@@ -39,7 +39,7 @@ snapshot, the registry SHA-256 and the sampling seed. Paste the values that
 | Episode list, low-day footprint rule and family registry (file names and SHA-256) | | | |
 | Localized-extremes supplement: adopt (separate review, excludes primary site-days) or defer, decided before any AI output | | | |
 | Sampling design: strata, caps (low cap; open-high cap or "all" for a census of highs, PROPOSED v14; ceiling highs always census), seed, inclusion probabilities | | | |
-| Generation: provider, exact pinned model ID, temperature (or "omit" where the model requires it), effort, thinking mode, max tokens, repeats, order seed | | | |
+| Generation: Anthropic; Claude Opus 5.5 (claude-opus-5-5, pinned dateless model ID); API 2026-10-21; temperature omitted; adaptive thinking; 8,192 provisional max tokens; 3 repeats; effort selected after 2020-only medium/high/xhigh/max calibration; June 2026 training-data cutoff | | | |
 | Budget (number of requests, estimated cost) | | | |
 | Prompts (file SHA-256) | | | |
 | Comparator predictions (file SHA-256) | | | |

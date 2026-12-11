@@ -1,10 +1,45 @@
 # The Hidden Extremes | PROJECT_STATUS
 
-**Snapshot:** December 8, 2026 (Eastern Time). **Working branch:** `claude/v18-release`, PR #6, updated with the v18.2 audit patch. **PR #6 remains open and unmerged.** `main` remains v13; PRs #2–#6 are open. PR #6 targets `main` and contains the v14–v18.1 release history; do not merge the stacked PRs separately without reconciling the branch history.
+**Snapshot:** December 11, 2026 (Eastern Time). **Main:** v18.2 is merged through PR #8. **Working branch:** claude/v18-release, latest commit afbdf0a. **PR #9** remains an open draft and now carries the Opus 5.5 migration, probe synchronization and mock self-test isolation. **PR #7** remains an open draft and is 39 commits behind main. Do not merge PR #9 until the latest migration commit passes the full engineering gate and the branch is reconciled with main.
 
-**Actual AI research results: none.** No live smoke test, memorization probe, engineering AI pilot or confirmatory AI generation has been completed.
+**Latest verified pre-migration engineering CI:** run #48667559156 passed on code commit dba15ab: 149 unit tests, 31/31 pipeline self-tests, 117/117 fast synthetic E2E checks, 117/117 full synthetic E2E checks, and independent preflight PASS (50 targets, 250 unique prompts). The workflow then committed the engineering manifests as 53b32bc. These checks are software validation, not live AI research results. The uploaded artifact expires December 24, 2026: https://github.com/abhinavbasava/the-hidden-extremes/actions/runs/48667559156.
 
-## v18.2: latest audit patch and truthful readiness (Dec 8, 2026)
+**Opus migration CI:** an initial run exposed that the synthetic self-test was still scoring mock output against the real Opus-pinned engineering plan. The self-test has now been changed to create a temporary mock-only plan and matching evaluation manifest, without weakening the real plan. A new run must pass on the latest commit before this migration is described as test-passing.
+
+**Actual AI research results: none.** No live Opus smoke test, memorization probe, engineering AI generation, or confirmatory AI generation has been completed. No result should be described as evidence that AI can reconstruct PM2.5 extremes.
+
+## Opus 5.5 model decision and migration
+
+- Primary model selected: Claude Opus 5.5, API ID claude-opus-5-5, a pinned dateless model ID. Haiku outputs will not be mixed into the primary study.
+- Anthropic API version: 2026-10-21; temperature omitted; adaptive thinking always on.
+- Provisional maximum: 8,192 output tokens. The live smoke test must check truncation before any larger run.
+- Engineering default effort: high. Final effort remains unfrozen pending development-only comparison of medium, high, xhigh and max.
+- Training-data cutoff: June 2026. All 2021-2025 primary-study records predate the cutoff, so the memorization probe remains mandatory and a negative result cannot prove absence of contamination.
+- The 2020 engineering frame has 50 distinct target site-days, 250 unique prompts and 750 responses per effort at three repeats. Four effort levels would yield 3,000 response rows, not 3,000 independent environmental observations.
+- The generator and memorization probe now use the same frozen API version and retry policy. The probe records a run manifest, token usage, request IDs and resumable response rows. CI does not make live model calls.
+
+## Competition and scientific status
+
+- **Coordinator clarification:** the seven-part email to events@nctsa.org was sent December 9. No reply was found as of December 11. The 500-row interpretation, distinction between the AI-generated dataset and supporting source datasets, and file-delivery requirements remain unresolved.
+- **Episode review:** 56 candidates total: 52 substantive Western candidates and four Southeast scope-only exclusions. Both reviewers still need to independently complete all 56 rows (112 individual reviews); the latest record shows 0 complete.
+- **Radius:** 150 km remains the current configuration. The 150 km versus 200 km decision is not approved.
+- **Protocol approval:** 0/20 rows complete. PROTOCOL_APPROVAL.md remains not approved.
+- **Scientific gates:** target-plus-neighbor T640/T640X audit, human episode adjudication, five-call live Opus smoke test, Opus memorization probe, effort calibration, engineering AI pilot, and final sample rebuild remain outstanding.
+- **Winner benchmarking:** the 2026 national top ten have been reconciled, but the actual top-three national project files/posters are not in the collection. Accessible full portfolio audits include Lucas Weatherwax (2026, national Top 24) and Bothell High School (Washington state first, not national first). Do not present state placements as national placements.
+- **Deliverables:** no final portfolio PDF, poster PDF or six-minute presentation exists. The 2027-2028 event guide requires a six-minute poster presentation and an onsite semifinal challenge for the top 12.
+
+## Immediate next steps
+
+1. Pass the Opus migration CI gate on the latest commit and update PR #9's description with the verified results.
+2. Preserve the successful v18.2 artifact before December 24.
+3. Run a five-request live Opus smoke test, with no confirmatory data involved.
+4. Run development-only effort calibration on the 2020 engineering sample. Compare medium/high/xhigh/max using the same 50 targets, five conditions and three repeats; report accuracy, misses, false alarms, coverage, stability, truncation and token cost.
+5. Freeze one effort setting with a written rationale, then run the memorization probe with exactly that configuration.
+6. Complete independent review of all 56 candidate episodes, reconcile disagreements, decide the radius and rebuild every dependent confirmatory artifact.
+7. Complete the target-plus-neighbor measurement audit and obtain the coordinator's 500-row/file-format clarification.
+8. Complete all 20 approval rows and refreeze. Only then may confirmatory AI generation begin.
+
+## Historical v18.2 snapshot (December 8, 2026; superseded by the current status above)
 
 **1. Verified repository state.** The v18.1 release on PR #6 has 282 project files in its ZIP matching the v18 Git release. The v18.1 logs report self-test 31/31, 110 unit tests, end-to-end 107/107 (31 refusal checks), preflight PASS and clean-room restoration 1,838/1,838. The end-to-end suite uses a synthetic provider; these are software checks, not AI research findings. GitHub reports PR #6 open, unmerged and targeting `main`.
 
