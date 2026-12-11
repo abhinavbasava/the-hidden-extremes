@@ -25,7 +25,9 @@ stamped on every row in dataset_status:
   --engineering           engineering-pilot rows, stamped ENGINEERING_PILOT_NOT_FOR_SUBMISSION
   --fixture/--allow-mock  synthetic or mock rows, stamped SYNTHETIC_FIXTURE_NOT_FOR_SUBMISSION
 Rows from a synthetic or patched transport, fixture request IDs, mock rows or rows without transport
-provenance can never pass the competition mode.
+provenance can never pass the competition mode. Competition mode also hard-fails below 500 distinct
+target site-days and cannot lower that floor; smaller engineering and fixture exports are allowed but
+are stamped NOT_FOR_SUBMISSION. Repeated responses and experimental conditions do not add site-days.
 
 Usage: python 22_ai_dataset_summary.py generations.csv prompts.jsonl ai_generated_dataset.csv \
            --pilot-dir . [--engineering | --fixture] [--approval ../PROTOCOL_APPROVAL.md] [--min-rows 500]
