@@ -596,7 +596,7 @@ def main():
     run(["09_generate.py", *mock[:2], "gen_mock_x.csv", *mock[3:]], P, expect_ok=False,
         expect=["mock provider in a confirmatory run"], label="NEG 09 refuses the mock provider in confirmatory mode")
     run(["tests/e2e/fake_provider.py", "wrong_model", "09_generate.py", "prompts.jsonl", "pilot_inputs.csv",
-         "gen_wrong_x.csv", *gen_cmd[3:]], P, expect_ok=False, expect=["not the frozen snapshot"],
+         "gen_wrong_x.csv", *gen_cmd[3:]], P, expect_ok=False, expect=["not the requested pinned model"],
         label="NEG 09 stops when the provider returns a different model")
     good_approval = open(APPROVAL).read()
     open(APPROVAL, "a").write("\nedited after the freeze\n")
