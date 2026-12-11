@@ -151,6 +151,8 @@ if a.provider == "anthropic":
             refuse.append("Claude Opus 5.5 requires temperature to be omitted")
         if isinstance(a.max_tokens, bool) or not 1024 <= a.max_tokens <= 128000:
             refuse.append("Claude Opus 5.5 max_tokens must be between 1,024 and 128,000")
+        elif a.effort in ("xhigh", "max") and a.max_tokens < 65536:
+            refuse.append("Claude Opus 5.5 xhigh/max require max_tokens >= 65,536 as the initial cap; thinking and answer share this limit")
 for key, val in (("provider", a.provider), ("model", a.model), ("temperature", a.temperature),
                  ("max_tokens", a.max_tokens), ("repeats", a.repeats), ("order_seed", a.order_seed),
                  ("effort", a.effort), ("thinking", a.thinking), ("api_version", API_VERSION),
