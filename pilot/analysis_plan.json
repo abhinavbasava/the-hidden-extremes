@@ -200,7 +200,7 @@
     "retry_policy_version": "anthropic_http_retry_v1",
     "retry_policy_sha256": "7983ecba10cad1b5b7c7b80f637d26b3566300400c67743cb28c0c02fb402826",
     "model_training_cutoff": "2026-06",
-    "settings_note": "Claude Opus 5.5 selected as the primary Anthropic model (claude-opus-5-5, pinned dateless model ID). Training-data cutoff: June 2026. Adaptive thinking is always on; temperature is omitted; API version 2026-10-21. Effort remains deliberately unfrozen for development-only calibration across medium/high/xhigh/max. Starting max_tokens caps: 8,192 for medium/high and 65,536 for xhigh/max, subject to an effort-specific truncation smoke test. No confirmatory generation is authorized by this engineering plan.",
+    "settings_note": "Claude Opus 5.5 selected as the primary Anthropic model (claude-opus-5-5, pinned dateless model ID). Training-data cutoff: June 2026. Adaptive thinking is always on; temperature is omitted; API version 2026-10-21. Intended primary effort is max with a 65,536-token starting cap. Medium/high/xhigh/max development sweep is sensitivity and operational calibration only, not effort selection: all 2020 development targets predate the model cutoff and may have appeared in training data. The 20-request effort smoke and 170-case memorization probe precede the 3,000-request sensitivity sweep. No confirmatory generation is authorized by this engineering plan.",
     "generator_sha256": "3cba3139bf7bf692258b6601d1b06869dc8a7f0d71bd0668bff0f625d5c34ad7",
     "design_config_sha256": "29801cf7301551480d491b151b56009c15142f5ca4088ae7a8920607e14b1da3",
     "tools": "none (no browsing, retrieval or code execution)",
