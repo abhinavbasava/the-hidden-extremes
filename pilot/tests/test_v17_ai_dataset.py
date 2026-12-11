@@ -259,3 +259,11 @@ def test_cli_needs_manifest(tmp_path):
     (d / "gen.csv.manifest.json").unlink()
     r = cli(d)
     assert r.returncode != 0 and "manifest" in r.stdout + r.stderr
+
+def test_competition_export_requires_500_distinct_target_site_days():
+    status = "CONFIRMATORY_COMPETITION_DATASET"
+    assert "at least 500" in mod.competition_row_count_problem(499, 500, status)
+    assert mod.competition_row_count_problem(500, 500, status) is None
+    assert "below 500" in mod.competition_row_count_problem(500, 499, status)
+    assert mod.competition_row_count_problem(50, 500, "ENGINEERING_PILOT_NOT_FOR_SUBMISSION") is None
+    assert mod.competition_row_count_problem(50, 500, "SYNTHETIC_FIXTURE_NOT_FOR_SUBMISSION") is None
