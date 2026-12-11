@@ -185,7 +185,7 @@ def test_opus_probe_max_effort_is_supported_and_run_is_resumable(built):
     out, prompts, key = built
     target = out / "opus_max.csv"
     args = ("run", str(out / "probe_prompts.jsonl"), str(target),
-            "--provider", "mock", "--model", "claude-opus-5-5", "--effort", "max")
+            "--provider", "mock", "--model", "claude-opus-5-5", "--effort", "max", "--max-tokens", "65536")
     run(*args)
     first = pd.read_csv(target, dtype=str)
     manifest = json.loads((out / "opus_max.csv.manifest.json").read_text())
@@ -193,7 +193,7 @@ def test_opus_probe_max_effort_is_supported_and_run_is_resumable(built):
     assert set(first.returned_model) == {"claude-opus-5-5"}
     assert set(first.effort) == {"max"}
     assert set(first.thinking) == {"adaptive"}
-    assert set(first.max_tokens) == {"8192"}
+    assert set(first.max_tokens) == {"65536"}
     assert set(first.model_training_cutoff) == {"2026-06"}
     assert manifest["retry_policy_version"] == "anthropic_http_retry_v1"
     run(*args)
@@ -214,3 +214,16 @@ def test_opus_probe_refuses_disabled_thinking_before_network_call(built, tmp_pat
             "--thinking", "disabled", "--plan", str(plan),
             env={"ANTHROPIC_API_KEY": "test-only"}, check=False)
     assert p.returncode and "requires adaptive thinking" in p.stderr
+
+def test_opus_probe_refuses_xhigh_with_small_max_tokens_before_network_call(built, tmp_path):
+    out, prompts, key = built
+    plan = tmp_path / "opus_plan.json"
+    plan.write_text(json.dumps({"generation": {
+        "provider": "anthropic", "model": "claude-opus-5-5",
+        "api_version": "2026-10-21", "effort": None, "thinking": "adaptive", "max_tokens": None
+    }}))
+    p = run("run", str(out / "probe_prompts.jsonl"), str(out / "small_cap.csv"),
+            "--provider", "anthropic", "--model", "claude-opus-5-5",
+            "--effort", "xhigh", "--max-tokens", "8192", "--plan", str(plan),
+            env={"ANTHROPIC_API_KEY": "test-only"}, check=False)
+    assert p.returncode and "require max_tokens >= 65,536" in p.stderr
