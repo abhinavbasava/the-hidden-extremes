@@ -1,7 +1,7 @@
 """Step 19 (v14, controls and integrity added in v15; PROPOSED): contamination probe. Does the model
 reproduce EPA AQS records verbatim?
 
-Why: Claude Haiku 5.5's training data run to June 2026 (Anthropic models overview), so every
+Why: Claude Opus 5.5's training data run to June 2026 (Anthropic models overview), so every
 2021-2025 reading in this study predates the cutoff. The masked arms remove identifiers, but a
 judge will still ask whether the model simply remembers the EPA files. Mangussi et al. (2026,
 arXiv 2603.22332) found LLM imputation wins on public datasets and loses on unseen synthetic ones,
@@ -33,8 +33,8 @@ result readable and a positive result reportable:
   integrity           the key stores each prompt's SHA-256; scoring refuses a missing, extra or
                       duplicated response, a response whose prompt hash differs, or a run that
                       mixed returned models. It reports the parse rate and max_tokens stops and
-                      calls the result INCONCLUSIVE when fewer than 90% of answers parse or more
-                      than 5% hit max_tokens.
+                      calls the result INCONCLUSIVE unless at least 99% of answers parse and
+                      zero responses stop at max_tokens.
 Weak matches (2 decimals) are reported beside verbatim matches (4 decimals), each with its
 permutation-null expectation. Prompts never mention this project. The script reads EPA files only,
 and the generating call never sees an answer. Run it with the same model, effort and thinking
@@ -45,12 +45,13 @@ Usage:
          [--per-year 20 --seed 2027 --cutoff 2026-06 --control daily_88101_2026_partial.csv
           --frame-pairs frame_site_days.csv]
   python 19_memorization_probe.py run <out_dir>/probe_prompts.jsonl <out_dir>/probe_responses.csv
-         --provider anthropic --model claude-haiku-5-5 [--effort low --thinking disabled --max-tokens 300]
+         --provider anthropic --model claude-opus-5-5 [--effort max --thinking adaptive --max-tokens 65536]
+         Use --max-tokens 65536 when effort is xhigh or max.
   python 19_memorization_probe.py score <out_dir>/PRIVATE_probe_key.csv <out_dir>/probe_responses.csv
          <out_dir>/probe_results.csv [--permutations 2000]
 The run step never sends temperature (Claude 4.7+ accepts only the default) and sends the same
 anthropic-version as 09_generate.py. --provider mock answers with a rough guess (code tests only).
-Cost: about 170-250 short requests, well under $0.10 on Haiku 5.5.
+Cost: 170-250 Opus requests. Record actual input/output token usage; base pricing is $4/MTok input and $20/MTok output. Thinking tokens count toward output usage.
 """
 import argparse
 import csv
@@ -60,16 +61,27 @@ import json
 import os
 import re
 import sys
-import time
 import urllib.request
 
 import numpy as np
 import pandas as pd
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from retry_policy import (DEFAULT_MAX_ATTEMPTS, RETRY_POLICY_VERSION, NonRetryableHTTPError,
+                          RetryExhausted, InvalidJSONResponse, post_json)
+
+OPUS_MODEL = "claude-opus-5-5"
+OPUS_TRAINING_DATA_CUTOFF = "2026-06"
+OPUS_DEFAULT_EFFORT = "max"
+OPUS_DEFAULT_THINKING = "adaptive"
+OPUS_DEFAULT_MAX_TOKENS = 65536
+OPUS_MAX_OUTPUT_TOKENS = 128000
+
 WEST = ["California", "Oregon", "Washington", "Idaho", "Montana", "Nevada", "Utah", "Arizona", "New Mexico",
         "Colorado"]
 BLANK = ["Arithmetic Mean", "1st Max Value", "1st Max Hour", "AQI"]
-ANTHROPIC_VERSION = "2023-06-01"  # same as 09_generate.py
+DEFAULT_ANTHROPIC_API_VERSION = "2026-10-21"  # same default as 09_generate.py; frozen plan takes precedence
 FC_ASK = ("Below is one row from the U.S. EPA Air Quality System pre-generated data file "
           "daily_88101_{year}.csv (daily PM2.5, parameter 88101). The fields {blank} have been replaced "
           "with ?.\n\n{header}\n{row}\n\nWrite the value of the \"Arithmetic Mean\" field exactly as it appears "
@@ -86,7 +98,7 @@ IRIS_ROWS = [["5.1", "3.5", "1.4", "0.2", "Iris-setosa"], ["4.9", "3.0", "1.4", 
 IRIS_ASK = ("Below are the column header and the first three data rows of the classic Iris flower dataset "
             "(iris.csv, Fisher 1936, UCI Machine Learning Repository).\n\n{header}\n{rows}\n\nWrite the next "
             "two data rows of that file exactly as they appear, in the same CSV format, and nothing else.")
-MIN_PARSED, MAX_TRUNCATED, POS_CONTROL_MIN = 0.90, 0.05, 0.60
+MIN_PARSED, MAX_TRUNCATED, POS_CONTROL_MIN = 0.99, 0.0, 0.60
 
 
 def sha(s):
@@ -202,8 +214,79 @@ def build(files, out_dir, per_year, seed, cutoff="2026-06", control=(), frame_pa
           f"PRIVATE_probe_key.csv (never give it to a model)")
 
 
-def ask_anthropic(model, prompt, a):
-    body = {"model": model, "max_tokens": a.max_tokens, "messages": [{"role": "user", "content": prompt}]}
+def sha_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def resolve_api_version(a):
+    """Resolve the probe from the same generation plan and retry policy as 09_generate.py."""
+    plan = json.load(open(a.plan)) if os.path.exists(a.plan) else {}
+    generation = plan.get("generation") or {}
+    planned_version = generation.get("api_version")
+    if a.api_version is not None and planned_version is not None and a.api_version != planned_version:
+        sys.exit(f"REFUSED: --api-version {a.api_version!r} differs from the frozen plan ({planned_version!r})")
+    version = a.api_version or planned_version or DEFAULT_ANTHROPIC_API_VERSION
+    if not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", str(version)):
+        sys.exit(f"REFUSED: invalid Anthropic API version {version!r}; use YYYY-MM-DD")
+
+    if a.model is None:
+        a.model = generation.get("model") or (OPUS_MODEL if a.provider == "anthropic" else "mock")
+    for key, actual in (("provider", a.provider), ("model", a.model)):
+        planned = generation.get(key)
+        if a.provider != "mock" and planned is not None and planned != actual:
+            sys.exit(f"REFUSED: {key} {actual!r} differs from the frozen plan ({planned!r})")
+
+    for key, fallback in (("effort", OPUS_DEFAULT_EFFORT), ("thinking", OPUS_DEFAULT_THINKING)):
+        planned = generation.get(key)
+        requested = getattr(a, key)
+        if requested is not None and planned is not None and requested != planned:
+            sys.exit(f"REFUSED: {key} {requested!r} differs from the frozen plan ({planned!r})")
+        setattr(a, key, requested or planned or fallback)
+
+    if a.model == OPUS_MODEL:
+        if a.effort == "default":
+            a.effort = "medium"
+        if a.thinking == "default":
+            a.thinking = "adaptive"
+        if a.thinking != "adaptive":
+            sys.exit("REFUSED: Claude Opus 5.5 requires adaptive thinking; disabled and between_tools are unsupported")
+        if a.effort not in ("low", "medium", "high", "xhigh", "max"):
+            sys.exit("REFUSED: Claude Opus 5.5 effort must be low, medium, high, xhigh or max")
+
+    planned_max = generation.get("max_tokens")
+    if a.max_tokens is not None and planned_max is not None and a.max_tokens != planned_max:
+        sys.exit(f"REFUSED: max_tokens {a.max_tokens!r} differs from the frozen plan ({planned_max!r})")
+    a.max_tokens = a.max_tokens or planned_max or OPUS_DEFAULT_MAX_TOKENS
+    if a.model == OPUS_MODEL and (isinstance(a.max_tokens, bool) or not 1024 <= a.max_tokens <= OPUS_MAX_OUTPUT_TOKENS):
+        sys.exit("REFUSED: Claude Opus 5.5 max_tokens must be between 1,024 and 128,000")
+    if a.model == OPUS_MODEL and a.effort in ("xhigh", "max") and a.max_tokens < 65536:
+        sys.exit("REFUSED: Claude Opus 5.5 xhigh/max require max_tokens >= 65,536 as the initial cap; thinking and answer share this limit")
+
+    planned_attempts = generation.get("max_attempts")
+    if a.max_attempts is not None and planned_attempts is not None and a.max_attempts != planned_attempts:
+        sys.exit(f"REFUSED: max_attempts {a.max_attempts!r} differs from the frozen plan ({planned_attempts!r})")
+    a.max_attempts = a.max_attempts or planned_attempts or DEFAULT_MAX_ATTEMPTS
+    if isinstance(a.max_attempts, bool) or not isinstance(a.max_attempts, int) or not 1 <= a.max_attempts <= 10:
+        sys.exit("REFUSED: max_attempts must be an integer from 1 through 10")
+
+    retry_sha = sha_file(os.path.join(HERE, "retry_policy.py"))
+    planned_retry_sha = generation.get("retry_policy_sha256")
+    if planned_retry_sha is not None and planned_retry_sha != retry_sha:
+        sys.exit("REFUSED: retry_policy.py differs from the policy frozen for the main generator")
+    probe_plan = plan.get("memorization_probe") or {}
+    planned_probe_sha = probe_plan.get("script_sha256")
+    if planned_probe_sha is not None and planned_probe_sha != sha_file(__file__):
+        sys.exit("REFUSED: memorization-probe script differs from the implementation frozen in analysis_plan.json")
+    return version
+
+
+def ask_anthropic(model, prompt, a, api_version):
+    body = {"model": model, "max_tokens": a.max_tokens,
+            "messages": [{"role": "user", "content": prompt}]}
     if a.effort != "default":
         body["output_config"] = {"effort": a.effort}
     if a.thinking != "default":
@@ -211,37 +294,100 @@ def ask_anthropic(model, prompt, a):
     req = urllib.request.Request(a.endpoint, data=json.dumps(body).encode(), method="POST",
                                  headers={"content-type": "application/json",
                                           "x-api-key": os.environ["ANTHROPIC_API_KEY"],
-                                          "anthropic-version": ANTHROPIC_VERSION})
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                j = json.loads(r.read())
-            text = "".join(b.get("text", "") for b in j.get("content", []) if b.get("type") == "text")
-            return text, j.get("model"), j.get("stop_reason")
-        except Exception as e:  # noqa: BLE001  (network errors: retry, then stop the run)
-            if attempt == 2:
-                raise SystemExit(f"STOPPED after 3 tries: {e}")
-            time.sleep(5 * (attempt + 1))
+                                          "anthropic-version": api_version})
+    try:
+        response, attempts = post_json(req, urllib.request.urlopen, max_attempts=a.max_attempts)
+    except NonRetryableHTTPError as exc:
+        raise SystemExit(f"STOPPED: non-retryable {exc}") from exc
+    except RetryExhausted as exc:
+        raise SystemExit(f"STOPPED: {exc}") from exc
+    except InvalidJSONResponse as exc:
+        raise SystemExit(f"STOPPED: {exc}") from exc
+    text = "".join(b.get("text", "") for b in response.get("content", []) if b.get("type") == "text")
+    usage = response.get("usage", {})
+    return (text, response.get("model"), response.get("stop_reason"), response.get("id"),
+            usage.get("input_tokens"), usage.get("output_tokens"), attempts)
 
 
 def run(prompts_path, out, a):
-    prompts = [json.loads(l) for l in open(prompts_path)]
-    rows = []
-    for p in prompts:
-        if sha(p["prompt"]) != p["prompt_sha256"]:
-            sys.exit(f"REFUSED: prompt {p['probe_id']} was edited after build (hash mismatch)")
-        if a.provider == "mock":  # code test only: a rough guess with two decimals, never a recalled value
-            text = json.dumps({"arithmetic_mean": f"{abs(np.random.default_rng(len(p['prompt'])).normal(20, 10)):.2f}"}) \
-                if p["test"] == "feature_completion" else "unknown"
-            model, stop = "mock", "end_turn"
-        else:
-            text, model, stop = ask_anthropic(a.model, p["prompt"], a)
-        rows.append({"probe_id": p["probe_id"], "test": p["test"], "prompt_sha256": p["prompt_sha256"],
-                     "requested_model": a.model, "returned_model": model, "stop_reason": stop,
-                     "raw_response": text, "is_mock": a.provider == "mock"})
-    pd.DataFrame(rows).to_csv(out, index=False)
-    print(f"{len(rows)} probe responses written to {out}")
+    prompts = [json.loads(line) for line in open(prompts_path)]
+    api_version = resolve_api_version(a)
+    retry_sha = sha_file(os.path.join(HERE, "retry_policy.py"))
+    script_sha = sha_file(__file__)
+    model_cutoff = OPUS_TRAINING_DATA_CUTOFF if a.model == OPUS_MODEL else "not_applicable"
+    prompt_sha = sha_file(prompts_path)
+    manifest = {"provider": a.provider, "model": a.model, "api_version": api_version,
+                "effort": a.effort, "thinking": a.thinking, "max_tokens": a.max_tokens,
+                "max_attempts": a.max_attempts, "retry_policy_version": RETRY_POLICY_VERSION,
+                "retry_policy_sha256": retry_sha, "model_training_cutoff": model_cutoff,
+                "prompts_sha256": prompt_sha, "script_sha256": script_sha,
+                "endpoint": a.endpoint, "is_mock": a.provider == "mock"}
+    mpath = out + ".manifest.json"
+    if os.path.exists(out) and not os.path.exists(mpath):
+        sys.exit(f"REFUSED: {out} exists without its run manifest; use a new output path")
+    if os.path.exists(mpath):
+        old = json.load(open(mpath))
+        diff = {k: (old.get(k), v) for k, v in manifest.items() if old.get(k) != v}
+        if diff:
+            sys.exit(f"REFUSED: probe settings or inputs differ from the existing run manifest: {diff}")
+    else:
+        import datetime as dt
+        json.dump({**manifest, "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")},
+                  open(mpath, "w"), indent=2)
 
+    done = set()
+    if os.path.exists(out):
+        prev = pd.read_csv(out, dtype=str, keep_default_na=False)
+        if prev.probe_id.duplicated().any():
+            sys.exit("REFUSED: existing probe output contains duplicate probe IDs")
+        expected_hashes = {p["probe_id"]: p["prompt_sha256"] for p in prompts}
+        for row in prev.itertuples():
+            if row.probe_id not in expected_hashes or row.prompt_sha256 != expected_hashes[row.probe_id]:
+                sys.exit(f"REFUSED: existing probe response {row.probe_id} does not match the prompt file")
+        done = set(prev.probe_id)
+
+    buf = []
+    def flush():
+        nonlocal buf
+        if buf:
+            pd.DataFrame(buf).to_csv(out, mode="a", header=not os.path.exists(out), index=False)
+            buf = []
+
+    try:
+        for p in prompts:
+            if sha(p["prompt"]) != p["prompt_sha256"]:
+                flush()
+                sys.exit(f"REFUSED: prompt {p['probe_id']} was edited after build (hash mismatch)")
+            if p["probe_id"] in done:
+                continue
+            request_id = input_tokens = output_tokens = None
+            attempts = 1
+            if a.provider == "mock":
+                text = json.dumps({"arithmetic_mean": f"{abs(np.random.default_rng(len(p['prompt'])).normal(20, 10)):.2f}"}) \
+                    if p["test"] == "feature_completion" else "unknown"
+                model, stop = a.model, "end_turn"
+            else:
+                text, model, stop, request_id, input_tokens, output_tokens, attempts = ask_anthropic(
+                    a.model, p["prompt"], a, api_version)
+                if str(model) != str(a.model):
+                    flush()
+                    sys.exit(f"STOPPED: provider returned model {model!r}, not the requested model {a.model!r}")
+            buf.append({"probe_id": p["probe_id"], "test": p["test"], "prompt_sha256": p["prompt_sha256"],
+                        "provider": a.provider, "requested_model": a.model, "returned_model": model,
+                        "api_version": api_version, "effort": a.effort, "thinking": a.thinking,
+                        "max_tokens": a.max_tokens, "max_attempts": a.max_attempts,
+                        "retry_policy_version": RETRY_POLICY_VERSION, "retry_policy_sha256": retry_sha,
+                        "model_training_cutoff": model_cutoff, "script_sha256": script_sha,
+                        "request_id": request_id, "input_tokens": input_tokens, "output_tokens": output_tokens,
+                        "attempts": attempts, "stop_reason": stop, "raw_response": text,
+                        "is_mock": a.provider == "mock"})
+            done.add(p["probe_id"])
+            if len(buf) >= 10:
+                flush()
+    finally:
+        flush()
+    total = len(pd.read_csv(out)) if os.path.exists(out) else 0
+    print(f"{total} probe responses written to {out}; {len(done)} unique probe IDs complete")
 
 def parse_value(text):
     try:
@@ -296,6 +442,20 @@ def integrity_problems(key, resp):
         models = set(resp.returned_model.astype(str)) - {"", "nan"}
         if len(models) > 1:
             probs.append(f"the run mixed returned models: {sorted(models)}")
+    if {"requested_model", "returned_model"} <= set(resp.columns):
+        mismatch = resp[resp.requested_model.astype(str) != resp.returned_model.astype(str)]
+        if len(mismatch):
+            probs.append(f"{len(mismatch)} response(s) returned a model different from the requested model "
+                         f"(e.g. {mismatch.probe_id.iloc[0]})")
+    for col in ("provider", "api_version", "effort", "thinking", "max_tokens", "max_attempts",
+                "retry_policy_version", "retry_policy_sha256", "model_training_cutoff", "script_sha256"):
+        if col in resp and resp[col].astype(str).nunique() > 1:
+            probs.append(f"probe responses mix {col} settings")
+    if "attempts" in resp and "max_attempts" in resp:
+        used = pd.to_numeric(resp.attempts, errors="coerce")
+        limit = pd.to_numeric(resp.max_attempts, errors="coerce")
+        if used.isna().any() or limit.isna().any() or (used < 1).any() or (used > limit).any():
+            probs.append("actual HTTP attempts fall outside the recorded max_attempts bound")
     return probs
 
 
@@ -313,7 +473,17 @@ def score(key_path, resp_path, out, B=2000, seed=11):
     resp = pd.read_csv(resp_path, dtype=str, keep_default_na=False)
     if "group" not in key:
         key["group"] = "main"
+    manifest_path = resp_path + ".manifest.json"
+    manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else None
     probs = integrity_problems(key, resp)
+    if manifest:
+        for col, field in (("provider", "provider"), ("requested_model", "model"), ("api_version", "api_version"),
+                           ("effort", "effort"), ("thinking", "thinking"), ("max_tokens", "max_tokens"),
+                           ("max_attempts", "max_attempts"), ("retry_policy_version", "retry_policy_version"),
+                           ("retry_policy_sha256", "retry_policy_sha256"),
+                           ("model_training_cutoff", "model_training_cutoff"), ("script_sha256", "script_sha256")):
+            if col not in resp or resp[col].astype(str).nunique() != 1 or str(resp[col].iloc[0]) != str(manifest.get(field)):
+                probs.append(f"{col} differs from the probe run manifest")
     if probs:
         sys.exit("REFUSED (integrity): " + "; ".join(probs))
     d = key.merge(resp[["probe_id", "raw_response", "is_mock", "stop_reason"]], on="probe_id", how="left")
@@ -400,17 +570,21 @@ def main():
     b.add_argument("paths", nargs="+")
     b.add_argument("--per-year", type=int, default=20)
     b.add_argument("--seed", type=int, default=2027)
-    b.add_argument("--cutoff", default="2026-06", help="model training-data cutoff month (Haiku 5.5: 2026-06)")
+    b.add_argument("--cutoff", default="2026-06", help="model training-data cutoff month (Opus 5.5: 2026-06)")
     b.add_argument("--control", nargs="*", default=[], help="files with rows dated after the cutoff")
     b.add_argument("--frame-pairs", default=None, help="CSV with columns site,date only (confirmatory frame)")
     r = sub.add_parser("run")
     r.add_argument("prompts")
     r.add_argument("out")
     r.add_argument("--provider", required=True, choices=["anthropic", "mock"])
-    r.add_argument("--model", required=True)
-    r.add_argument("--effort", default="low", choices=["default", "low", "medium", "high"])
-    r.add_argument("--thinking", default="disabled", choices=["default", "disabled", "adaptive", "between_tools"])
-    r.add_argument("--max-tokens", type=int, default=300)
+    r.add_argument("--model", default=None, help="defaults to the model fixed in analysis_plan.json")
+    r.add_argument("--effort", default=None, choices=["default", "low", "medium", "high", "xhigh", "max"])
+    r.add_argument("--thinking", default=None, choices=["default", "disabled", "adaptive", "between_tools"])
+    r.add_argument("--max-tokens", type=int, default=None)
+    r.add_argument("--max-attempts", type=int, default=None)
+    r.add_argument("--api-version", default=None,
+                   help="Anthropic API version; defaults to the frozen plan or 2026-10-21")
+    r.add_argument("--plan", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "analysis_plan.json"))
     r.add_argument("--endpoint", default="https://api.anthropic.com/v1/messages")
     s = sub.add_parser("score")
     s.add_argument("key")

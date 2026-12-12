@@ -22,9 +22,9 @@ SCRIPT = os.path.join(PILOT, "22_ai_dataset_summary.py")
 spec = importlib.util.spec_from_file_location("ai_summary", SCRIPT)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
-MAN = {"repeats": 3, "provider": "anthropic", "model": "claude-haiku-5-5", "temperature": "omit",
-       "max_tokens": 800, "order_seed": 2026, "effort": "low", "thinking": "disabled",
-       "api_version": "2026-10-21", "max_attempts": 3,
+MAN = {"repeats": 3, "provider": "anthropic", "model": "claude-opus-5-5", "temperature": "omit",
+       "max_tokens": 8192, "order_seed": 2026, "effort": "high", "thinking": "adaptive",
+       "api_version": "2026-10-21", "max_attempts": 3, "model_training_cutoff": "2026-06",
        "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": RETRY_POLICY_SHA,
        "script_sha256": GENERATOR_SHA}
 
@@ -45,11 +45,11 @@ def run(values=None, targets=2, mock=False):
                           "region": "West", "lat": 37.0, "lon": -122.0, "date": "2021-09-01",
                           "generation_condition": c, "repeat": r, "raw_response": resp(v),
                           "ai_pm25_ug_m3": v if v is not None else np.nan, "parse_ok": v is not None,
-                          "provider": "anthropic", "requested_model": "claude-haiku-5-5",
-                          "returned_model": "claude-haiku-5-5", "temperature": "omit",
-                          "api_version": "2026-10-21", "max_attempts": 3,
+                          "provider": "anthropic", "requested_model": "claude-opus-5-5",
+                          "returned_model": "claude-opus-5-5", "temperature": "omit",
+                          "api_version": "2026-10-21", "max_attempts": 3, "model_training_cutoff": "2026-06",
                           "retry_policy_version": "anthropic_http_retry_v1", "retry_policy_sha256": RETRY_POLICY_SHA,
-                          "attempts": 1, "max_tokens": 800, "effort": "low", "thinking": "disabled",
+                          "attempts": 1, "max_tokens": 8192, "effort": "high", "thinking": "adaptive",
                           "prompt_sha256": f"h_{t}_{c}", "is_mock": mock, "transport": "live_https",
                           "request_id": f"msg_{t}_{c}_{r}"})
     return pd.DataFrame(g), pd.DataFrame(p)
@@ -80,7 +80,7 @@ def test_two_valid_repeats_median_and_equality_with_shared_rule():
 @pytest.mark.parametrize("break_it, phrase", [
     (lambda g, p: (g[g.generation_condition != "arm_b_masked"], p[p.generation_condition != "arm_b_masked"]), "five"),
     (lambda g, p: (g[~((g.target_id == "T0") & (g.repeat == 3))], p), "grid mismatch"),
-    (lambda g, p: (g.assign(returned_model=np.where(g.index % 2, "claude-haiku-5-5", "other-model")), p), "returned model"),
+    (lambda g, p: (g.assign(returned_model=np.where(g.index % 2, "claude-opus-5-5", "other-model")), p), "returned model"),
     (lambda g, p: (g.assign(prompt_sha256="x"), p), "prompt hashes"),
     (lambda g, p: (g.assign(site="06-001-0000"), p), "physical (site, date)"),
     (lambda g, p: (g.assign(parse_ok=True), p), "shared parser"),
@@ -94,9 +94,9 @@ def test_integrity_refusals(break_it, phrase):
 
 
 PLAN_CONF = {"mode": "confirmatory", "repeats": 3, "generation": {
-    "provider": "anthropic", "model": "claude-haiku-5-5", "temperature": "omit", "max_tokens": 800,
-    "repeats": 3, "order_seed": 2026, "effort": "low", "thinking": "disabled",
-    "api_version": "2026-10-21", "max_attempts": 3, "retry_policy_version": "anthropic_http_retry_v1",
+    "provider": "anthropic", "model": "claude-opus-5-5", "temperature": "omit", "max_tokens": 8192,
+    "repeats": 3, "order_seed": 2026, "effort": "high", "thinking": "adaptive",
+    "api_version": "2026-10-21", "max_attempts": 3, "model_training_cutoff": "2026-06", "retry_policy_version": "anthropic_http_retry_v1",
     "retry_policy_sha256": RETRY_POLICY_SHA, "generator_sha256": GENERATOR_SHA},
     "approval": {"status": "approved", "record_sha256": None}}
 
@@ -120,7 +120,7 @@ def test_frozen_plan_repeats_model_and_approval():
     assert frozen_run_problems({"repeats": 3}, {"repeats": 3}) == []
     assert any("model" in x for x in frozen_run_problems(PLAN_CONF, {"repeats": 3, "model": "other"}))
     eng = dict(PLAN_CONF, mode="engineering_pilot", approval={"status": "not approved"})
-    probs = frozen_run_problems(eng, {"repeats": 3, "model": "claude-haiku-5-5"}, None, True)
+    probs = frozen_run_problems(eng, {"repeats": 3, "model": "claude-opus-5-5"}, None, True)
     assert any("engineering_pilot" in x for x in probs) and any("approval" in x for x in probs)
 
 
@@ -130,15 +130,16 @@ FROZEN_PLAN_ALL = {
     "repeats": 3,
     "generation": {
         "provider": "anthropic",
-        "model": "claude-haiku-5-5",
+        "model": "claude-opus-5-5",
         "temperature": "omit",
-        "max_tokens": 800,
+        "max_tokens": 8192,
         "repeats": 3,
         "order_seed": 2026,
-        "effort": "low",
-        "thinking": "disabled",
+        "effort": "high",
+        "thinking": "adaptive",
         "api_version": "2026-10-21",
         "max_attempts": 3,
+        "model_training_cutoff": "2026-06",
         "retry_policy_version": "anthropic_http_retry_v1",
         "retry_policy_sha256": RETRY_POLICY_SHA,
         "generator_sha256": "generator-sha",
@@ -146,13 +147,13 @@ FROZEN_PLAN_ALL = {
 }
 FROZEN_MANIFEST_ALL = {
     "provider": "anthropic",
-    "model": "claude-haiku-5-5",
+    "model": "claude-opus-5-5",
     "temperature": "omit",
-    "max_tokens": 800,
+    "max_tokens": 8192,
     "repeats": 3,
     "order_seed": 2026,
-    "effort": "low",
-    "thinking": "disabled",
+    "effort": "high",
+    "thinking": "adaptive",
     "api_version": "2026-10-21",
     "max_attempts": 3,
     "retry_policy_version": "anthropic_http_retry_v1",
@@ -168,12 +169,13 @@ FROZEN_MANIFEST_ALL = {
     ("max_tokens", 400),
     ("repeats", 2),
     ("order_seed", 7),
-    ("effort", "high"),
-    ("thinking", "adaptive"),
+    ("effort", "max"),
+    ("thinking", "disabled"),
     ("api_version", "2026-10-21-old"),
     ("max_attempts", 4),
     ("retry_policy_version", "other-retry-policy"),
     ("retry_policy_sha256", "other-retry-hash"),
+    ("model_training_cutoff", "2025-06"),
 ])
 def test_frozen_plan_checks_every_generation_setting(key, bad):
     plan = json.loads(json.dumps(FROZEN_PLAN_ALL))
@@ -195,7 +197,8 @@ def test_confirmatory_export_requires_all_generation_settings():
             "approval": {"status": "not approved"}}
     problems = frozen_run_problems(plan, {"repeats": 3}, require_approved_confirmatory=True)
     for key in ("provider", "model", "temperature", "max_tokens", "order_seed", "effort", "thinking",
-                "api_version", "max_attempts", "retry_policy_version", "retry_policy_sha256", "generator_sha256"):
+                "api_version", "max_attempts", "retry_policy_version", "retry_policy_sha256",
+                "model_training_cutoff", "generator_sha256"):
         assert any(key in problem for problem in problems), (key, problems)
 
 def test_provenance_blocks_synthetic_transport_and_fixture_ids():
@@ -256,3 +259,11 @@ def test_cli_needs_manifest(tmp_path):
     (d / "gen.csv.manifest.json").unlink()
     r = cli(d)
     assert r.returncode != 0 and "manifest" in r.stdout + r.stderr
+
+def test_competition_export_requires_500_distinct_target_site_days():
+    status = "CONFIRMATORY_COMPETITION_DATASET"
+    assert "at least 500" in mod.competition_row_count_problem(499, 500, status)
+    assert mod.competition_row_count_problem(500, 500, status) is None
+    assert "below 500" in mod.competition_row_count_problem(500, 499, status)
+    assert mod.competition_row_count_problem(50, 500, "ENGINEERING_PILOT_NOT_FOR_SUBMISSION") is None
+    assert mod.competition_row_count_problem(50, 500, "SYNTHETIC_FIXTURE_NOT_FOR_SUBMISSION") is None

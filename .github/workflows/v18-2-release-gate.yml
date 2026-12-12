@@ -43,7 +43,7 @@ jobs:
           cd pilot
           python 13_freeze_plan.py --refresh-code-hashes-only
           cp analysis_plan.json /tmp/hte-plan-before.json
-          python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv --comparator comparator_predictions.csv --reuse-collocated
+          python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv --comparator comparator_predictions.csv --reuse-collocated --provider anthropic --model claude-opus-5-5 --temperature omit --max-tokens 8192 --thinking adaptive --api-version 2026-10-21 --max-attempts 3
           python - <<'PY'
           import json
           before = json.load(open('/tmp/hte-plan-before.json'))

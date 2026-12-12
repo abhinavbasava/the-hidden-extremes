@@ -25,7 +25,9 @@ stamped on every row in dataset_status:
   --engineering           engineering-pilot rows, stamped ENGINEERING_PILOT_NOT_FOR_SUBMISSION
   --fixture/--allow-mock  synthetic or mock rows, stamped SYNTHETIC_FIXTURE_NOT_FOR_SUBMISSION
 Rows from a synthetic or patched transport, fixture request IDs, mock rows or rows without transport
-provenance can never pass the competition mode.
+provenance can never pass the competition mode. Competition mode also hard-fails below 500 distinct
+target site-days and cannot lower that floor; smaller engineering and fixture exports are allowed but
+are stamped NOT_FOR_SUBMISSION. Repeated responses and experimental conditions do not add site-days.
 
 Usage: python 22_ai_dataset_summary.py generations.csv prompts.jsonl ai_generated_dataset.csv \
            --pilot-dir . [--engineering | --fixture] [--approval ../PROTOCOL_APPROVAL.md] [--min-rows 500]
@@ -71,7 +73,9 @@ def integrity_problems(g, prm, man, allow_mock=False):
         p.append(f"grid mismatch with prompts x repeats: {len(expected - set(got))} missing, "
                  f"{len(set(got) - expected)} unexpected")
     for col, mk in [("provider", "provider"), ("requested_model", "model"), ("temperature", "temperature"),
+                      ("max_tokens", "max_tokens"), ("effort", "effort"), ("thinking", "thinking"),
                       ("api_version", "api_version"), ("max_attempts", "max_attempts"),
+                      ("model_training_cutoff", "model_training_cutoff"),
                       ("retry_policy_version", "retry_policy_version"), ("retry_policy_sha256", "retry_policy_sha256")]:
         if col not in g or g[col].nunique() != 1 or g[col].iloc[0] != man.get(mk):
             p.append(f"{col} is missing, varies across rows or differs from the run manifest")
@@ -149,6 +153,22 @@ def summarize(g):
     return out.reset_index()
 
 
+def competition_row_count_problem(n_rows, min_rows, status):
+    """Fail closed on the competition export's conservative 500 distinct-site-day floor.
+
+    Engineering and synthetic fixtures may be smaller; they are explicitly stamped
+    NOT_FOR_SUBMISSION and remain useful for pipeline tests.
+    """
+    if status != "CONFIRMATORY_COMPETITION_DATASET":
+        return None
+    if int(min_rows) < 500:
+        return "--min-rows cannot be below 500 for a confirmatory competition export"
+    if int(n_rows) < int(min_rows):
+        return (f"{int(n_rows)} physical target site-days; at least {int(min_rows)} are required. "
+                "Repeated conditions or model responses do not count as additional site-days.")
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("generations")
@@ -199,6 +219,9 @@ def main():
     g = g.drop(columns=[c for c in META if c in g]).merge(inputs[["target_id"] + META], on="target_id", how="left")
     out = summarize(g)
     out.insert(1, "dataset_status", status)
+    row_problem = competition_row_count_problem(len(out), a.min_rows, status)
+    if row_problem:
+        sys.exit("REFUSED: " + row_problem)
     out.to_csv(a.out, index=False)
     n_cells = len(out) * len(CONDITIONS)
     avail = sum(out[f"{c}_estimate_ug_m3"].notna().sum() for c in CONDITIONS)
@@ -206,8 +229,8 @@ def main():
           f"({avail} available official estimates); {len(g)} raw AI responses "
           f"({int(man['repeats'])} repeats per cell, kept in {a.generations}) -> {a.out}")
     if len(out) < a.min_rows:
-        print(f"WARNING: fewer than {a.min_rows} physical target site-days. Which file the guide's 500-row rule "
-              f"applies to awaits the coordinator's answer; never count repeats as separate observations.")
+        print(f"WARNING: engineering/fixture export has fewer than {a.min_rows} physical target site-days; "
+              "it is stamped NOT_FOR_SUBMISSION. Never count repeats as separate observations.")
     return 0
 
 

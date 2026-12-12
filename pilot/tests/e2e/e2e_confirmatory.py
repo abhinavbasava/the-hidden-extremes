@@ -596,7 +596,7 @@ def main():
     run(["09_generate.py", *mock[:2], "gen_mock_x.csv", *mock[3:]], P, expect_ok=False,
         expect=["mock provider in a confirmatory run"], label="NEG 09 refuses the mock provider in confirmatory mode")
     run(["tests/e2e/fake_provider.py", "wrong_model", "09_generate.py", "prompts.jsonl", "pilot_inputs.csv",
-         "gen_wrong_x.csv", *gen_cmd[3:]], P, expect_ok=False, expect=["not the frozen snapshot"],
+         "gen_wrong_x.csv", *gen_cmd[3:]], P, expect_ok=False, expect=["not the requested pinned model"],
         label="NEG 09 stops when the provider returns a different model")
     good_approval = open(APPROVAL).read()
     open(APPROVAL, "a").write("\nedited after the freeze\n")
@@ -900,6 +900,80 @@ def main():
     check(len(rs) == 1 and 0 < rs.units.iloc[0] < len(per), f"radius sensitivity row: {int(rs.units.iloc[0]) if len(rs) else 0} "
           f"of {len(per)} families keep a smoke-supported USG+ target with >= 3 neighbors within 60 km")
     print("\n" + "\n".join(line for line in out.splitlines() if line.startswith(("PRIMARY", "Q1", "Q2"))))
+
+    print("\n[9] Opus 5.5 effort-specific engineering-pilot request contract")
+    # Exercise all four calibration efforts with the real engineering plan and a
+    # local fake provider. No live Anthropic requests are made by this test.
+    DEV = os.path.join(T, "opus_dev")
+    os.makedirs(os.path.join(DEV, "tests", "e2e"))
+    for f in os.listdir(os.path.join(ROOT, "pilot")):
+        if f.endswith(".py") or f in ("analysis_plan.json", "evaluation_manifest.json", "design_config.json",
+                                      "pilot_inputs.csv", "prompts.jsonl"):
+            shutil.copy2(os.path.join(ROOT, "pilot", f), DEV)
+    shutil.copy2(os.path.join(ROOT, "pilot", "tests", "e2e", "fake_provider.py"),
+                 os.path.join(DEV, "tests", "e2e", "fake_provider.py"))
+    dev_plan_path = os.path.join(DEV, "analysis_plan.json")
+    dev_plan = json.load(open(dev_plan_path))
+    dev_plan["generation"]["repeats"] = 1
+    dev_plan["generation"]["max_tokens"] = None
+    dev_plan["generation"]["effort"] = None
+    json.dump(dev_plan, open(dev_plan_path, "w"), indent=2)
+    dev_inputs = pd.read_csv(os.path.join(DEV, "pilot_inputs.csv"))
+    dev_target = str(dev_inputs.iloc[0].target_id)
+    dev_inputs = dev_inputs[dev_inputs.target_id.astype(str) == dev_target]
+    dev_inputs.to_csv(os.path.join(DEV, "opus_inputs.csv"), index=False)
+    dev_prompts = [json.loads(line) for line in open(os.path.join(DEV, "prompts.jsonl"))
+                   if str(json.loads(line).get("target_id")) == dev_target]
+    check(len(dev_prompts) == 5, f"Opus fixture selects all five conditions for one development target ({len(dev_prompts)})")
+    with open(os.path.join(DEV, "opus_prompts.jsonl"), "w") as f:
+        for p in dev_prompts:
+            f.write(json.dumps(p) + "\n")
+    opus_eval = json.load(open(os.path.join(DEV, "evaluation_manifest.json")))
+    opus_eval["prompts_sha256"] = sha(os.path.join(DEV, "opus_prompts.jsonl"))
+    opus_eval["inputs_sha256"] = sha(os.path.join(DEV, "opus_inputs.csv"))
+    opus_eval["analysis_plan_sha256"] = sha(dev_plan_path)
+    json.dump(opus_eval, open(os.path.join(DEV, "opus_eval_manifest.json"), "w"), indent=2)
+    for effort, cap in (("medium", 8192), ("high", 8192), ("xhigh", 65536), ("max", 65536)):
+        out_name = f"opus_{effort}.csv"
+        cmd = ["opus_prompts.jsonl", "opus_inputs.csv", out_name, "--provider", "anthropic",
+               "--model", "claude-opus-5-5", "--repeats", "1", "--temperature", "omit",
+               "--effort", effort, "--thinking", "adaptive", "--max_tokens", str(cap),
+               "--order-seed", "2027", "--api-version", "2026-10-21", "--max-attempts", "3",
+               "--plan", "analysis_plan.json", "--eval-manifest", "opus_eval_manifest.json"]
+        fake_log = os.path.join(DEV, f"{effort}_request_mismatch.log")
+        expected = {"no_temperature": True, "api_version": "2026-10-21", "max_attempts": 3,
+                    "output_config": {"effort": effort}, "thinking": {"type": "adaptive"}, "max_tokens": cap}
+        run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *cmd], DEV,
+            label=f"09 sends valid Opus {effort} request with {cap} max_tokens",
+            env={"FAKE_LOG": fake_log, "FAKE_EXPECT": json.dumps(expected)})
+        check(not os.path.exists(fake_log), f"Opus {effort} request matches API version, effort, adaptive thinking, token cap and omitted temperature")
+        rows = pd.read_csv(os.path.join(DEV, out_name))
+        check(len(rows) == 5 and set(rows.returned_model) == {"claude-opus-5-5"}
+              and set(rows.effort) == {effort} and set(rows.thinking) == {"adaptive"}
+              and set(rows.max_tokens) == {cap} and set(rows.api_version) == {"2026-10-21"}
+              and set(rows.model_training_cutoff) == {"2026-06"}
+              and set(rows.transport) == {"synthetic_fixture"},
+              f"Opus {effort} records five synthetic responses with exact model/configuration provenance")
+    wrong_model_cmd = ["opus_prompts.jsonl", "opus_inputs.csv", "opus_wrong_model.csv", "--provider", "anthropic",
+                       "--model", "claude-opus-5-5", "--repeats", "1", "--temperature", "omit",
+                       "--effort", "high", "--thinking", "adaptive", "--max_tokens", "8192",
+                       "--order-seed", "2027", "--api-version", "2026-10-21", "--max-attempts", "3",
+                       "--plan", "analysis_plan.json", "--eval-manifest", "opus_eval_manifest.json"]
+    run(["tests/e2e/fake_provider.py", "wrong_model", "09_generate.py", *wrong_model_cmd], DEV,
+        expect_ok=False, expect=["not the requested pinned model"],
+        label="NEG Opus generator stops on a substituted model during engineering calibration")
+    bad_thinking_cmd = list(wrong_model_cmd)
+    bad_thinking_cmd[bad_thinking_cmd.index("opus_wrong_model.csv")] = "opus_bad_thinking.csv"
+    bad_thinking_cmd[bad_thinking_cmd.index("--thinking") + 1] = "disabled"
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *bad_thinking_cmd], DEV,
+        expect_ok=False, expect=["requires adaptive thinking"],
+        label="NEG Opus generator refuses disabled thinking before making a request")
+    bad_cap_cmd = list(wrong_model_cmd)
+    bad_cap_cmd[bad_cap_cmd.index("opus_wrong_model.csv")] = "opus_bad_cap.csv"
+    bad_cap_cmd[bad_cap_cmd.index("--effort") + 1] = "xhigh"
+    run(["tests/e2e/fake_provider.py", "ok", "09_generate.py", *bad_cap_cmd], DEV,
+        expect_ok=False, expect=["require max_tokens >= 65,536"],
+        label="NEG Opus generator refuses xhigh with an 8,192-token cap before making a request")
 
     n_fail = sum(not ok for ok, _ in CHECKS)
     print(f"\n{len(CHECKS) - n_fail}/{len(CHECKS)} end-to-end checks passed" + ("" if not n_fail else f"; {n_fail} FAILED"))

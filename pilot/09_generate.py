@@ -30,10 +30,11 @@ analysis_plan.json beside this script) the generator checks, BEFORE any request:
     max_tokens, repeats, order_seed, effort, thinking, API version, max attempts and retry-policy code hash) matches this command
   - v13: only text blocks count as the answer; thinking blocks are ignored, and
     stop_reason is kept so the validator can refuse runs cut off by max_tokens
-  - confirmatory mode only: the plan fixes every setting, this script's SHA-256
-    matches the plan, PROTOCOL_APPROVAL.md says "approved" and still has the
-    hash the plan froze, the provider is not mock, and every response's
-    returned model equals the requested snapshot (the run stops on a mismatch)
+  - every live Anthropic request: the returned model must equal the requested
+    pinned model ID; a mismatch stops engineering calibration and confirmatory runs
+  - confirmatory mode additionally: the plan fixes every setting, this script's
+    SHA-256 matches the plan, PROTOCOL_APPROVAL.md says "approved" and still has
+    the hash the plan froze, and the provider is not mock
 Approval at scoring alone came too late: a confirmatory run could be spent
 before anyone noticed it was unapproved.
 
@@ -54,6 +55,11 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+OPUS_MODEL = "claude-opus-5-5"
+OPUS_TRAINING_DATA_CUTOFF = "2026-06"
+OPUS_DEFAULT_EFFORT = "max"
+OPUS_DEFAULT_THINKING = "adaptive"
+OPUS_DEFAULT_MAX_TOKENS = 65536
 sys.path.insert(0, HERE)
 from retry_policy import (DEFAULT_MAX_ATTEMPTS, RETRY_POLICY_VERSION, NonRetryableHTTPError,
                           RetryExhausted, InvalidJSONResponse, post_json)
@@ -63,7 +69,7 @@ ap.add_argument("prompts")
 ap.add_argument("inputs")
 ap.add_argument("out")
 ap.add_argument("--provider", required=True, choices=["anthropic", "openai", "mock"])
-ap.add_argument("--model", required=True)
+ap.add_argument("--model", default=None, help="exact pinned model ID; Anthropic defaults to Claude Opus 5.5")
 ap.add_argument("--repeats", type=int, default=3)
 def temp_arg(s):
     return "omit" if str(s).lower() == "omit" else float(s)
@@ -71,13 +77,15 @@ def temp_arg(s):
 
 # v13: current Claude models (4.6 generation and later, e.g. claude-haiku-5-5) take no temperature and think
 # adaptively by default; thinking counts toward max_tokens. "omit" leaves temperature out of the request.
-ap.add_argument("--temperature", type=temp_arg, default=1.0, help='a number, or "omit" when the model requires it')
-ap.add_argument("--max_tokens", type=int, default=200)
-ap.add_argument("--effort", default="default", choices=["default", "low", "medium", "high", "xhigh", "max"],
-                help="Anthropic output_config.effort; default = the model's own default (not sent)")
-ap.add_argument("--thinking", default="default", choices=["default", "disabled", "adaptive", "between_tools"],
-                help="Anthropic thinking mode; default = not sent. Haiku 5.5 accepts disabled at effort high or "
-                     "below; Sonnet 5.5 and Opus 5.5 reject disabled and take between_tools instead (v13)")
+ap.add_argument("--temperature", type=temp_arg, default="omit",
+                help='a number, or "omit"; Opus 5.5 and API 2026-10-21 require omission')
+ap.add_argument("--max_tokens", type=int, default=OPUS_DEFAULT_MAX_TOKENS)
+ap.add_argument("--effort", default=OPUS_DEFAULT_EFFORT,
+                choices=["default", "low", "medium", "high", "xhigh", "max"],
+                help="Anthropic output_config.effort; engineering default high; calibrate medium/high/xhigh/max")
+ap.add_argument("--thinking", default=OPUS_DEFAULT_THINKING,
+                choices=["default", "disabled", "adaptive", "between_tools"],
+                help="Opus 5.5 requires adaptive thinking; it cannot be disabled or set to between_tools")
 ap.add_argument("--order-seed", type=int, default=2026)
 ap.add_argument("--api-version", default=None, help="Anthropic API version; defaults to the frozen plan or current supported version")
 ap.add_argument("--max-attempts", type=int, default=None, help="total HTTP attempts per request, including the first attempt")
@@ -85,6 +93,10 @@ ap.add_argument("--plan", default=os.path.join(HERE, "analysis_plan.json"))
 ap.add_argument("--eval-manifest", default=os.path.join(HERE, "evaluation_manifest.json"))
 ap.add_argument("--approval", default=os.path.join(HERE, "..", "PROTOCOL_APPROVAL.md"))
 a = ap.parse_args()
+if a.model is None:
+    a.model = OPUS_MODEL if a.provider == "anthropic" else ("mock" if a.provider == "mock" else None)
+if a.model is None:
+    ap.error("--model is required for the OpenAI provider")
 
 
 def sha_file(path):
@@ -104,6 +116,7 @@ if CONFIRM or os.path.exists(a.eval_manifest):
         refuse.append("analysis plan changed since the evaluation manifest froze it")
 GEN = plan.get("generation", {})
 DEFAULT_ANTHROPIC_API_VERSION = "2026-10-21"
+MODEL_TRAINING_CUTOFF = OPUS_TRAINING_DATA_CUTOFF if a.model == OPUS_MODEL else "not_applicable"
 if a.provider == "anthropic":
     API_VERSION = a.api_version or GEN.get("api_version") or DEFAULT_ANTHROPIC_API_VERSION
 else:
@@ -127,11 +140,28 @@ if a.provider == "anthropic":
         refuse.append("Claude Haiku 5.5 requires temperature to be omitted")
     if a.model == "claude-haiku-5-5" and a.thinking == "disabled" and a.effort in ("xhigh", "max"):
         refuse.append("Claude Haiku 5.5 does not support disabled thinking with xhigh or max effort")
+    if a.model == OPUS_MODEL:
+        if a.thinking != "adaptive":
+            refuse.append("Claude Opus 5.5 requires adaptive thinking; disabled and between_tools are unsupported")
+        if a.effort == "default":
+            a.effort = "medium"
+        if a.effort not in ("low", "medium", "high", "xhigh", "max"):
+            refuse.append("Claude Opus 5.5 effort must be low, medium, high, xhigh or max")
+        if a.temperature != "omit":
+            refuse.append("Claude Opus 5.5 requires temperature to be omitted")
+        if isinstance(a.max_tokens, bool) or not 1024 <= a.max_tokens <= 128000:
+            refuse.append("Claude Opus 5.5 max_tokens must be between 1,024 and 128,000")
+        elif a.effort in ("xhigh", "max") and a.max_tokens < 65536:
+            refuse.append("Claude Opus 5.5 xhigh/max require max_tokens >= 65,536 as the initial cap; thinking and answer share this limit")
 for key, val in (("provider", a.provider), ("model", a.model), ("temperature", a.temperature),
                  ("max_tokens", a.max_tokens), ("repeats", a.repeats), ("order_seed", a.order_seed),
                  ("effort", a.effort), ("thinking", a.thinking), ("api_version", API_VERSION),
                  ("max_attempts", MAX_ATTEMPTS), ("retry_policy_version", RETRY_POLICY_VERSION),
-                 ("retry_policy_sha256", RETRY_POLICY_SHA256)):
+                 ("retry_policy_sha256", RETRY_POLICY_SHA256),
+                 ("model_training_cutoff", MODEL_TRAINING_CUTOFF)):
+    if a.provider == "mock" and key in ("provider", "model", "temperature", "max_tokens",
+                                         "effort", "thinking", "api_version", "model_training_cutoff"):
+        continue
     want = GEN.get(key, plan.get(key) if key == "repeats" else None)
     if want is not None and want != val:
         refuse.append(f"--{key.replace('_', '-')} {val!r} differs from the frozen plan ({want!r})")
@@ -176,7 +206,7 @@ TRANSPORT_LABEL = ("mock" if a.provider == "mock"
                        else "patched_transport"))
 manifest = {"provider": a.provider, "model": a.model, "temperature": a.temperature,
             "max_tokens": a.max_tokens, "repeats": a.repeats, "order_seed": a.order_seed,
-            "effort": a.effort, "thinking": a.thinking,
+            "effort": a.effort, "thinking": a.thinking, "model_training_cutoff": MODEL_TRAINING_CUTOFF,
             "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
             "retry_policy_version": RETRY_POLICY_VERSION, "retry_policy_sha256": RETRY_POLICY_SHA256,
             "prompts_sha256": sha_file(a.prompts), "inputs_sha256": sha_file(a.inputs),
@@ -240,7 +270,7 @@ def call(prompt, inp, rng):
     d, v = np.array([n["km"] for n in nb]), np.array([n["pm25"] for n in nb])
     base = 12.0 if "Information available" not in prompt else float(np.sum(v / d ** 2) / np.sum(1 / d ** 2))
     return {"raw_response": json.dumps({"pm25_ug_m3": round(base * float(rng.lognormal(0, 0.35)), 1)}),
-            "returned_model": "mock", "request_id": None, "stop_reason": "mock",
+            "returned_model": a.model, "request_id": None, "stop_reason": "mock",
             "input_tokens": None, "output_tokens": None, "attempts": 1}
 
 
@@ -285,9 +315,9 @@ try:
             continue
         inp = inputs.loc[p["target_id"]]
         res = call(p["prompt"], inp, rng)
-        if CONFIRM and str(res["returned_model"]) != a.model:
+        if a.provider == "anthropic" and str(res["returned_model"]) != a.model:
             flush()
-            sys.exit(f"STOPPED: provider returned model {res['returned_model']!r}, not the frozen snapshot "
+            sys.exit(f"STOPPED: Anthropic returned model {res['returned_model']!r}, not the requested pinned model "
                      f"{a.model!r}. Nothing was written for this request.")
         v, ok = parse(res["raw_response"])
         buf.append({"record_id": f"{p['target_id']}_{p['generation_condition']}_r{rep}",
@@ -298,6 +328,7 @@ try:
                     "ai_pm25_ug_m3": v, "parse_ok": ok, **res,
                     "provider": a.provider, "requested_model": a.model, "temperature": a.temperature,
                     "max_tokens": a.max_tokens, "effort": a.effort, "thinking": a.thinking,
+                    "model_training_cutoff": MODEL_TRAINING_CUTOFF,
                     "api_version": API_VERSION, "max_attempts": MAX_ATTEMPTS,
                     "retry_policy_version": RETRY_POLICY_VERSION, "retry_policy_sha256": RETRY_POLICY_SHA256,
                     "prompt_sha256": p["prompt_sha256"],
