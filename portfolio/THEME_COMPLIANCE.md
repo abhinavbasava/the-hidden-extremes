@@ -14,9 +14,9 @@ The DSA-specific guide (p. 150) states that GenAI is permitted for this event. T
 
 ## Critical historical comparison
 
-The same 500-row wording appears in the 2025–2026 High School Competitive Events Guide, Data Science & Analytics, p. 135. That guide predates the current AI-generated-dataset theme.
+The same 500-row wording appears in the 2023–2024 High School Competitive Events Guide, Data Science & Analytics, p. 133, and again in the 2025–2026 guide, p. 135. Both editions predate the current AI-generated-dataset theme. The sentence is identical across all three guide editions examined (2023–2024, 2025–2026, and 2027–2028).
 
-This supports the interpretation that the 500-row clause is a longstanding general dataset-size requirement, not a newly introduced definition of how many AI responses must be generated. It does **not** conclusively establish which file must contain 500 rows under the new theme.
+This is strong evidence that the 500-row clause is a longstanding general dataset-size requirement, not a newly introduced definition of how many AI responses must be generated. It does **not** conclusively establish which file must contain 500 rows under the new theme.
 
 ## What is explicit and what remains undefined
 
@@ -84,6 +84,7 @@ This follows standard experimental-design guidance on pseudoreplication and nest
 
 1. National TSA, [2027–2028 High School Themes and Problems](https://tsaweb.org/competitions/themes-and-problems), Data Science & Analytics.
 2. National TSA, *High School Competitive Events Guide for the 2027 and 2028 National TSA Conferences*, Data Science & Analytics, pp. 147–152. Public copy: [PCA-TSA PDF](https://www.pca-tsa.org/HS/HS%20-%20Data%20Science%20and%20Analytics.pdf).
-3. National TSA, *High School Competitive Events Guide for the 2025 and 2026 National TSA Conferences*, Data Science & Analytics, p. 135. Public copy: [2025–2026 guide PDF](https://files-backend.assets.thrillshare.com/documents/asset/uploaded_file/5892/Central/cbc86636-1edd-4fe6-9464-1221579ec76b/2025-2026-Competitve-Events-Guide.pdf).
-4. Hurlbert, S. H. (1984). Pseudoreplication and the design of ecological field experiments. *Ecological Monographs*, 54(2), 187–211. https://doi.org/10.2307/1942661
-5. Aarts, E., Verhage, M., Veenvliet, J. V., Dolan, C. V., & van der Sluis, S. (2014). A solution to dependency: using multilevel analysis to accommodate nested data. *Nature Neuroscience*, 17, 491–496. https://doi.org/10.1038/nn.3648
+3. National TSA, *High School Competitive Events Guide for the 2023 and 2024 National TSA Conferences*, Data Science & Analytics, p. 133. Public copy: [2023–2024 guide PDF](https://www.madison-schools.com/cms/lib/MS01001041/Centricity/Domain/2045/2023-2024%20HS%20Competitve%20Events%20Guide.pdf).
+4. National TSA, *High School Competitive Events Guide for the 2025 and 2026 National TSA Conferences*, Data Science & Analytics, p. 135. Public copy: [2025–2026 guide PDF](https://files-backend.assets.thrillshare.com/documents/asset/uploaded_file/5892/Central/cbc86636-1edd-4fe6-9464-1221579ec76b/2025-2026-Competitve-Events-Guide.pdf).
+5. Hurlbert, S. H. (1984). Pseudoreplication and the design of ecological field experiments. *Ecological Monographs*, 54(2), 187–211. https://doi.org/10.2307/1942661
+6. Aarts, E., Verhage, M., Veenvliet, J. V., Dolan, C. V., & van der Sluis, S. (2014). A solution to dependency: using multilevel analysis to accommodate nested data. *Nature Neuroscience*, 17, 491–496. https://doi.org/10.1038/nn.3648
