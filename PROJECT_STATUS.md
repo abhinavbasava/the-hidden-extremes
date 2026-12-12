@@ -16,7 +16,7 @@
 - The 20-request live configuration smoke is five conditions × four effort levels. It has not been run.
 - The 170-case memorization probe is required before confirmatory generation and must use the exact model/effort/token settings that are reconciled across the generator, plan, probe, and dated partner approval. It has not been run; do not assume Max/65,536 is frozen.
 - The 2020 engineering frame contains 50 distinct target site-days and 250 unique prompts. Three repeats × five conditions = 750 response rows per effort; four efforts = 3,000 rows but still only 50 environmental site-days.
-- The four-effort development sweep occurs only after the radius decision and rebuild. It is a sensitivity/operational analysis, **not** an accuracy-based effort-selection exercise: all 2020 targets predate Opus's June 2026 training-data cutoff and may have appeared in training. Max remains the intended primary setting; if it fails technical gates after an adequate cap and rerun, only a documented amendment may move to xhigh.
+- The four-effort development sweep occurs only after the radius decision and rebuild. It is a sensitivity/operational analysis, **not** an accuracy-based effort-selection exercise: all 2020 targets predate Opus's June 2026 training-data cutoff and may have appeared in training. Max remains the team's intended/requested primary setting, but it is not frozen or approved; any change to that intended choice requires a documented partner-approved amendment.
 - Reliability gates: exact returned-model match, at least 99% strict-JSON parsing in every condition, zero max-token stops, and at least two valid responses out of three per target-condition.
 - The 750 Max responses inside the 3,000-request sweep also serve as the throughput pilot. Do not run a duplicate 750-request pilot.
 
@@ -39,7 +39,7 @@
 
 1. Preserve PR #9's successful validation artifact and reconcile the provisional 8,192-token / unfrozen-effort description with the analysis plan, generator, probe, and partner approval record before any live API call. PR #9 is already merged; do not attempt to merge it again.
 2. Decide with both partners whether to use PR #7's reduced-disclosure packets; test the merge script with synthetic completed reviews before starting. Then each reviewer independently completes all 56 rows with two distinct sources for each Western keep/merge.
-3. After approval of the API budget, run the 20-request Opus configuration smoke and 170-case Max memorization probe. No confirmatory data are involved.
+3. After the API budget and exact model/effort/token settings are reconciled and approved, run the 20-request Opus configuration smoke and 170-case memorization probe at the approved settings. No confirmatory data are involved.
 4. Run the 50/100/150/200 km radius sensitivity on 2018-2020 development data; complete the target-plus-neighbor instrument audit and obtain the primary-monitor-period export. Choose the radius jointly and rebuild every dependent artifact.
 5. Run the 3,000-request four-effort development sensitivity sweep after the radius rebuild. Max is the intended primary; do not select effort by lowest 2020 error.
 6. Obtain the coordinator's written 500-row/file-delivery clarification, complete all 20 approval rows, finalize a reviewed 2021-2025 frame with at least 500 distinct site-days under the conservative project standard, and refreeze every hash.
