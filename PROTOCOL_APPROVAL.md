@@ -39,14 +39,21 @@ snapshot, the registry SHA-256 and the sampling seed. Paste the values that
 | Episode list, low-day footprint rule and family registry (file names and SHA-256) | | | |
 | Localized-extremes supplement: adopt (separate review, excludes primary site-days) or defer, decided before any AI output | | | |
 | Sampling design: strata, caps (low cap; open-high cap or "all" for a census of highs, PROPOSED v14; ceiling highs always census), seed, inclusion probabilities | | | |
-| Generation: Anthropic; Claude Opus 5.5 (claude-opus-5-5, pinned dateless model ID); API 2026-10-21; temperature omitted; adaptive thinking; 8,192 provisional max tokens; 3 repeats; effort selected after 2020-only medium/high/xhigh/max calibration; June 2026 training-data cutoff | | | |
+| Generation (reconciled v18.3 with the Dec 11 decisions): Anthropic; Claude Opus 5.5 (claude-opus-5-5, pinned dateless model ID); API 2026-10-21; temperature omitted; adaptive thinking (always on); 3 repeats; June 2026 training-data cutoff. PROPOSED: effort **max** preselected as the intended primary, with a 65,536-token starting cap; the four-effort 2020 sweep (medium/high/xhigh/max) is sensitivity and operational calibration only and never selects effort by accuracy; engineering gates before approval: exact returned model, at least 99% strict-JSON parsing in every condition, zero max-token stops; fall back to xhigh only through a documented amendment if max fails those gates after an adequate cap and a complete rerun. Write the final effort and max_tokens here. | | | |
 | Budget (number of requests, estimated cost) | | | |
 | Prompts (file SHA-256) | | | |
 | Comparator predictions (file SHA-256) | | | |
 | Missing-output policy (high day: miss; low day: bounds) | | | |
 | Secondary detection benchmark: adopt or drop (if adopted: detector predictions SHA-256 from 17_detection_benchmark.py) | | | |
-| Neighbor radius decision (150 or 200 km) and, if 200 km, the 150 km common-target sensitivity (18_radius_validation.py) | | | |
+| Neighbor radius decision (reconciled v18.3: choose from 50, 100, 150 or 200 km after the development-only pairwise comparisons 50/100, 100/150 and 150/200 on 2018-2020 data from 18_radius_validation.py; prefer the smallest radius that keeps defensible coverage; if 150 or 200 km, name the estimand regional sparse-network reconstruction and report performance by nearest-neighbor distance band) | | | |
 | Integrity rules (PROPOSED v16.1): (a) known-frame estimator stops on integrity failure; paired estimate only with --accept-estimator-deviation and labeled PROTOCOL DEVIATION; (b) freeze the dated EPA 88101 method-code map SHA in analysis_plan.json and stop on any unmapped 2018-2025 code; (c) primary site-day truth is median of retained POC-level 24-hour averages (median within site/date/POC, then median across POCs), with maximum-POC and non-T640 sensitivities; if authoritative date-ranged AQS Primary Monitor Periods are obtained, also run the Appendix N-inspired primary-POC/collocated-fallback sensitivity; (d) audit target AND selected-neighbor methods; any changed neighbor network requires regenerated inputs/prompts/AI outputs for a full AI comparison; 0.75/0.60/0.50 are stress scenarios, not corrections; (e) each reviewer supplies two distinct sources for every West keep/merge; kappa on substantive West candidates only, scope exclusions separate, exact merge targets reported; (f) arm_b - ctx_reg is exploratory/unequal-information; arm_n_masked - IDW is the shared-input comparison; (g) repeat-consistent direction is descriptive, not a significance test or winner declaration; bound covers high-day design sampling only; (h) pair family-weighted miss with family-weighted false-alarm price/missingness scenarios and show design-weighted SEDI with answered-low coverage; (i) memorization probe before generation and narrow interpretation; (j) Study 2 is optional out-of-time replication, not proof of no contamination; (k) masked prompts are identifier-masked, not guaranteed unidentifiable | | | |
+
+## Record of edits to unsigned rows
+
+- 2026-12-12 (v18.3, before any signature): the Generation and Neighbor radius rows were rewritten to match
+  the Dec 11 decisions in `portfolio/DECISIONS_DEC15.md` and `portfolio/OPUS_55_MIGRATION_AND_CALIBRATION.md`
+  (Max intended, 65,536-token starting cap, four radii). No row had a date or initials. The old text proposed
+  8,192 tokens, effort chosen from 2020 error, and only 150 or 200 km (ChatGPT Dec 12 audit, Issue A).
 
 ## Notes on disagreements and how they were settled
 

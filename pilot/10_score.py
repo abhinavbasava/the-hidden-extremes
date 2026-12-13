@@ -73,7 +73,9 @@ below-line day it is reported, never counted as correct.
 Also reported: compression slope (OLS slope of log estimate on log truth; < 1
 means extremes get squeezed toward ordinary values) and a failure analysis by
 severity, neighbor distance, neighbor disagreement and region
-(<out>_failures.csv).
+(<out>_failures.csv). v18.3: an extreme-value calibration table by the official 2024 EPA AQI
+category of the reference (<out>_calibration.csv): signed and absolute error, median ratio and the
+share of answers that land in a lower, the same or a higher category; descriptive only.
 
 Usage: python 10_score.py scoring_key.csv generations.csv prompts.jsonl scores.csv
            [--inputs pilot_inputs.csv] [--comparator comparator_predictions.csv]
@@ -1008,6 +1010,49 @@ for factor, b in bins.items():
             fa.append({"factor": factor, "level": str(level), "method": c, "n_usg_days": int(m.sum()),
                        "miss_rate": float((v.fillna(-1) < USG).mean()), "median_ratio": float((v / t).median())})
 pd.DataFrame(fa).round(3).to_csv(a.out.replace(".csv", "_failures.csv"), index=False)
+
+# ---------- v18.3 extreme-value calibration (descriptive; ChatGPT Dec 12 audit) ----------
+# Do errors grow as the reference gets more extreme? Bins are the official EPA 24-hour PM2.5 AQI category
+# breakpoints in force since May 6, 2024 (89 FR 16202), fixed before any AI output, never chosen from results.
+# Rows are site-days of this run, design-weighted where weights exist; NOT family-weighted, NOT a hypothesis
+# test. Unavailable answers are counted, never imputed, and the error columns describe answered site-days only.
+# Left-closed at each category's first value: trunc(x, 1) >= b exactly when x >= b, so these edges reproduce
+# EPA's one-decimal truncation and agree with the primary 35.5 rule (see analysis_plan threshold_rounding).
+AQI_EDGES = [-np.inf, 9.1, 35.5, 55.5, 125.5, 225.5, np.inf]
+AQI_LABELS = ["Good <=9.0", "Moderate 9.1-35.4", "USG 35.5-55.4", "Unhealthy 55.5-125.4",
+              "Very unhealthy 125.5-225.4", "Hazardous >=225.5"]
+
+
+def aqi_cat(x):
+    return pd.cut(x, AQI_EDGES, labels=range(len(AQI_LABELS)), right=False).astype(float)
+
+
+cal = []
+t_cat = aqi_cat(df.truth_pm25)
+W_CAL = (pd.to_numeric(df["design_weight"], errors="coerce").fillna(1.0) if "design_weight" in df
+         else pd.Series(1.0, index=df.index))
+for k, lab in enumerate(AQI_LABELS):
+    m = t_cat == k
+    if not m.any():
+        continue
+    for c in conds:
+        v, t, w = df.loc[m, c], df.loc[m, "truth_pm25"], W_CAL[m]
+        av = v.notna()
+        e_cat, err, wa = aqi_cat(v[av]), v[av] - t[av], w[av]
+
+        def wmean(x, wa=wa):
+            return float((x * wa).sum() / wa.sum()) if wa.sum() > 0 else np.nan
+        cal.append({"truth_aqi_category": lab, "method": c, "n_site_days": int(m.sum()),
+                    "weighted_site_days": float(w.sum()), "answered_share": float(wa.sum() / w.sum()),
+                    "mean_signed_error": wmean(err), "median_signed_error": float(err.median()) if av.any() else np.nan,
+                    "mean_absolute_error": wmean(err.abs()),
+                    "median_ratio_estimate_to_reference": float((v[av] / t[av]).median()) if av.any() else np.nan,
+                    "same_category_share": wmean((e_cat == k).astype(float)),
+                    "lower_category_share": wmean((e_cat < k).astype(float)),
+                    "higher_category_share": wmean((e_cat > k).astype(float)),
+                    "note": "descriptive; EPA 2024 AQI breakpoints fixed in advance; answered site-days only for "
+                            "errors and categories; design-weighted, not family-weighted"})
+pd.DataFrame(cal).round(4).to_csv(a.out.replace(".csv", "_calibration.csv"), index=False)
 
 n_usg = int(usg.sum())
 print(f"unit: {UNIT} (equal weight) | all: {n_usg} threshold-high / {len(df) - n_usg} below-line site-days, {n_cl_a} units | "

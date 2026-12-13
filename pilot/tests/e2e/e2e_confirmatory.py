@@ -636,8 +636,21 @@ def main():
           "the number inside every thinking block was ignored (text blocks only)")
     junk = g.raw_response.str.contains('"41"|true|about 40', regex=True)
     check(junk.any() and (~g.parse_ok[junk]).all(), f"strict parser rejects {int(junk.sum())} string/true/prose answers")
-    run(["validate_v5.py", ".", "--run", "gen_e2e.csv", "--n-targets", str(len(samp)), "--years", "2021", "2022",
-         "2023", "2024", "2025"], P, expect=["POSTFLIGHT PASS"], label="validator postflight on the run")
+    vcmd = ["validate_v5.py", ".", "--run", "gen_e2e.csv", "--n-targets", str(len(samp)), "--years", "2021", "2022",
+            "2023", "2024", "2025"]
+    # v18.3: the forced-unavailable targets push three identity arms above 1% parse failure. Under the
+    # confirmatory plan the validator reports that and the frozen missing-value rules apply; under an
+    # engineering plan the same run must fail the Dec 11 go/no-go gate.
+    run(vcmd, P, expect=["POSTFLIGHT PASS", "CONFIRMATORY REPORT (not a refusal"],
+        label="validator postflight on the run (confirmatory: go/no-go reported, not refused)")
+    plan_p = os.path.join(P, "analysis_plan.json")
+    plan_bytes = open(plan_p, "rb").read()
+    eng = json.loads(plan_bytes)
+    eng["mode"] = "engineering_pilot"
+    open(plan_p, "w").write(json.dumps(eng, indent=2))
+    run(vcmd, P, expect_ok=False, expect=["pilot go/no-go failed: parse failure >=1%"],
+        label="NEG v18.3 the same run fails the go/no-go gate under an engineering plan")
+    open(plan_p, "wb").write(plan_bytes)
 
     print("\n[7] scoring")
     sc = ["10_score.py", "scoring_key.csv", "gen_e2e.csv", "prompts.jsonl", "scores_e2e.csv", "--approval", APPROVAL]
@@ -798,6 +811,21 @@ def main():
           and st.miss_rate.dropna().between(0, 1).all() and st.false_alarm_rate.dropna().between(0, 1).all()
           and st.groupby(["stratum_variable", "method"]).smoke_usg_site_days.sum().max() <= int(x[x.truth_pm25 >= 35.5].shape[0]),
           f"v17: strata file has plume and distance bands for every method ({len(st)} rows)")
+    # v18.3: extreme-value calibration by the reference's 2024 EPA AQI category, checked independently
+    cal = pd.read_csv(os.path.join(P, "scores_e2e_calibration.csv"))
+    shares = cal[["lower_category_share", "same_category_share", "higher_category_share"]]
+    edges = [-np.inf, 9.1, 35.5, 55.5, 125.5, 225.5, np.inf]
+    labs = ["Good <=9.0", "Moderate 9.1-35.4", "USG 35.5-55.4", "Unhealthy 55.5-125.4",
+            "Very unhealthy 125.5-225.4", "Hazardous >=225.5"]
+    keyc = pd.read_csv(os.path.join(P, "scoring_key.csv"))
+    want = pd.cut(keyc.truth_pm25, edges, labels=labs, right=False).value_counts()
+    got = cal[cal.method == "idw"].set_index("truth_aqi_category").n_site_days
+    usg_idw = cal[(cal.method == "idw") & (cal.truth_aqi_category == "USG 35.5-55.4")]
+    check(set(cal.method) >= {"arm_b", "idw"} and (shares.sum(axis=1).dropna().sub(1).abs() < 1e-9).all()
+          and all(int(want[k]) == int(v) for k, v in got.items()) and int(got.sum()) == len(keyc)
+          and (usg_idw.answered_share == 1).all(),
+          f"v18.3: calibration table uses EPA 2024 AQI bins; counts match the key and category shares sum to 1 "
+          f"({len(cal)} rows)")
     # v18/v18.1: synthetic fixture outputs can never become the competition dataset; as a stamped fixture
     # export they must still reproduce the scorer's per-target estimates exactly
     g_e2e = pd.read_csv(os.path.join(P, "gen_e2e.csv"))

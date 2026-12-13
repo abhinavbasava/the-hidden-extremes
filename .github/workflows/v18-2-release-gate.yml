@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - claude/v18-release
+  # v18.3: PR #9 merged to main while this gate failed, because the gate ran only on pushes to
+  # claude/v18-release. Every pull request into main now runs it too.
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -43,7 +48,7 @@ jobs:
           cd pilot
           python 13_freeze_plan.py --refresh-code-hashes-only
           cp analysis_plan.json /tmp/hte-plan-before.json
-          python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv --comparator comparator_predictions.csv --reuse-collocated --provider anthropic --model claude-opus-5-5 --temperature omit --max-tokens 8192 --thinking adaptive --api-version 2026-10-21 --max-attempts 3
+          python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv --comparator comparator_predictions.csv --reuse-collocated --provider anthropic --model claude-opus-5-5 --temperature omit --max-tokens unfrozen --thinking adaptive --api-version 2026-10-21 --max-attempts 3
           python - <<'PY'
           import json
           before = json.load(open('/tmp/hte-plan-before.json'))
@@ -73,6 +78,7 @@ jobs:
         run: python -u pilot/tests/e2e/e2e_confirmatory.py
 
       - name: Commit verified engineering manifests after all tests pass
+        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/v18-release'
         run: |
           if ! git diff --quiet -- pilot/evaluation_manifest.json pilot/analysis_plan.json; then
             git config user.name "github-actions[bot]"
