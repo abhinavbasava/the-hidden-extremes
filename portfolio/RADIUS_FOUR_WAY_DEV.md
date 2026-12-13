@@ -35,8 +35,8 @@ Paired rows (site-days eligible at both radii of a pair) barely move: IDW miss 1
 
 ## What this shows, and what it does not
 
-1. The radius mostly decides **which sparse sites enter**, not how far a typical target's neighbors are.
-   The median nearest neighbor for smoke-supported USG+ targets stays between 19 and 28 km at every radius.
+1. The radius mostly decides **which sparse sites enter**. A typical target's neighbors stay about as
+   close: the median nearest neighbor for smoke-supported USG+ targets stays between 19 and 28 km at every radius.
 2. 50 to 100 km nearly doubles the smoke-supported USG+ site-days (1,045 to 1,979) at a modest cost in
    IDW difficulty. 100 to 150 km adds 19% more; 150 to 200 km adds 10% more.
 3. The sites a wider radius adds are harder for IDW at 100 and 150 km (miss 18.5% and 19.5%), but the 200 km

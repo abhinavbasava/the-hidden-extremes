@@ -17,7 +17,7 @@ state, so NC States is not a soft first step.
 | Theme compliance | Usually obvious | Strong design, coordinator answer still pending | Medium risk |
 
 Benchmarks audited in depth (Lucas Weatherwax 2026 TX 3rd and national top 24; Bothell 2026 WA 1st)
-won with clear framing, data dictionaries and integrated sources, not with statistics. They lost points on
+won with clear framing, data dictionaries and integrated sources. They lost points on
 validation and inconsistent numbers. Our rigor beats theirs; our communication and completeness do not yet.
 
 ## 2. Should we freeze?
@@ -58,9 +58,9 @@ Test the bookmarks in the exact viewer on the exact device you will bring.
 2. **Post-cutoff Study 2:** Opus's training data end in June 2026. Testing on July 2026 onward smoke days
    is the most convincing answer to "it just memorized EPA data". Keep it separate from the 2021-2025 frame.
 3. **Extreme-value calibration** (now in the scorer): show by AQI category whether AI answers drift into a
-   safer category as real air gets worse. That is a public-health finding, not just an error metric.
+   safer category as real air gets worse. That makes it a public-health finding.
 4. **Distance honesty:** the four-radius run shows the median nearest neighbor sits at 19-28 km whatever
-   the radius. Say on the poster that this is a sparse-network test.
+   the radius. Call it a sparse-network test on the poster.
 5. **Impacts row:** the poster rubric scores environmental, economic, social and ethical impact. Write the
    equity angle (rural and tribal areas with sparse monitors) and the ethical risk (false reassurance).
 6. **Cut scope:** keep detection benchmark, kriging and the supplement out of the poster.
@@ -81,9 +81,9 @@ request are unknown until the smoke test measures them):
 The Batch API halves these rates; check that its ordering and retry behavior fit the frozen retry policy
 before using it. Run the 20-request smoke first and replace these scenarios with measured tokens.
 
-**Recommendation:** use 65,536 as the cap at every effort level, not 8,192 for medium/high. Anthropic's
-docs say thinking counts toward max_tokens and advise a large cap at high and above; a cap is a ceiling,
-not a charge, and the zero-truncation gate would otherwise fail more often at high than at max.
+**Recommendation:** use 65,536 as the cap at every effort level, medium and high included (now 8,192). Anthropic's
+docs say thinking counts toward max_tokens and advise a large cap at high and above; an unused cap costs
+nothing, and the zero-truncation gate would otherwise fail more often at high than at max.
 
 ## 6. The next ten days, in order
 
