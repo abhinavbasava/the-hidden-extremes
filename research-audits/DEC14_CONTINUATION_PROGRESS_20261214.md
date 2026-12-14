@@ -87,3 +87,14 @@ The December 14 session completed substantial evidence retrieval and portfolio p
 10. Complete Results, Conclusions, Next Steps, the final portfolio PDF, one-page poster PDF, and timed semifinal practice.
 
 **Integrity rule:** No mock, synthetic, engineering, or development number may be presented as a confirmatory finding. No national placement or win is guaranteed by this work.
+
+## Winner benchmark update
+
+A new identity crosswalk was verified during the continuation:
+- The official 2025 national results portal lists **Eastlake High School, Team #1, Washington, 3rd place** in high-school Data Science & Analytics.
+- Washington TSA's official DSA page links the exact recovered PDF as its **2025 State 1st Place Winner**.
+- The PDF title page identifies the school year as 2024-2025 and Team ID `21882-1`, which maps to Eastlake chapter Team #1.
+- The recovered 38-page PDF is therefore classified as a high-confidence match to the **2025 national third-place portfolio**.
+- The separate national poster is still missing; inspection of pages 36-38 shows Next Steps and Works Cited, not a poster.
+
+This improves the benchmark corpus: one national podium portfolio is now recovered. The 2025 national first- and second-place artifacts and all three 2026 national podium portfolios remain outstanding.
