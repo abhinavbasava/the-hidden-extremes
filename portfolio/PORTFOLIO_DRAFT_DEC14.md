@@ -6,13 +6,15 @@
 ## Title page
 
 **Event:** TSA High School Data Science & Analytics  
-**Annual theme:** Climate and Environmental Sustainability  
+**Annual DSA theme:** Identify and use one AI-generated dataset related to Climate and Environmental Sustainability.
+**Conference theme:** Forward to Fifty  
 **Project:** The Hidden Extremes  
 **Research title:** Can a General-Purpose AI Recover Smoke-Related PM2.5 Peaks Across Sparse Monitoring Networks?  
-**Team members:** [Insert exactly as registered]  
-**Chapter / school:** [Insert]  
-**Team ID:** [Insert]  
-**National conference city and state:** [Confirm against the official 2027 conference notice]  
+**Team members:** Abhinav Basava and Pratyush  
+**Chapter / school:** Panther Creek High School, North Carolina TSA  
+**Team ID:** [Insert official registered team ID]  
+**National conference:** Rosen Shingle Creek, Orlando, Florida  
+**Conference dates:** June 23–27, 2027
 **Conference year:** 2027
 
 ## Table of contents
