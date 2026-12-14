@@ -1,5 +1,5 @@
 # The Hidden Extremes
-## Can a General-Purpose AI Recover Smoke-Related PM2.5 Peaks Across Sparse Monitoring Networks?
+## Can a General-Purpose AI Estimate Withheld PM2.5 During Wildfire-Smoke Episodes?
 
 > **Working draft — December 14, 2026.** This is the portfolio source draft, not a submission-ready portfolio. The Results and Conclusions sections are intentionally reserved until an approved confirmatory run exists. Do not insert synthetic, fixture, or development-pilot values as confirmatory findings.
 
@@ -9,7 +9,7 @@
 **Annual DSA theme:** Identify and use one AI-generated dataset related to Climate and Environmental Sustainability.
 **Conference theme:** Forward to Fifty  
 **Project:** The Hidden Extremes  
-**Research title:** Can a General-Purpose AI Recover Smoke-Related PM2.5 Peaks Across Sparse Monitoring Networks?  
+**Research title:** Can a General-Purpose AI Estimate Withheld PM2.5 During Wildfire-Smoke Episodes?  
 **Team members:** Abhinav Basava and Pratyush  
 **Chapter / school:** Panther Creek High School, North Carolina TSA  
 **Team ID:** [Insert official registered team ID]  
@@ -39,7 +39,7 @@
 
 Wildfire smoke can create sharp differences in fine-particle pollution over short distances. A regulatory air-quality monitor measures conditions at its own location; it does not directly measure every community between monitoring stations. When monitors are widely spaced, an extreme local concentration can occur while nearby monitors report much lower values. A conventional interpolation method can therefore smooth or miss a localized peak. This is an exposure-characterization problem, not simply a mapping problem.
 
-This project tests whether a general-purpose large language model (LLM), given a controlled set of neighboring-monitor measurements and environmental context, can estimate a withheld daily PM2.5 site-day value. The study does **not** assume that AI is more accurate than established methods. Its primary directional hypothesis is that the context-rich LLM condition may have a higher missed-high rate than inverse-distance weighting (IDW). A null or unfavorable AI result is still informative because the experiment is designed to measure reliability, not to guarantee AI superiority.
+This project tests whether a general-purpose large language model (LLM), given a controlled set of neighboring-monitor measurements and environmental context, can estimate a withheld daily PM2.5 site-day value. The study does **not** assume that AI is more accurate than established methods, and it does not pre-commit to a direction of effect. The pre-specified primary contrast is the context-rich LLM condition (`arm_b`) minus inverse-distance weighting (IDW) on the missed-high rate. The direction, uncertainty, false-alarm cost, and missing-answer consequences will all be reported. A null or unfavorable AI result is informative because the experiment is designed to measure reliability, not to guarantee AI superiority.
 
 **Research question.** For adjudicated, smoke-supported, 35.5-threshold-high site-days in the pre-specified western U.S. study frame, how does a general-purpose LLM's estimate of a withheld site-day PM2.5 summary compare with an IDW estimate built from nearby EPA monitors?
 
@@ -47,7 +47,7 @@ This project tests whether a general-purpose large language model (LLM), given a
 
 For this study, the target reference is the median of retained POC-level 24-hour averages at one AQS site on one date. POC means parameter-occurrence code. This is a **study-defined site-day summary**, not a claim that it is EPA's designated-primary or combined site record. The 35.5 µg/m³ threshold is the 24-hour PM2.5 breakpoint associated with the start of the U.S. AQI “Unhealthy for Sensitive Groups” band. Because the study uses a POC-level median rather than EPA's official combined site record, the outcome is called a **35.5-threshold-high site-day**, not an official EPA AQI-category day.
 
-The AI-generated dataset will contain one row per unique physical target site-day and separate estimate fields for five prompt conditions. The target measurement is withheld from the model. Three generations are retained per target-condition cell to measure generation variability. Repeats and prompt conditions do not create additional physical site-days. The project retains a conservative export safeguard of at least 500 distinct target site-days; this is a project standard while the precise application of the guide's 500-row rule is awaiting written clarification.
+The national guide says the data source must include at least 500 rows; the annual theme separately requires one AI-generated dataset. To avoid relying on an ambiguous interpretation, this project adopts the stricter internal standard that the single AI-generated dataset itself will contain at least 500 unique physical target site-days. This is a conservative project safeguard, not a claim that the guide explicitly defines 500 unique site-days as its requirement. Each row contains separate estimate fields for five prompt conditions. The target measurement is withheld from the model. Three generations are retained per target-condition cell to measure generation variability. Repeats and prompt conditions do not create additional physical site-days.
 
 The intended contribution is a transparent, controlled evaluation of a general-purpose LLM on numerical reconstruction under sparse-monitor conditions. It is not a new atmospheric-dispersion model and is not intended to replace regulatory monitors or provide public-health warnings. Any potential benefit for communities with sparse monitoring must be demonstrated by the results and reported with the method's limitations.
 
@@ -70,16 +70,16 @@ The export is one row per unique `target_id`, where each target represents one p
 
 ### Target metadata
 
-| Field | Type / format | Definition |
+| Field | Type / format | Definition | Example (working placeholder; replace from final export) |
 |---|---|---|
-| `target_id` | Text identifier | Unique identifier for one physical monitoring-site/date target |
-| `site` | Text / AQS site identifier | EPA AQS site code for the target monitor |
-| `site_name` | Text | Human-readable AQS monitoring-site name |
-| `state` | Two-letter text | State containing the target site |
-| `region` | Text category | Project-defined geographic region; the primary population is the West |
-| `lat` | Decimal degrees | Target latitude |
-| `lon` | Decimal degrees | Target longitude |
-| `date` | ISO date, YYYY-MM-DD | Local-standard-time date represented by the site-day |
+| `target_id` | Text identifier | Unique identifier for one physical monitoring-site/date target  | `T0001` (placeholder only) |
+| `site` | Text / AQS site identifier | EPA AQS site code for the target monitor  | [AQS site code from final export] |
+| `site_name` | Text | Human-readable AQS monitoring-site name  | [exact AQS site name from final export] |
+| `state` | Two-letter text | State containing the target site  | `CA` (format example only) |
+| `region` | Text category | Project-defined geographic region; the primary population is the West  | `West` |
+| `lat` | Decimal degrees | Target latitude  | [final latitude] |
+| `lon` | Decimal degrees | Target longitude  | [final longitude] |
+| `date` | ISO date, YYYY-MM-DD | Local-standard-time date represented by the site-day  | `YYYY-MM-DD` (format example only) |
 
 ### Five condition groups
 
@@ -87,19 +87,19 @@ Each condition has the same five fields. The condition prefix is one of `arm_a`,
 
 | Field pattern | Type / format | Definition |
 |---|---|---|
-| `{arm}_estimate_ug_m3` | Numeric, µg/m³; missing if unavailable | Official analysis estimate: median of valid repeats when at least two of three parse; otherwise unavailable |
-| `{arm}_n_valid_repeats` | Integer, 0–3 | Number of valid numeric responses for that target-condition cell |
-| `{arm}_valid_repeat_min_ug_m3` | Numeric, µg/m³ | Minimum of the valid repeat values; missing if none parse |
-| `{arm}_valid_repeat_max_ug_m3` | Numeric, µg/m³ | Maximum of the valid repeat values; missing if none parse |
-| `{arm}_prompt_sha256` | 64-character SHA-256 hash, or a delimited set if prompt versions differ | Cryptographic fingerprint of the exact prompt text used for the condition |
+| `{arm}_estimate_ug_m3` | Numeric, µg/m³; missing if unavailable | Official analysis estimate: median of valid repeats when at least two of three parse; otherwise unavailable  | [final model estimate, µg/m³] |
+| `{arm}_n_valid_repeats` | Integer, 0–3 | Number of valid numeric responses for that target-condition cell  | `0` to `3` |
+| `{arm}_valid_repeat_min_ug_m3` | Numeric, µg/m³ | Minimum of the valid repeat values; missing if none parse  | [minimum valid repeat, µg/m³] |
+| `{arm}_valid_repeat_max_ug_m3` | Numeric, µg/m³ | Maximum of the valid repeat values; missing if none parse  | [maximum valid repeat, µg/m³] |
+| `{arm}_prompt_sha256` | 64-character SHA-256 hash, or a delimited set if prompt versions differ | Cryptographic fingerprint of the exact prompt text used for the condition  | [64-character SHA-256 from final prompt] |
 
 ### Provenance and interpretation fields
 
 | Field | Type / format | Definition |
 |---|---|---|
-| `dataset_status` | Text category | Labels the export as confirmatory competition data, engineering pilot, or synthetic fixture; only an approved confirmatory export is eligible for submission |
-| `returned_model` | Text | Model identifier returned by the provider; the pipeline requires it to match the requested model |
-| `estimate_rule` | Text | States the repeat aggregation rule used for every condition |
+| `dataset_status` | Text category | Labels the export as confirmatory competition data, engineering pilot, or synthetic fixture; only an approved confirmatory export is eligible for submission  | `CONFIRMATORY_COMPETITION_DATASET` (only after approval) |
+| `returned_model` | Text | Model identifier returned by the provider; the pipeline requires it to match the requested model  | [exact returned model ID from run manifest] |
+| `estimate_rule` | Text | States the repeat aggregation rule used for every condition  | `median of valid repeats when >= 2 parse; otherwise unavailable` |
 
 **Condition definitions**
 
@@ -109,7 +109,7 @@ Each condition has the same five fields. The condition prefix is one of `arm_a`,
 - `arm_b`: named neighbors plus NOAA HMS smoke category and qualifying weather context.
 - `arm_b_masked`: the same richer environmental information with identifying labels masked.
 
-The separate raw-response ledger retains each individual request, repeat, response, parse outcome, and transport/provenance record. The AI-generated analysis-ready file does **not** include the withheld target reference, IDW prediction, contextual-regression prediction, scoring key, or adjudication labels. Those remain separate so they cannot leak into the model input or be mistaken for AI-generated values.
+The separate raw-response ledger retains each individual request, repeat, response, parse outcome, and transport/provenance record. The AI-generated analysis-ready file does **not** include the withheld target reference, IDW prediction, contextual-regression prediction, scoring key, or adjudication labels. Those remain separate so they cannot leak into the model input or be mistaken for AI-generated values. All examples in this working dictionary are placeholders until replaced with literal examples from the approved final export; no mock or development values may remain in the submitted dictionary.
 
 ---
 
