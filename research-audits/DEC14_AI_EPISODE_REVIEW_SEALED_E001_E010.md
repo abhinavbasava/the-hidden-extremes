@@ -118,3 +118,114 @@ The initial pass covers E001-E010 in candidate order. E007 is a Southeast scope-
 4. Verify exact AQS site IDs, POCs, method codes, and target-plus-neighbor monitor provenance.
 5. Check daily PM2.5 rise/fall at the episode start, peak, end, and far edges using the project reference dataset.
 6. Preserve disagreement rather than forcing consensus. Document exact merge targets and the evidence for each decision.
+
+## E012 | 2024-07-12 to 2024-07-29 | F07
+**Candidate metadata:** West; Idaho, Oregon, Washington; 10 sites; 41 site-days; peak 196.0 µg/m³ at Burns - Washington St on 2024-07-14; HMS share 0.88.
+
+**Retrieved evidence**
+- Oregon DEQ advisory, 2024-07-12: https://www.oregonsmoke.org/2024/07/air-quality-advisory-for-parts-of.html. Identifies smoke from fires in Oregon and northern California and includes northern Harney County, which contains Burns.
+- Oregon DEQ advisory, 2024-07-15: https://www.oregonsmoke.org/2024/07/air-quality-advisory-for-eastern-oregon.html. Identifies active wildfire smoke and includes northern Harney County, with the advisory extending through July 17.
+- NOAA Smoke Text Product, 2024-07-14: https://ospo.noaa.gov/smoke-data/2024/2024G141726.html. Describes smoke from numerous wildfires in Oregon, Washington, Idaho, and other western states.
+- NWS Pendleton 2024 annual fire-weather summary: https://www.weather.gov/media/pdt/pdt_firewx_summary_2024.pdf#page=24. Lists July 12-15 air-quality alerts for Sherman/Wasco and July 15-17 alerts for Grant, Morrow, and Umatilla counties; the Oregon DEQ notices provide the more direct Harney County evidence.
+
+**Preliminary assessment:** Strong regional smoke context for the July 14 Burns peak, with direct DEQ coverage of northern Harney County and a NOAA satellite smoke narrative. The full 18-day candidate runs through July 29 and should be checked for continuity and distinct fire periods. Do not assume a single source fire or continuous plume for all 18 days.
+
+## E013 | 2021-08-15 to 2021-08-19 | F01
+**Candidate metadata:** West; Idaho, Utah; 14 sites; 40 site-days; peak 61.7 µg/m³ at Erda on 2021-08-18; HMS share 0.98.
+
+**Retrieved evidence**
+- Utah Division of Air Quality / EPA AQS 2021 24-hour PM2.5 maximum-values report: https://air.utah.gov/dataarchive/2021%20Max%20Values%2024%20hr%20PM2.5.pdf#page=14. Identifies the Erda monitor (AQS 49-045-0004, Tooele County) and reports a 24-hour PM2.5 maximum of 58.8 µg/m³ on August 18 at POC 1. The project candidate's 61.7 value may reflect another retained POC or the study-defined aggregation, which must be checked against raw AQS rows.
+- Utah Department of Transportation technical report, *I-15 FEIS, Environmental Hot-Spot Technical Report*: https://i15eis.udot.utah.gov/wp-content/uploads/2024/10/I-15_FEIS_03N_Hot-spot_Tech_Report.pdf#page=141. Describes HMS smoke transport into northern Utah from August 14-18, 2021, from the Dixie, Monument, McFarland, River Complex, McCash, Antelope, Caldor, and smaller Oregon/Idaho fires; it discusses the Rose Park station, not the Erda target.
+- NOAA Smoke Text Product, 2021-08-12: https://ospo.noaa.gov/smoke-data/2021/2021H121736.html. Describes thick smoke over the western states, including northern California, Oregon, Idaho, and Montana.
+
+**Preliminary assessment:** Strong event-level support for smoke reaching northern Utah and a direct official monitor record for an elevated Erda 24-hour PM2.5 value on the peak date. Resolve the 58.8 versus 61.7 discrepancy by auditing POC selection and the study median. Check the Idaho edge separately; Utah evidence does not establish all 14 sites.
+
+## E014 | 2021-07-11 to 2021-07-20 | F03
+**Candidate metadata:** West; Idaho, Montana; 12 sites; 37 site-days; peak 67.6 µg/m³ at HAMILTON - PS 46 on 2021-07-18; HMS share 1.00.
+
+**Retrieved evidence**
+- Montana DEQ, 2021-07-11: https://news.mt.gov/Department-of-Environmental-Quality/Air-Quality-in-Mineral%2C-Missoula%2C-Ravalli-and-Sanders-Counties-Expected-to-Reach-Unhealthy-Levels. Identifies smoke from wildfires in Montana and Idaho and specifically names Ravalli and Missoula counties.
+- Montana DEQ, 2021-07-26: https://news.mt.gov/Department-of-Environmental-Quality/Air-Quality-Alert-Issued-for-Beaverhead%2C-Carbon%2C-Gallatin%2C-Lewis-and-Clark%2C-Madison%2C-Missoula%2C-Park%2C-Pondera%2C-Powder-River%2C-Powell%2C-Ravalli-and-Sweet-Grass-Counties. This is later than the candidate peak and supports recurring regional smoke, not the July 18 target day.
+- Secondary daily-history aggregator: https://airqualitydaily.com/montana/hamilton/2021. It identifies July 18 as Hamilton's worst PM2.5 day of 2021 and labels smoke overhead. This is not a primary monitoring source and must not substitute for AQS or DEQ data.
+
+**Preliminary assessment:** The county and regional smoke context is plausible, but the strongest official Montana alert retrieved is July 11, not July 18. A primary date-specific source for the Hamilton peak remains outstanding. The candidate is also grouped in F03 with the distant Ranchos/Tamarack candidate E016 and the Omak candidate E004. These should not be treated as one family without a defensible transport and event-continuity argument.
+
+## E015 | 2023-05-16 to 2023-05-22 | F11
+**Candidate metadata:** West; Idaho, Montana; 16 sites; 36 site-days; peak 185.0 µg/m³ at Miles City - Pines Hills on 2023-05-17; HMS share 1.00.
+
+**Retrieved evidence**
+- Montana Public Radio, 2023-05-17: https://www.mtpr.org/montana-news/2023-05-17/smoke-from-canada-wildfires-reaches-north-central-montana. Reports smoke from more than 100 active Canadian wildfires spreading across Montana; the state DEQ air-quality meteorologist describes a northwest cold front transporting smoke into the state, with monitors ranging from moderate to very unhealthy.
+- KRTV, 2023-05-17: https://www.krtv.com/news/montana-and-regional-news/air-quality-takes-a-hit-in-areas-of-montana-due-to-wildfire-smoke. Reports that Miles City and Broadus were very unhealthy and attributes the smoke to Canadian fires.
+- Montana DEQ, 2023-09-05 is not applicable to this May event and must not be cited for E015.
+
+**Preliminary assessment:** Strong local and statewide support for a Canadian wildfire-smoke episode on the exact peak date, including a direct report of very unhealthy conditions in Miles City. Confirm the target AQS monitor identity and the Idaho edge of the 16-site candidate using the reference dataset and Idaho agency records. Do not conflate the May event with later 2023 Canadian smoke episodes.
+
+## E016 | 2021-07-17 to 2021-07-26 | F03
+**Candidate metadata:** West; California, Nevada; 8 sites; 31 site-days; peak 139.4 µg/m³ at Ranchos Aspen Park on 2021-07-18; HMS share 1.00.
+
+**Retrieved evidence**
+- Great Basin Unified Air Pollution Control District, 2021-09-16 Board Report, *Summary of 2021 Wildfire Smoke Impacts*: https://www.gbuapcd.org/Docs/District/GoverningBoard/BoardMeetings/2021/09_16_2021/20210916_BoardPacketUpdateItem4.pdf#page=22. Its smoke-event table labels July 18, 2021 as a Tamarack Fire impact and reports Gardnerville PM2.5 of 139 µg/m³. The report explains that a Nevada monitor in Gardnerville was used as a surrogate for nearby Alpine County communities.
+- Nevada Division of Environmental Protection monitoring-site network: https://ndep.nv.gov/air/air-quality-monitoring/monitoring-sites-network. Identifies the Ranchos site at 820 Lyell Way, Aspen Park Maintenance Yard, Gardnerville, as a PM2.5 monitor.
+- Record-Courier, 2021-07-18: https://www.recordcourier.com/news/2021/jul/18/630-m-update-mapping-tamarack-fire-reaches-highway/. Reports the Tamarack Fire's growth to approximately 25,000 acres on July 18 and smoke limiting aerial firefighting.
+
+**Preliminary assessment:** Strong direct support. The Great Basin report provides an exact-date Gardnerville PM2.5 value and attributes the event to the Tamarack Fire; NDEP independently identifies the Ranchos PM2.5 monitor in Gardnerville. Confirm whether the Great Basin Gardnerville monitor is exactly the same AQS site as Ranchos Aspen Park before treating 139 and 139.4 as matching records. The F03 family link to E014 (Hamilton, Montana) and E004 (Omak, Washington) remains a separate family-level question.
+
+## E017 | 2021-09-08 to 2021-09-10 | F12
+**Candidate metadata:** West; Idaho, Montana, Washington; 15 sites; 27 site-days; peak 68.8 µg/m³ at Butte Greeley School on 2021-09-09; HMS share 1.00.
+
+**Retrieved evidence**
+- Montana DEQ, 2021-09-09: https://deq.mt.gov/News/pressrelease-folder/news-article28. Reports unhealthy air in western Montana, explicitly including Silver Bow County (Butte), and attributes elevated particulate levels to wildfires in Montana and out-of-state.
+- KRTV, 2021-09-09: https://www.krtv.com/news/montana-and-regional-news/air-quality-takes-a-hit-in-areas-of-montana-due-to-wildfire-smoke. Reports unhealthy air in Butte and identifies smoke from southwestern Montana, Idaho, Oregon, and northern California.
+- Idaho Smoke Information, 2021-09-09: https://idsmoke.blogspot.com/2021/09/. The Idaho DEQ / Nez Perce Tribe agency posts describe smoke transport across central and northern Idaho and forecast changes in smoke distribution.
+
+**Preliminary assessment:** Strong local support for the Butte peak date, with independent Montana DEQ, local reporting, and Idaho agency context. The candidate's three-state footprint and start/end edges still require monitor-level checks. It is a short three-day candidate, so a precise event window is plausible, but do not infer all 15 sites from the Butte evidence alone.
+
+## E018 | 2024-09-08 to 2024-09-12 | F08
+**Candidate metadata:** West; California, Nevada; 19 sites; 26 site-days; peak 372.1 µg/m³ at Big Bear on 2024-09-11; HMS share 0.88.
+
+**Retrieved evidence**
+- Los Angeles Times, 2024-09-14: https://www.latimes.com/environment/story/2024-09-14/the-air-quality-in-big-bear-suddenly-reached-hazardous-levels-this-week-what-happened. Reports that smoke from Southern California fires blew across Big Bear on September 11 and that the Big Bear PM2.5 AQI daily average reached 593.
+- South Coast AQMD smoke advisory, 2024-09-11: https://www.aqmd.gov/docs/default-source/news-archive/2024/smoke-advisory-9-11-24.pdf. Reports regulatory monitors including Big Bear reaching very unhealthy PM2.5 AQI categories and identifies smoke from the Line, Bridge, and Airport fires.
+- CAL FIRE Line Fire update, 2024-09-11: https://www.fire.ca.gov/incidents/2024/9/5/line-fire/updates/381c1acc-9b3b-4528-8099-724943fd939a. Confirms active fire conditions in the San Bernardino Mountains region.
+- Big Bear Fire Department, 2024-09-11: https://www.bigbearfire.org/Home/Components/News/News/279/15. Provides local incident update and evacuation context for Big Bear Valley.
+
+**Preliminary assessment:** Strong evidence for the local peak date and wildfire smoke impacts. The candidate includes both California and Nevada, so confirm the Nevada sites' source/transport and their temporal profiles rather than extending the Big Bear event automatically across the state line. The F08 family also includes E020 (Salmon, Idaho) on overlapping dates; the Line/Bridge/Airport fires and the Central Idaho fires are distinct source systems. A common family assignment needs direct transport evidence, not just an 800 km / 3-day proximity rule.
+
+## E019 | 2023-09-03 to 2023-09-06 | F14
+**Candidate metadata:** West; Montana; 9 sites; 22 site-days; peak 139.7 µg/m³ at Havre on 2023-09-04; HMS share 0.77.
+
+**Retrieved evidence**
+- Montana DEQ, 2023-09-05: https://news.mt.gov/Department-of-Environmental-Quality/Air-Quality-Alerts-Issued-for-Multiple-Counties-Due-to-Wildfire-Smoke-Impacts1. Reports alerts for multiple Montana counties, including Hill County (Havre), due to elevated particulate levels from Canadian wildfire smoke.
+- SmogRank daily history: https://smogrank.com/us/havre/history. Lists September 4, 2023 as a Havre PM2.5 day of 136.0 µg/m³ and identifies northern U.S./Canada smoke. This is a secondary aggregator, not the primary AQS record.
+- The Montana DEQ notice is dated September 5, one day after the candidate peak. A date-specific September 4 agency source or AQS record should be retrieved before finalizing the peak-day attribution.
+
+**Preliminary assessment:** Plausible Canadian smoke event with a directly relevant county-level Montana DEQ alert on September 5, but the exact September 4 peak is not yet independently supported by a primary source in this pass. Verify the AQS monitor/POC and retrieve the prior-day local alert or agency monitor record.
+
+## E020 | 2024-09-06 to 2024-09-11 | F08
+**Candidate metadata:** West; Idaho, Montana; 11 sites; 22 site-days; peak 117.5 µg/m³ at Salmon - Charles St on 2024-09-10; HMS share 1.00.
+
+**Retrieved evidence**
+- Idaho Smoke Information, 2024-09-10: https://idsmoke.blogspot.com/2024/09/smoke-and-haze-everywhere-fingers.html. The state/tribal/federal agency coordination site attributes smoke and haze across central, north, south, and east Idaho to Central Mountains fires and Central Oregon fires; it notes limited clearing and overnight smoke movement.
+- Wapiti Fire Air Quality Letter, 2024-09-11: https://ftp.wildfire.gov/public/incident_specific_data/great_basin/2024_Incidents/2024_Wapiti/Smoke%20Letter/Air%20Quality%20Letter%20-%20Wapiti%20Fire.pdf#page=1. Reports smoke from the Wapiti Fire from August 24 through September 10 and monitored PM2.5 at incident camps near Stanley and Lowman, Idaho, with levels above hazardous thresholds.
+- Wapiti Fire Smoke Outlook, 2024-09-01: https://inci-web-media-bucket.s3.us-gov-west-1.amazonaws.com/s3fs-public/2024-09/Wapiti%20Fire%20Smoke%20Outlook%209-1-2024.pdf?VersionId=who9uCETz5PCoghI.yzqDQybEv0nNiRX#page=1. Describes the Wapiti Fire, widespread smoke blanket over central Idaho, and Idaho DEQ advisories across southern Idaho.
+- Idaho Statesman, 2024-09-10: https://www.idahostatesman.com/news/weather-news/article292182080.html. Reports smoke in the Boise area from both Oregon and central Idaho fires, including the Wapiti Fire.
+
+**Preliminary assessment:** Strong support for widespread central Idaho smoke on September 10 and direct Wapiti Fire smoke documentation through that date. The target Salmon site is in the central Idaho region, but the retrieved sources do not directly name the Salmon Charles Street monitor. The Montana edge also needs source/transport verification. The F08 family linkage to Big Bear E018 is especially questionable because the documented fire systems are geographically distant and distinct.
+
+## Cross-candidate family warnings from E001-E020
+
+These are hypotheses to test after the two partner files are locked, not decisions:
+- **F01:** contains the broad 2021 summer smoke candidates E001 and E013 plus the later KNP/Fresno candidates E006 and E008. Different fires and distinct temporal pulses are documented. The family may be too broad.
+- **F03:** contains Hamilton/Montana E014, Gardnerville/Tamarack E016, and Omak/Colville E004. The sources identify different fires and widely separated areas; a shared family requires direct transport evidence.
+- **F08:** contains Big Bear/Line-Bridge-Airport fires E018 and Salmon/Central Idaho-Wapiti fires E020. The dates overlap, but the source systems are distinct. Geographic proximity alone is not proof of one smoke family.
+- **F02:** already includes E003 and E010, whose source evidence points to different geographic/fire systems (western Montana/Idaho versus the Mosquito Fire in California/Nevada). Require a transport and chronology argument.
+- **F05:** contains Oakridge/Cedar Creek E009 and Darrington E022/E034. Several distinct fires are documented; the broad family assignment requires explicit evidence.
+
+## Required next pass after human-review lock
+
+1. Compare these notes with both locked partner review files without changing the originals.
+2. For every Western keep/merge, ensure two distinct, directly read sources are cited in each human review.
+3. Resolve long merges E001 and E009 and family-level links F01, F02, F03, F05, and F08.
+4. Verify exact AQS site IDs, POCs, method codes, and target-plus-neighbor monitor provenance.
+5. Check daily PM2.5 rise/fall at episode start, peak, end, and far edges using the project reference dataset.
+6. Preserve disagreement rather than forcing consensus. Document exact merge targets and the evidence for each decision.
