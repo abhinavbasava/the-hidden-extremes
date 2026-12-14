@@ -544,3 +544,70 @@ These are hypotheses to test after the two partner files are locked, not decisio
 - **F24:** E047 is a weakly supported Longmont episode and should not be retained on HMS presence alone.
 - **F01:** E048 Colusa is not directly supported by the sources retrieved for the KNP/Windy smoke; family F01 requires a broad reassessment.
 - **F07:** E031 Hamilton, E032 Oakridge, E043 Lewistown, and E050 Yakima occur in different states and dates. Their family grouping requires explicit evidence of transport and temporal continuity.
+
+## E051 | 2021-06-21 to 2021-06-22 | F26
+**Candidate metadata:** West; New Mexico; 3 sites; 3 site-days; peak 45.7 µg/m³ at 6CM Anthony on 2021-06-22; HMS share 0.67.
+
+**Retrieved evidence**
+- No date-specific New Mexico Environment Department wildfire-smoke advisory for Anthony or Doña Ana County on June 22, 2021 was located in this pass.
+- No directly read local fire incident report or NOAA Smoke Text Product confirming a surface plume over Anthony on June 22 was located.
+- The candidate's HMS share of 0.67 is satellite context only and does not establish surface smoke.
+
+**Preliminary assessment:** Insufficient source evidence at this stage. The concentration is only moderately elevated and the HMS share is not enough for wildfire attribution. Retrieve the AQS site/POC and daily series, New Mexico Environment Department alerts, nearby fire records, and NOAA smoke narrative before deciding whether this is a wildfire episode or an alternative-source event.
+
+## E052 | 2021-08-27 to 2021-08-28 | F01
+**Candidate metadata:** West; Utah; 3 sites; 3 site-days; peak 37.7 µg/m³ at Harrisville on 2021-08-27; HMS share 1.00.
+
+**Retrieved evidence**
+- The NOAA Smoke Text Products from August 22-28, 2021 should be checked for the Utah plume. The August 22 product describes dense smoke from California through Nevada, southeast Idaho, Utah, Wyoming, and northeast Colorado: https://ospo.noaa.gov/smoke-data/2021/2021H221710.html.
+- The Utah Division of Air Quality 2021 daily PM2.5 archive is available at https://air.utah.gov/dataarchive/index.htm; a date-specific August 27 row and the Harrisville monitor code must be retrieved before using it.
+- No date-specific Utah DEQ smoke advisory or local health alert for Harrisville on August 27 was located in this pass.
+
+**Preliminary assessment:** Satellite context makes smoke plausible, but no direct date-specific surface-smoke source for Harrisville was retrieved. The peak is only 37.7 µg/m³. Verify the exact monitor, daily POC record, and whether the neighboring sites show a coherent rise/fall before retaining this as a wildfire episode. F01 also contains the much broader 2021 California/Western U.S. candidates and needs a separate family review.
+
+## E053 | 2022-09-01 to 2022-09-02 | F02
+**Candidate metadata:** West; Oregon; 3 sites; 3 site-days; peak 73.4 µg/m³ at Grants Pass - Parkside Elementary School on 2022-09-02; HMS share 1.00.
+
+**Retrieved evidence**
+- Oregon DEQ, 2022 Air Quality Index Annual Report: https://www.oregon.gov/deq/aq/Documents/AQMAnnualReport.pdf#page=61. The report's 2022 Grants Pass AQI summary counts one USG and four Unhealthy wildfire days, with a prominent early-September spike in the annual chart.
+- Oregon DEQ, 2022 Wildfire Smoke Trends Report: https://www.oregon.gov/deq/wildfires/Documents/WildfireSmokeTrendsReport.pdf#page=13. Identifies the McKinney Fire in Siskiyou County, California, which started July 29 and burned through September 7, with smoke primarily affecting southwest Oregon communities including Medford. It also identifies the Rum Creek Fire in Josephine County, which started August 17 and mainly affected Grants Pass.
+- WeatherSpark Grants Pass fall 2022 observations: https://weatherspark.com/h/s/379/2022/2/Historical-Weather-Fall-2022-in-Grants-Pass-Oregon-United-States. Reports smoke/haze observations on September 1-4; meteorological context only.
+- AirQualityDaily Grants Pass 2022: https://airqualitydaily.com/oregon/grants-pass/2022. The secondary aggregation identifies August 30, not September 2, as the year's worst PM2.5 day. Its daily values should not replace AQS.
+
+**Preliminary assessment:** Strong evidence of a wildfire-smoke-affected period in southwest Oregon, with two plausible nearby source fires and official annual reporting. However, the annual report does not independently prove that September 2 is the candidate's specific peak day. Verify the exact AQS Parkside site/POC and compare the candidate's 73.4 with the official daily value. The F02 family includes distant California/Nevada, Idaho/Montana/Washington, and Utah candidates; do not infer one common family from this local Grants Pass evidence.
+
+## E054 | 2022-09-09 to 2022-09-10 | F02
+**Candidate metadata:** West; Utah; 3 sites; 3 site-days; peak 59.8 µg/m³ at Smithfield on 2022-09-09; HMS share 1.00.
+
+**Retrieved evidence**
+- Utah Public Radio / The Herald Journal, 2022-09-09: https://www.upr.org/utah-news/2022-09-09/smoke-from-wildfires-puts-cache-valley-air-in-the-red-zone. Reports that Utah DEQ listed Cache Valley PM2.5 at 64.4 µg/m³ on September 9 and attributes the smoke to regional wildfires.
+- KSL / Deseret News, 2022-09-09: https://www.ksl.com/article/news/utah/environment/heat-wave-sizzles-out-but-is-replaced-with-out-of-state-wildfire-smoke/50473213. Reports that wildfire smoke had moved into Utah, with unhealthy pollution forecast through Sunday according to the Utah Division of Air Quality.
+- Utah Division of Air Quality station network: https://air.utah.gov/network/Counties.htm. Identifies the Smithfield monitor (AQS 490050007) in Cache County and confirms it measures PM2.5.
+
+**Preliminary assessment:** Strong exact-date and location-relevant support. The local report cites Utah DEQ and gives a Cache Valley PM2.5 value on the peak date; the station network confirms Smithfield is a PM2.5 monitor. Reconcile the 59.8 candidate value with the official 64.4 Cache Valley figure, which may be a different station/aggregation. The candidate is only two days and three sites, so direct AQS validation should be straightforward. Its F02 linkage to the other distant September 2022 events remains unproven.
+
+## E055 | 2024-09-11 | F08
+**Candidate metadata:** West; Utah; 3 sites; 3 site-days; peak 42.0 µg/m³ at Erda on 2024-09-11; HMS share 1.00.
+
+**Retrieved evidence**
+- Salt Lake Tribune, 2024-09-13: https://www.sltrib.com/news/2024/09/13/after-smoke-filled-wednesday-heres/. Reports that smoke from Southern California wildfires travelled through Las Vegas to Salt Lake City on Wednesday, September 11, producing an AQI peak of 170 in Salt Lake County.
+- NOAA Smoke Text Product, 2024-09-11: https://ospo.noaa.gov/smoke-data/2024/2024I120009.html. Describes smoke from Central Oregon, Idaho, Canadian wildfires, and three large fires east of Los Angeles.
+- Utah PM2.5 September 2024 archive: https://air.utah.gov/dataarchive/PM25SEP24.pdf. Contains official 24-hour PM2.5 concentrations by monitor code; the station-code legend and the September 11 row must be reconciled to the Erda site before citing a value.
+- Summit County Health's September 11 smoke warning is reported by TownLift: https://townlift.com/2024/09/alert-summit-county-air-quality-hits-red-zone-limit-time-outdoors/. This is a separate Utah county, not direct evidence for Erda.
+
+**Preliminary assessment:** There is strong regional smoke context over Utah on September 11, but the direct local evidence retrieved concerns Salt Lake and Summit counties, not the Erda target. Confirm the Erda AQS monitor and its exact 24-hour value; then establish whether the southern California plume reached Tooele County at the surface. The NOAA narrative includes several source regions and should not be used as surface attribution by itself.
+
+## E056 | 2025-07-15 to 2025-07-16 | F27
+**Candidate metadata:** West; Oregon; 3 sites; 3 site-days; peak 58.5 µg/m³ at Bend - Pump Station on 2025-07-15; HMS share 1.00.
+
+**Retrieved evidence**
+- Oregon DEQ, *2025 Wildfire Smoke Trends Report*: https://www.oregon.gov/deq/wildfires/Documents/wf2024wfTrendsRep.pdf#page=10. The report identifies a localized mid-July 2025 smoke event from the Flat Fire east of Prineville. It states that smoke spread across Central and Eastern Oregon and drifted west and south into Bend, La Pine, Sunriver, Sisters, Madras, and Crescent, with PM2.5 impacts as smoke settled into the Deschutes Basin.
+- KTVZ, 2025-07-15: https://ktvz.com/health/2025/07/15/smoky-skies-across-central-oregon-what-you-need-to-know-to-stay-safe/. Reports smoky air across Central Oregon on the exact peak date and quotes Oregon DEQ on the local effects of wind, terrain, and overnight smoke pooling.
+- OPB, 2025-07-16: https://www.opb.org/article/2025/07/16/wildfire-smoke-air-quality-klamath-jefferson-county-southern-central-oregon/. Reports a DEQ advisory and unhealthy air near Bend and La Pine, with smoke from the Cram Fire near Madras and other southern Oregon fires.
+- Oregon DEQ 2025 wildfire smoke response report: https://www.oregon.gov/deq/aq/Documents/2025smokemonitoring.pdf#page=19. Lists July 16-17 advisories for Jefferson (Cram) and Klamath (Hagelstein & Elk); this is the day after the candidate peak and should not be treated as direct July 15 proof for Bend.
+
+**Preliminary assessment:** Strong support for a Central Oregon smoke episode around July 15-16 and direct DEQ annual-report attribution to the Flat Fire for the mid-July event affecting Bend. Confirm the Bend Pump Station AQS identity, POC, and the 58.5 value. The 2025 DEQ report provides unusually useful event-scale context and should be a key source if the candidate survives the monitor audit.
+
+## Final candidate coverage note
+
+The AI source-retrieval pass has now covered 52 Western candidate IDs in the registry: E001-E006, E008-E010, E012-E020, and E022-E056. E007, E011, and E021 were identified as Southeast scope-only candidates in the candidate table; the remaining scope-only candidate must be confirmed from the full registry. This does not mean all 52 candidates are supported or adjudicated. Several candidates have direct agency evidence, several have only regional or secondary support, and several still have material source gaps. The two partner review CSVs remain the authoritative independent human-review records.
