@@ -37,15 +37,15 @@
 ## 1. Introduction and Data Overview
 *Target length: one page, as required by the event guide.*
 
-Wildfire smoke can create sharp differences in fine-particle pollution over short distances. A regulatory air-quality monitor measures conditions at its own location; it does not directly measure every community between monitoring stations. When monitors are widely spaced, an extreme local concentration can occur while nearby monitors report much lower values. A conventional interpolation method can therefore smooth or miss a localized peak. This is an exposure-characterization problem, not simply a mapping problem.
+Wildfire smoke can create sharp differences in fine-particle pollution over short distances. A regulatory air-quality monitor measures conditions at its own location; it does not directly measure every community between monitoring stations. When monitors are widely spaced, an extreme local concentration can occur while nearby monitors report much lower values. A conventional interpolation method can therefore smooth or miss a localized peak, especially where monitor spacing is large relative to the spatial scale of smoke-related variation (McGuire et al., 2026). This is an exposure-characterization problem, not simply a mapping problem.
 
 This project tests whether a general-purpose large language model (LLM), given a controlled set of neighboring-monitor measurements and environmental context, can estimate a withheld daily PM2.5 site-day value. The study does **not** assume that AI is more accurate than established methods, and it does not pre-commit to a direction of effect. The pre-specified primary contrast is the context-rich LLM condition (`arm_b`) minus inverse-distance weighting (IDW) on the missed-high rate. The direction, uncertainty, false-alarm cost, and missing-answer consequences will all be reported. A null or unfavorable AI result is informative because the experiment is designed to measure reliability, not to guarantee AI superiority.
 
 **Research question.** For adjudicated, smoke-supported, 35.5-threshold-high site-days in the pre-specified western U.S. study frame, how does a general-purpose LLM's estimate of a withheld site-day PM2.5 summary compare with an IDW estimate built from nearby EPA monitors?
 
-**Study overview.** The reference measurements come from the U.S. Environmental Protection Agency's Air Quality System (AQS) daily PM2.5 parameter (88101). NOAA's Hazard Mapping System (HMS) supplies daily smoke-plume context, and NOAA Integrated Surface Database (ISD) observations supply meteorological context. Fire-incident records and agency documentation support human review of candidate smoke episodes. The intended confirmatory frame is the West region, all months, and 2021–2025; 2018–2020 are reserved for development and engineering. The frame, episode families, neighbor radius, and protocol must be finalized and approved before confirmatory generation.
+**Study overview.** The reference measurements come from the U.S. Environmental Protection Agency's Air Quality System (AQS) daily PM2.5 parameter (88101). NOAA's Hazard Mapping System (HMS) supplies daily smoke-plume context, and NOAA Integrated Surface Database (ISD) observations supply meteorological context. HMS is used only as plume context because satellite-detected smoke can be aloft and does not by itself establish surface-level smoke at a monitor (Liu et al., 2024). Fire-incident records and agency documentation support human review of candidate smoke episodes. The intended confirmatory frame is the West region, all months, and 2021–2025; 2018–2020 are reserved for development and engineering. The frame, episode families, neighbor radius, and protocol must be finalized and approved before confirmatory generation.
 
-For this study, the target reference is the median of retained POC-level 24-hour averages at one AQS site on one date. POC means parameter-occurrence code. This is a **study-defined site-day summary**, not a claim that it is EPA's designated-primary or combined site record. The 35.5 µg/m³ threshold is the 24-hour PM2.5 breakpoint associated with the start of the U.S. AQI “Unhealthy for Sensitive Groups” band. Because the study uses a POC-level median rather than EPA's official combined site record, the outcome is called a **35.5-threshold-high site-day**, not an official EPA AQI-category day.
+For this study, the target reference is the median of retained POC-level 24-hour averages at one AQS site on one date. POC means parameter-occurrence code. This is a **study-defined site-day summary**, not a claim that it is EPA's designated-primary or combined site record. The 35.5 µg/m³ threshold is the 24-hour PM2.5 breakpoint associated with the start of the U.S. AQI “Unhealthy for Sensitive Groups” band (U.S. Environmental Protection Agency [EPA], 2024). Because the study uses a POC-level median rather than EPA's official combined site record, the outcome is called a **35.5-threshold-high site-day**, not an official EPA AQI-category day.
 
 The national guide says the data source must include at least 500 rows; the annual theme separately requires one AI-generated dataset. To avoid relying on an ambiguous interpretation, this project adopts the stricter internal standard that the single AI-generated dataset itself will contain at least 500 unique physical target site-days. This is a conservative project safeguard, not a claim that the guide explicitly defines 500 unique site-days as its requirement. Each row contains separate estimate fields for five prompt conditions. The target measurement is withheld from the model. Three generations are retained per target-condition cell to measure generation variability. Repeats and prompt conditions do not create additional physical site-days.
 
@@ -132,7 +132,7 @@ The five conditions listed in the Data Dictionary isolate the effects of target 
 
 The primary contrast is the context-rich `arm_b` estimate versus IDW on smoke-supported 35.5-threshold-high site-days. The shared-input comparison `arm_n_masked` versus IDW is reported separately. The contextual regression comparator is exploratory because it compresses the individual neighbor values and bearings supplied to the AI condition; it is not a fully matched information comparison.
 
-The main outcome is the missed-high rate. The scorecard also reports false alarms on below-threshold smoke-supported days, missing-answer scenarios, low-day coverage, threshold calibration, and continuous-error measures. A site-day estimate is available only when at least two of three repeats parse; otherwise it is unavailable. An unavailable high-day answer counts as a miss. Families of related smoke episodes, not individual site-days or repeated model responses, are the confirmatory inference units. The analysis must meet its pre-specified minimum-family and discordance guards before a generalization claim is made.
+The main outcome is the missed-high rate. The scorecard also reports false alarms on below-threshold smoke-supported days, missing-answer scenarios, low-day coverage, threshold calibration, and continuous-error measures. A site-day estimate is available only when at least two of three repeats parse; otherwise it is unavailable. An unavailable high-day answer counts as a miss. Families of related smoke episodes, not individual site-days or repeated model responses, are the confirmatory inference units. This avoids treating nested or correlated observations as independent replicates (Hurlbert, 1984; Aarts et al., 2014). The analysis must meet its pre-specified minimum-family and discordance guards before a generalization claim is made.
 
 ### Integrity and limitations
 
@@ -187,7 +187,43 @@ Every borrowed idea, data source, map layer, image, icon, font, and graphic must
 **To complete if applicable.** No identifiable person should appear in project photographs or video without the required signed consent. If no identifiable person is shown, mark the form according to the official guide rather than inventing a signature.
 
 ## 11. Bibliography
-See the working bibliography in `research-audits/DEC14_LITERATURE_AND_SOURCE_AUDIT.md`. Convert all final citations to the required consistent style and verify each reference against the published source before submission.
+*Working APA-style bibliography. Verify final metadata and retain only sources cited in the submitted portfolio. This list deliberately includes peer-reviewed research, government datasets/technical documents, and official competition materials to satisfy the guide's requirement for at least three resource types.*
+
+Aarts, E., Verhage, M., Veenvliet, J. V., Dolan, C. V., & van der Sluis, S. (2014). A solution to dependency: Using multilevel analysis to accommodate nested data. *Nature Neuroscience, 17*, 491-496. https://doi.org/10.1038/nn.3648
+
+Burke, M., Childs, M. L., de la Cuesta, B., Qiu, M., Li, J., Gould, C. F., Heft-Neal, S., & Wara, M. (2023). The contribution of wildfire to PM2.5 trends in the USA. *Nature, 622*, 761-766. https://doi.org/10.1038/s41586-023-06522-6
+
+Hurlbert, S. H. (1984). Pseudoreplication and the design of ecological field experiments. *Ecological Monographs, 54*(2), 187-211. https://doi.org/10.2307/1942661
+
+Karimzadeh, M., Wang, Z., & Crooks, J. L. (2025). Performance and generalizability impacts of incorporating location encoders into deep learning for dynamic PM2.5 estimation. *GIScience & Remote Sensing, 62*. https://doi.org/10.1080/15481603.2025.2594797
+
+Li, Z., Chen, T., & Xu, Y. (2026). AirGPT: Spatio-temporal large language model for air quality prediction. *Information Fusion*. https://doi.org/10.1016/j.inffus.2025.103730
+
+Liu, T., Panday, F. M., Caine, M. C., Kelp, M., Pendergrass, D. C., Mickley, L. J., Ellicott, E. A., Marlier, M. E., Ahmadov, R., & James, E. P. (2024). Is the smoke aloft? Caveats regarding the use of the Hazard Mapping System (HMS) smoke product as a proxy for surface smoke presence across the United States. *International Journal of Wildland Fire, 33*, WF23148. https://doi.org/10.1071/WF23148
+
+McGuire, B. A., Pierce, J. R., Ford, B., Magzamen, S., Ahmadov, R., James, E., et al. (2026). Wildfire smoke along Colorado's Front Range in 2020: An evaluation of PM2.5 monitor spacing and smoke forecasts. *Journal of Geophysical Research: Atmospheres, 131*, e2026JD046306. https://doi.org/10.1029/2026JD046306
+
+Raffuse, S., O'Neill, S., & Schmidt, R. (2024). A model for rapid PM2.5 exposure estimates in wildfire conditions using routinely available data: rapidfire v0.1.3. *Geoscientific Model Development, 17*, 381-397. https://doi.org/10.5194/gmd-17-381-2024
+
+Schollaert, C., Connolly, R., Cushing, L., Jerrett, M., Liu, T., & Marlier, M. (2025). Air quality impacts of the January 2025 Los Angeles wildfires: Insights from public data sources. *Environmental Science & Technology Letters, 12*(8), 911-917. https://doi.org/10.1021/acs.estlett.5c00486
+
+Shingleton, J., & Basiri, A. (2026). Applying and adapting established frameworks for geospatial data quality to evaluate Generative AI in geographic information tasks. *Journal of Location Based Services, 20*(1-2), 3-23. https://doi.org/10.1080/17489725.2025.2594193
+
+Song, J., Ma, C., & Ran, M. (2025). AirGPT: Pioneering the convergence of conversational AI with atmospheric science. *npj Climate and Atmospheric Science, 8*, 179. https://doi.org/10.1038/s41612-025-01070-4
+
+U.S. Environmental Protection Agency. (2024). *Final reconsideration of the national ambient air quality standards for particulate matter*. https://www.epa.gov/system/files/documents/2024-04/2024-pm-naaqs-fr-published.pdf
+
+U.S. Environmental Protection Agency. (2026). *Air Quality System (AQS) and AirData*. https://www.epa.gov/aqs ; https://www.epa.gov/outdoor-air-quality-data
+
+National Oceanic and Atmospheric Administration, Office of Satellite and Product Operations. (2026). *Hazard Mapping System (HMS) fire and smoke products*. https://www.ospo.noaa.gov/products/land/hms.html
+
+National Oceanic and Atmospheric Administration, National Centers for Environmental Information. (2026). *Integrated Surface Database (ISD)*. https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database
+
+National Interagency Fire Center. (2026). *Wildland fire interagency geospatial services*. https://data-nifc.opendata.arcgis.com/
+
+Technology Student Association. (2026). *High School Competitive Events Guide for the 2027 and 2028 National TSA Conferences: Data Science and Analytics* (pp. 147-153). https://www.pca-tsa.org/HS/HS%20-%20Data%20Science%20and%20Analytics.pdf
+
+Technology Student Association. (2026). *Themes and problems: High school Data Science and Analytics*. https://tsaweb.org/competitions/themes-and-problems
 
 ## 12. Resources and AI Reflection
 *Maximum four pages under the event guide. This draft is not the final reflection.*
