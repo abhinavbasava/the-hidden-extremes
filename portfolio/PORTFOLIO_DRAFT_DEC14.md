@@ -10,7 +10,7 @@
 **Conference theme:** Forward to Fifty  
 **Project:** The Hidden Extremes  
 **Research title:** Can a General-Purpose AI Estimate Withheld PM2.5 During Wildfire-Smoke Episodes?  
-**Team members:** Abhinav Basava and Pratyush  
+**Team members:** Abhinav Basava and Pratyush [insert full legal name]  
 **Chapter / school:** Panther Creek High School, North Carolina TSA  
 **Team ID:** [Insert official registered team ID]  
 **National conference:** Rosen Shingle Creek, Orlando, Florida  
@@ -156,14 +156,17 @@ Required final exhibits:
 **Reserved until real results exist.** Conclusions must answer the research question, distinguish descriptive finite-frame findings from generalization, report null or unfavorable results honestly, and state whether the pre-specified guards passed. Do not describe an estimate as a validated public-health warning.
 
 ## 6. Next Steps
-1. Complete and lock the two independent partner episode-review files before revealing any AI-only review notes.
-2. Rebuild or split candidate episodes where source evidence shows a boundary or family problem; finalize the 50/100/150/200 km comparison and family counts.
-3. Complete the target-and-neighbor EPA method audit and reference aggregation sensitivities.
-4. Resolve the 500-row interpretation with National TSA/NCTSA and retain the conservative 500-unique-site-day safeguard in the meantime.
-5. Reconcile every generation setting across code, plan, and approval record; obtain both partners' dated approval.
-6. Run the 20-request configuration smoke and memorization probe; measure token usage and reliability before development generation.
-7. Run development sensitivity, then the approved confirmatory generation and independent scoring.
-8. Complete the portfolio results, one-page digital poster, six-minute poster talk, and timed two-hour semifinal practice.
+*Provisional scientific next steps. Revise these after the confirmatory results are known; do not present them as findings.*
+
+1. **Independent replication:** If the primary study identifies a reliable signal, test the frozen approach on a separate post-training-cutoff smoke period with independently quality-assured surface measurements. Treat this as a new, separately documented study, not as proof that the original model could not have memorized older data.
+2. **Geographic generalization:** Evaluate whether the findings hold in additional regions and monitoring-network configurations. The current Western U.S. frame does not establish performance nationally.
+3. **Monitoring-network sensitivity:** Examine how prediction error changes with actual nearest-monitor distance, neighbor count, and monitor-method composition. Identify where the approach fails rather than assuming a larger radius always improves coverage.
+4. **Alternative-source discrimination:** Extend the episode review and sensitivity analysis to mixed-source days, including dust, fireworks, prescribed burns, and non-wildfire pollution. Do not label mixed events as wildfire-only without supporting evidence.
+5. **Uncertainty and missingness:** Improve uncertainty communication and evaluate whether repeated AI outputs provide useful stability information. A numeric estimate without a defensible uncertainty statement should not be used for exposure decisions.
+6. **Responsible application:** If future evidence supports it, investigate whether AI estimates could help prioritize temporary monitoring or data-quality review in sparse-network areas. The model must not replace regulatory monitors, issue health alerts, or provide individual medical advice.
+7. **Negative-result pathway:** If the model does not improve on the baseline, document the conditions and error patterns where it fails, and recommend against deployment for those conditions.
+
+The final Next Steps page must distinguish measured findings, proposed follow-up research, and speculative applications.
 
 ## 7. Appendix
 Planned appendix contents:
@@ -228,13 +231,14 @@ Technology Student Association. (2026). *Themes and problems: High school Data S
 ## 12. Resources and AI Reflection
 *Maximum four pages under the event guide. This draft is not the final reflection.*
 
-The final reflection must accurately describe:
-- Which AI systems were used for brainstorming, literature discovery, code assistance, analysis support, and generation of the submitted dataset.
-- The exact model/provider/version and the date range of use, where available.
-- The exact prompt set and prompt hashes used to generate the dataset.
-- Which AI-generated suggestions were accepted, modified, or rejected after verification.
-- How hallucination, memorization, geographic bias, non-determinism, and false precision were tested or mitigated.
-- What human review and independent checks remained necessary.
-- The limitations of the generated estimates and why they are not used as public-health advice.
+### Working reflection narrative (transfer into the official TSA form)
 
-**Current factual status:** AI-assisted research, code review, and drafting have occurred. Claude Opus 5.5 is the planned primary dataset generator, but no live Opus confirmatory estimates have been recorded in the repository as of December 14, 2026. The reflection must be updated from the actual tool-use and generation logs before submission; do not describe planned use as completed use.
+**AI systems and roles.** ChatGPT GPT-6.2 has been used as a research and writing assistant for literature discovery, source retrieval, repository inspection, research planning, and portfolio drafting. Its outputs are treated as leads or drafts, not as evidence. The team must inspect primary sources, verify numerical claims against the source data, and independently decide which methods and interpretations to accept. Claude Opus 5.5 is the planned primary generator for the numerical AI dataset; it has not produced live confirmatory estimates as of December 14, 2026.
+
+**How AI shaped the work.** AI assistance helped organize the research question, identify relevant publications and agency records, audit repository consistency, and draft documentation. The team retained human control over the scientific question, eligibility rules, sampling design, protocol approval, episode decisions, reference-data integrity, interpretation, and final submission. The AI-only episode evidence dossier is sealed until both partner review files are independently completed; it is not counted as a human review and cannot replace either partner's judgment.
+
+**Verification and limitations.** A general-purpose language model can produce plausible but incorrect numeric estimates, invent or misstate sources, confuse smoke aloft with surface smoke, memorize historical measurements, respond inconsistently to repeated prompts, and hide uncertainty behind precise-looking values. Planned safeguards include a withheld target measurement, separate reference/scoring files, masked and unmasked prompt conditions, three planned generations per target-condition, exact model-identity checks, strict structured-output validation, a pre-generation memorization probe, an IDW comparator, independent episode-source review, and reporting of false alarms, missing answers, repeat variability, and limitations. These safeguards must be completed and reported from actual logs; they must not be described as successful until tested.
+
+**Ethical decisions.** The generated estimates are research outputs, not regulatory measurements, medical advice, or public-health alerts. The project will not recommend that communities ignore official air-quality guidance or replace monitoring stations with model estimates. Potential relevance to rural and sparsely monitored communities will be discussed as a possible future application only if results support it. The team will avoid claims about individual exposure or health outcomes that were not measured.
+
+**Current factual status.** No live Opus smoke test, memorization probe, development generation, or confirmatory generation has been completed as of December 14, 2026. No AI accuracy result exists. The exact provider logs, model ID, API settings, prompts, hashes, retries, and output files must be added after the approved generation. Any other AI or non-AI tool used by either partner must be added to the official form with its actual role and dates. This narrative is a working draft, not a substitute for the official TSA Resources and AI Reflection form.
