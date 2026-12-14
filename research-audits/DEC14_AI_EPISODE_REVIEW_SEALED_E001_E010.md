@@ -333,3 +333,106 @@ These are hypotheses to test after the two partner files are locked, not decisio
 - **F13:** E026 (Colville, September 6) and E029 (Yakima, September 4) share a plausible eastern-Washington smoke period, but the source footprints and target monitor time series must be checked.
 - **F05:** E022 Darrington (Bolt Creek/White River/Suiattle context) and E009 Oakridge (Cedar Creek context) are distinct fire systems and distant communities; family linkage is not established by broad HMS overlap.
 - **F02:** E027 Oakridge/Cedar Creek, E010 Mosquito Fire, and E003 western Montana/Idaho smoke are distinct source systems. Reassess the family rule and possible splits.
+
+## E031 | 2024-07-25 to 2024-07-29 | F07
+**Candidate metadata:** West; Idaho, Montana; 3 sites; 9 site-days; peak 93.4 µg/m³ at HAMILTON - PS 46 on 2024-07-26; HMS share 1.00.
+
+**Retrieved evidence**
+- Montana DEQ July 26, 2024 smoke forecast (reproduced by Montana Independent): https://montanaindependent.substack.com/p/smoke-forecast-for-friday-july-26. The forecast identifies an air-quality alert for Ravalli County and states that the Thunder Fire south of Salmon and WYE MCRD Fire west of Hamilton were sending smoke over the Bitterroot Mountains into southwest Montana.
+- Montana DEQ Air Quality and Smoke program: https://www.deq.mt.gov/air/Programs/airquality. Describes the agency's monitoring and smoke-forecasting role; this is program context, not date-specific evidence.
+- NOAA Smoke Text Product, 2024-07-26: https://ospo.noaa.gov/smoke-data/2024/2024G261700.html. Use only if the product's narrative confirms the Idaho/Montana smoke footprint after opening and checking the exact text; do not cite until verified.
+
+**Preliminary assessment:** Strong local smoke context for Hamilton on the exact peak date, including the specific Idaho fires and Ravalli County alert. Because the best retrieved date-specific forecast is a repost of Montana DEQ material, retrieve the original DEQ forecast page or an archived copy before final submission. The three-site footprint is small enough for direct monitor-by-monitor verification.
+
+## E032 | 2024-07-31 to 2024-08-04 | F07
+**Candidate metadata:** West; Oregon; 4 sites; 9 site-days; peak 132.5 µg/m³ at Oakridge - Willamette Activity Center on 2024-08-04; HMS share 0.89.
+
+**Retrieved evidence**
+- Lane Regional Air Protection Agency, 2024-07-31: https://www.lrapa-or.gov/wp-admin/admin-ajax.php?action=wpfd&juwpfisadmin=false&preview=1&task=file.download&token=&wpfd_category_id=348&wpfd_file_id=9690. Issues an eastern Lane County advisory due to smoke from wildfires in Oregon and neighboring states, with Oakridge specifically named as a location where air quality could become unhealthy.
+- Interagency Wildland Fire Air Quality Response Program, NW Oregon - Willamette National Forest Smoke Outlook, 2024-07-28 to 2024-07-29: https://inci-web-media-bucket.s3.us-gov-west-1.amazonaws.com/s3fs-public/2024-07/Smoke%20Report_Pyramid_July%2028-29.pdf?VersionId=Td5kvTiPkqGT7nCSBBbP0m5tFMhm49Ak#page=1. Identifies the Oakridge Lightning Complex, including Coffeepot, Chalk, and related fires, and forecasts unhealthy conditions for Oakridge.
+- LRAPA publications archive: https://www.lrapa-or.gov/air-quality-protection/public-calendar/publications-reports-and-fact-sheets/. Lists July 31, 2024 and July 26, 2024 smoke advisories for eastern Lane County.
+
+**Preliminary assessment:** Strong local event context for Oakridge and the four-site Oregon footprint, with a date-specific regional advisory and an interagency smoke outlook. The exact August 4 site-day value still requires AQS/POC verification. E032 and E030 (Klamath Falls, August 9) are separate candidate windows; F07 should not join them merely because both occurred during the 2024 Oregon fire season.
+
+## E033 | 2025-09-06 to 2025-09-10 | F19
+**Candidate metadata:** West; California; 3 sites; 9 site-days; peak 427.9 µg/m³ at Lee Vining on 2025-09-08; HMS share 0.67.
+
+**Retrieved evidence**
+- Mono County Health and Human Services, 2025-09-08: https://monocounty.ca.gov/sites/default/files/fileattachments/county_administration/page/34795/pr_airquality_9.8.25_final.pdf. Official public-health advisory attributes extremely unhealthy and hazardous Mono County air to wildfire smoke from the Garnet Fire and identifies Lee Vining as a Clean Air Center location.
+- KOLO, 2025-09-08: https://www.kolotv.com/2025/09/08/mono-county-officials-issue-health-advisory-due-wildfire-smoke/. Reports the Mono County advisory, smoke from the Garnet Fire, and hazardous conditions across the Eastern Sierra.
+- San Francisco Chronicle, 2025-09-09: https://www.sfchronicle.com/weather/article/garnet-fire-sierra-yosemite-tahoe-air-quality-21036985.php. Reports hazardous or unhealthy air across Lee Vining and nearby Eastern Sierra communities during the Garnet Fire.
+
+**Preliminary assessment:** Strong exact-date and location-relevant smoke evidence. The official county advisory is particularly valuable. The unusually high 427.9 µg/m³ target value requires strict method/POC and instrument audit, including whether the retained reference is a regulatory FRM/FEM daily value or a method with a known wildfire-smoke response limitation. Check the three-site time series and the HMS coverage at the 0.67 share.
+
+## E034 | 2022-10-06 to 2022-10-10 | F05
+**Candidate metadata:** West; Washington; 3 sites; 8 site-days; peak 66.5 µg/m³ at Darrington - Fir St on 2022-10-09; HMS share 1.00.
+
+**Retrieved evidence**
+- Washington Smoke Blog, October 2022 archive: https://wasmoke.blogspot.com/2022/10/. The October 10 update reports unhealthy-for-sensitive-groups and some unhealthy conditions in the central Puget Sound, while the October 14 update says the Suiattle River Fire would directly affect SR 530 and Darrington with unhealthy air expected.
+- NASA Earth Observatory, 2022-10-12: https://science.nasa.gov/earth/earth-observatory/late-season-fires-in-the-pacific-northwest-150459/. Describes the October 9 satellite image and identifies smoke from the Bolt Creek and Goat Rocks fires in Washington, with a separate long plume from Oregon's fires.
+- NOAA NESDIS, 2022-10-20: https://www.nesdis.noaa.gov/news/wildfires-erupt-the-pacific-northwest. Documents active Washington fires including Bolt Creek and Nakia Creek during October 2022.
+- Puget Sound Clean Air Agency, 2022 data summary: https://pscleanair.org/681/2022-Data-Summary. Reports extended October wildfire impacts in Snohomish and neighboring counties.
+
+**Preliminary assessment:** Strong smoke-event context for Darrington and the broader October Washington smoke period, with NASA satellite context and state-agency reporting. The exact October 9 Darrington surface concentration is not established by the NASA plume image; verify the AQS monitor record and local air-quality trend. E034 is temporally adjacent to E022 and overlaps the same Darrington monitor, so it may be a separate short pulse within the same local event. F05's link to Oakridge remains unsupported by the Washington-specific evidence.
+
+## E035 | 2023-07-04 to 2023-07-05 | F20
+**Candidate metadata:** West; Washington; 5 sites; 7 site-days; peak 118.2 µg/m³ at Tacoma - L Street on 2023-07-05; HMS share 1.00.
+
+**Retrieved evidence**
+- The News Tribune, 2023-07-05: https://www.thenewstribune.com/news/local/article277036208.html. Reports that air quality in Pierce County worsened from British Columbia wildfire smoke beginning July 4, then deteriorated further after Fourth of July fireworks. It also identifies the McEwan Fire as a possible contributor.
+- KUOW, 2023-07-05: https://www.kuow.org/2023-07-05/western-washington-air-quality-takes-a-dive-on-july-5. Reports that Tacoma's south end reached hazardous air quality and attributes the episode to a mixture of overnight fireworks, smoke from a wildfire near Shelton, and smoke from Canadian fires.
+- KIRO 7, 2023-07-06: https://www.kiro7.com/news/local/haze-settles-air-quality-seattle-tacoma-sinks-moderate-levels/LG4IJS3BAJDMVE5OIFPWBN2D64/. Quotes the Puget Sound Clean Air Agency describing the mix of British Columbia wildfire smoke, Fourth of July fireworks, and a Mason County brush fire.
+- AirQualityDaily Tacoma 2023: https://airqualitydaily.com/washington/tacoma/2023. Identifies July 5 as the worst day of the year for PM2.5 and notes that forecasters mentioned fireworks on two of the three days over 100; secondary source only.
+
+**Preliminary assessment:** The high PM2.5 event is real, but source attribution is mixed. Fireworks and the McEwan Fire are explicitly documented alongside Canadian wildfire smoke. The candidate must not be described as a pure wildfire-smoke episode without a method to separate or justify mixed sources. This is a high-priority alternative-source confounding review; NOAA HMS smoke presence alone is insufficient to identify the dominant surface source.
+
+## E036 | 2025-06-10 to 2025-06-12 | F21
+**Candidate metadata:** West; Montana; 5 sites; 7 site-days; peak 80.4 µg/m³ at Malta on 2025-06-11; HMS share 0.71.
+
+**Retrieved evidence**
+- Daily Montanan, 2025-06-12: https://dailymontanan.com/briefs/canadian-wildfire-smoke-chokes-north-central-montana/. Reports heavy Canadian wildfire smoke across north-central Montana on June 11-12 and says monitors in Choteau, Cut Bank, Havre, and Glasgow experienced unhealthy periods.
+- Montana DEQ Air Quality and Smoke program: https://www.deq.mt.gov/air/Programs/airquality. Describes the agency's monitoring and smoke forecasting program, but is not date-specific.
+- The Daily Montanan report does not name Malta or provide a Malta PM2.5 value. A direct Montana DEQ forecast, Malta AQS record, or local alert remains outstanding.
+
+**Preliminary assessment:** Strong regional Canadian-smoke evidence for north-central Montana on the candidate dates, but the exact Malta monitor and June 11 peak are not directly corroborated by the retrieved sources. Verify Malta's site ID and reference record, and locate a date-specific DEQ or local alert before finalizing.
+
+## E038 | 2021-09-13 to 2021-09-15 | F01
+**Candidate metadata:** West; California, Oregon; 4 sites; 6 site-days; peak 58.0 µg/m³ at Red Bluff - Walnut St District Office on 2021-09-13; HMS share 1.00.
+
+**Retrieved evidence**
+- Bay Area Air Quality Management District, 2021-09-14: https://www.baaqmd.gov/en/News-and-Events/Page-Resources/2021-News/091421-AQ-Advisory. Reports Northern California wildfires producing smoke transported southward toward the Bay Area and notes that onshore winds were expected to keep Bay Area surface air quality moderate. This is regional context and does not prove surface smoke at Red Bluff.
+- Tehama County Air Pollution Control District, 2021-08-17: https://storage.googleapis.com/proudcity/corningca/uploads/2021/08/Advisory-17Aug21.pdf. Reports smoke impacts from multiple North State wildfires at Red Bluff, but this advisory is almost a month before E038 and must not be cited as direct evidence for September 13.
+- NPS KNP Complex update, 2021-09-14: https://www.nps.gov/seki/learn/news/knp-complex-update-9-14-2021.htm. Documents extremely smoky conditions at Ash Mountain, but this is far south of Red Bluff and not sufficient to establish the Red Bluff event.
+- NOAA Smoke Text Products for September 13-14, 2021 should be retrieved and checked for a specific northern California smoke plume before final use.
+
+**Preliminary assessment:** The sources retrieved so far do not establish a direct September 13 surface-smoke event at Red Bluff. HMS presence is not enough. The exact date needs a Tehama County Air Pollution Control District alert, California Air Resources Board record, local monitor report, or a source documenting the nearby fires and surface smoke. E038 is currently a low-confidence candidate pending source retrieval and target-plus-neighbor monitor review.
+
+## E039 | 2024-08-31 to 2024-09-02 | F08
+**Candidate metadata:** West; Idaho, Montana; 3 sites; 6 site-days; peak 86.8 µg/m³ at HAMILTON - PS 46 on 2024-09-02; HMS share 1.00.
+
+**Retrieved evidence**
+- NOAA Smoke Text Product, 2024-09-02: https://ospo.noaa.gov/smoke-data/2024/2024I030011.html. Describes smoke from wildfires in western Idaho extending northeast into Montana and other states.
+- NOAA Smoke Text Product, 2024-09-01: https://ospo.noaa.gov/smoke-data/2024/2024I020040.html. Describes moderate-to-thick smoke from the Boise National Forest region of western Idaho extending northeast into Montana and Wyoming.
+- NWS Great Falls Area Forecast Discussion, 2024-09-02: https://rapidrefresh.noaa.gov/sfd/20240902_disc.html. Reports substantial smoke advecting north from active fires in southwest Montana and central Idaho, with smoke spreading east across central and southwest Montana; the forecaster cautions that much of it was likely to remain aloft, though lower-level impacts were possible.
+- Weather Spark Hamilton September 2024 historical observations: https://weatherspark.com/h/m/2327/2024/9/Historical-Weather-in-September-2024-in-Hamilton-Montana-United-States. Reports smoke/haze observations at Hamilton airport on September 1-4; meteorological context only.
+
+**Preliminary assessment:** Strong satellite and NWS transport context for Idaho/Montana smoke on the target date, with an explicit caution that much of the plume may have remained aloft. The exact Hamilton surface PM2.5 peak needs the AQS record and a local surface source. The candidate is only three sites, so verify each monitor individually. F08 also contains the separate Big Bear E018, Salmon E020, and Burns E025 events; those are distinct source systems and should not be grouped solely by proximity.
+
+## E040 | 2025-08-09 to 2025-08-10 | F23
+**Candidate metadata:** West; Montana; 5 sites; 6 site-days; peak 74.8 µg/m³ at Glendive on 2025-08-10; HMS share 1.00.
+
+**Retrieved evidence**
+- NOAA Smoke Text Product, 2025-08-10: https://ospo.noaa.gov/smoke-data/2025/2025H110149.html. Describes widespread dense smoke over central Canada, with thick smoke spreading into eastern Montana and other central states.
+- SmogRank Glendive history: https://smogrank.com/us/glendive/history. Identifies August 10, 2025 as Glendive's worst PM2.5 day of the year at 76.8 µg/m³ and associates the day with western Canada/U.S. smoke. This is a secondary aggregator, not the primary monitor record.
+- Montana DEQ Air Quality and Smoke program: https://www.deq.mt.gov/air/Programs/airquality. Program context only; a date-specific Glendive/Dawson County forecast or alert remains outstanding.
+
+**Preliminary assessment:** Strong regional satellite context for Canadian smoke entering eastern Montana on the peak date and a secondary monitor-history signal for Glendive. Retrieve a date-specific Montana DEQ alert or official AQS daily record before treating the event as confirmed at the surface. The five-site temporal profile and start/end edges still need direct verification.
+
+## Additional family warnings after E040
+
+- **F01:** E001, E006, E008, E013, and E038 span distinct dates, locations, and fire systems in 2021. This family is a major candidate for over-linkage and requires explicit smoke-transport evidence for every cross-event connection.
+- **F03:** E004, E014, and E016 have different source areas and overlapping periods. Tamarack Fire smoke at Gardnerville does not establish a shared event with Hamilton or Omak.
+- **F05:** E009 (Oakridge/Cedar Creek), E022 (Darrington/Bolt Creek-White River-Suiattle), and E034 (Darrington/Bolt Creek-Goat Rocks) need separate event-vs-family decisions.
+- **F07:** E012 Burns July 2024, E030 Klamath Falls August 2024, E031 Hamilton July 2024, and E032 Oakridge August 2024 are different dates and source regions. The family grouping may be overly broad.
+- **F08:** E018 Big Bear/Line-Bridge-Airport, E020 Salmon/Wapiti and central Idaho fires, E025 Burns/Oregon fires, and E039 Hamilton/Idaho-Montana fires are not automatically one smoke family.
+- **F20:** E035 Tacoma July 5, 2023 is a mixed wildfire/fireworks/local-brush-fire event and requires alternative-source handling.
