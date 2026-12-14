@@ -229,3 +229,107 @@ These are hypotheses to test after the two partner files are locked, not decisio
 4. Verify exact AQS site IDs, POCs, method codes, and target-plus-neighbor monitor provenance.
 5. Check daily PM2.5 rise/fall at episode start, peak, end, and far edges using the project reference dataset.
 6. Preserve disagreement rather than forcing consensus. Document exact merge targets and the evidence for each decision.
+
+## E022 | 2022-10-12 to 2022-10-16 | F05
+**Candidate metadata:** West; Washington; 11 sites; 20 site-days; peak 175.2 µg/m³ at Darrington - Fir St (Darrington High School) on 2022-10-14; HMS share 0.80.
+
+**Retrieved evidence**
+- Washington Smoke Blog, 2022-10-14: https://wasmoke.blogspot.com/2022/10/. The Washington Ecology atmospheric scientist reports unhealthy-for-sensitive-groups, unhealthy, and moderate readings across the Puget Sound region and identifies the Bolt Creek, White River, Suiattle River, and North Cascades fires as the main contributing factors.
+- Puget Sound Clean Air Agency, 2022 data summary: https://pscleanair.org/681/2022-Data-Summary. Reports that September and October 2022 wildfires affected monitoring sites for six and nineteen days respectively, with very unhealthy and hazardous categories in King and Snohomish counties due in part to nearby Bolt Creek and White River fires.
+- KUOW, 2022-10-20: https://www.kuow.org/environment/2022-10-20/eerie-quiet-and-so-much-smoke-darrington-mayor-reflects-on-hazardous-air-quality. Reports Darrington's AQI climbed above 450 during the later part of the same October smoke period.
+- Washington Smoke Blog, 2022-10-18: https://wasmoke.blogspot.com/2022/10/. Reports lingering smoke and poor clearing in the Puget Sound region.
+
+**Preliminary assessment:** Strong regional support for smoke in western Washington during the candidate window, with Darrington-specific severe conditions reported later in the same episode. The exact October 14 Darrington target value still needs the AQS record and a local/agency monitor source. The family F05 link to Oakridge E009 is not established by these Washington sources; Bolt Creek/White River/Suiattle are distinct from Cedar Creek, so the family should be scrutinized.
+
+## E023 | 2023-05-19 to 2023-05-20 | F17
+**Candidate metadata:** West; Colorado; 10 sites; 20 site-days; peak 96.3 µg/m³ at Longmont - Municipal Building on 2023-05-19; HMS share 1.00.
+
+**Retrieved evidence**
+- CBS Colorado, 2023-05-19: https://www.cbsnews.com/colorado/news/denver-haze-wildfires-canada-colorado-sunday/. Reports thick haze across the Front Range from Canadian wildfires and an air-quality advisory for multiple northern Front Range counties, including Boulder and Weld.
+- CBS Colorado, 2023-05-19: https://www.cbsnews.com/colorado/news/smoke-from-canadian-wildfires-moves-into-the-front-range/. Reports an air-quality health advisory for Northeast Colorado and the Front Range, with heavy smoke transported from Canadian wildfires.
+- CCND Community Monitoring Q2 2023 report: https://www.ccnd-air.com/lib/files/CCND%20Community%20Sensor%20Report%20Q2%202023%20EN.pdf#page=16. Reports that all CDPHE PM2.5 monitoring stations across Colorado measured 24-hour averages above 35 µg/m³ on May 19 and includes an AirNow AQI map showing unhealthy conditions along the Front Range.
+
+**Preliminary assessment:** Strong state-wide and Front Range support for the May 19 smoke episode, with an official-health-advisory context and independent community-monitoring report. Confirm the exact Longmont AQS site/POC and 96.3 µg/m³ reference value against EPA AQS. The two-day duration is plausible; check the May 20 clearing/edge behavior.
+
+## E024 | 2023-07-14 to 2023-07-17 | F16
+**Candidate metadata:** West; Montana; 7 sites; 20 site-days; peak 86.3 µg/m³ at Havre on 2023-07-16; HMS share 1.00.
+
+**Retrieved evidence**
+- Montana Public Radio, 2023-07-14: https://www.mtpr.org/montana-news/2023-07-14/more-smoke-from-canada-is-expected-in-montana-this-weekend. Reports that smoke from Canadian wildfires was expected to reduce air quality across Montana through the weekend; on Friday afternoon Havre was already in the unhealthy-for-sensitive-groups range.
+- Havre Daily News, 2023-07-16 archive: https://www.havredailynews.com/issue/07_14_2023/. The July 16 update reports EPA air-quality alerts stretching from Montana to Ohio because of smoke from Canadian wildfires.
+- Weather Spark, Havre July 2023 historical observations: https://weatherspark.com/h/m/145573/2023/7/Historical-Weather-in-July-2023-at-Havre-City-County-Airport-Montana-United-States. Reports haze observations around July 14-17; this is meteorological context, not a PM2.5 or source-of-record dataset.
+
+**Preliminary assessment:** Strong regional Canadian-smoke context and direct Havre air-quality concern before the July 16 peak. The exact 86.3 µg/m³ target-day value still requires the primary AQS record. Verify the start/end monitor trends and whether all seven Montana sites experienced the same plume.
+
+## E025 | 2024-09-03 to 2024-09-11 | F08
+**Candidate metadata:** West; Idaho, Oregon; 7 sites; 19 site-days; peak 98.0 µg/m³ at Burns - Washington St on 2024-09-09; HMS share 0.89.
+
+**Retrieved evidence**
+- Oregon DEQ / LRAPA advisory, 2024-09-09: https://www.oregonsmoke.org/2024/09/air-quality-advisory-for-parts-of_9.html. Includes northern Harney County and identifies smoke from Oregon fires; advisory expected through September 11.
+- Idaho Smoke Information, 2024-09-09: https://idsmoke.blogspot.com/2024/09/smoke-impacts-more-widespread-now.html. State/tribal agency posts describe smoke from Central Idaho and eastern Oregon fires affecting North, South, and East Idaho, with smoke moving eastward into Montana.
+- NOAA Smoke Text Product, 2024-09-09: https://ospo.noaa.gov/smoke-data/2024/2024I091626.html. Describes mixed smoke from ongoing wildfires across Oregon, Washington, and Idaho.
+- OPB, 2024-09-09: https://www.opb.org/article/2024/09/09/air-quality-advisory-eastern-central-oregon/. Reports the DEQ advisory and unhealthy-for-sensitive-groups forecasts for the region.
+
+**Preliminary assessment:** Strong event-level support for smoke in northern Harney County and nearby Idaho on September 9. The source set identifies multiple Oregon and Idaho fires, so the nine-day candidate should be checked for temporal continuity and exact source-fire transitions. F08 also includes Big Bear E018 and Salmon E020; those events should not automatically be combined with Burns merely because the candidate windows overlap.
+
+## E026 | 2025-08-31 to 2025-09-08 | F13
+**Candidate metadata:** West; Idaho, Montana, Washington; 5 sites; 14 site-days; peak 168.1 µg/m³ at Colville - E 1st on 2025-09-06; HMS share 1.00.
+
+**Retrieved evidence**
+- Washington Smoke Blog, 2025-09-04: https://wasmoke.blogspot.com/2025/09/. Reports extreme fire behavior in central and eastern Washington, including the Wildcat Fire in Yakima County and Lower Sugarloaf Fire in Chelan County, with air-quality alerts for central and eastern Washington.
+- Interagency Wildland Fire Air Quality Response Program, Mount Rainier - Wildcat Smoke Outlook, 2025-09-03 to 2025-09-04: https://outlooks.airfire.org/ara-v7/published/Mount%20Rainier/en/7395_outlook.pdf#page=1. Documents an air-quality alert for Yakima and Kittitas counties due to the Wildcat Fire and gives local AQI observations/forecasts.
+- AirQualityDaily Colville 2025: https://airqualitydaily.com/washington/colville/2025. Identifies September 6 as the worst day in Colville for PM2.5, AQI 243, with smoke overhead; this is a secondary aggregation and must be checked against AQS.
+- Washington Ecology publication 25-02-002: https://apps.ecology.wa.gov/publications/documents/2502002.pdf. Contains historical Colville monitor and wildfire influence documentation, but its specific flagged-date tables must be checked to determine whether they cover this September 2025 episode; do not cite it as proof until the relevant page/table is located.
+
+**Preliminary assessment:** Strong regional smoke evidence for central/eastern Washington around September 4 and a secondary monitor-history signal for Colville on September 6. The exact Colville AQS record and Idaho/Montana edge support remain outstanding. This candidate overlaps E029 and likely belongs to the same broad eastern-Washington smoke period, but the 5-site footprint still requires monitor-level validation.
+
+## E027 | 2022-09-09 to 2022-09-12 | F02
+**Candidate metadata:** West; Idaho, Oregon; 6 sites; 13 site-days; peak 290.6 µg/m³ at Oakridge - Willamette Activity Center on 2022-09-10; HMS share 1.00.
+
+**Retrieved evidence**
+- Lane Regional Air Protection Agency, 2022 annual report: https://www.lrapa-or.gov/wp-admin/admin-ajax.php?action=wpfd&juwpfisadmin=false&preview=1&task=file.download&token=&wpfd_category_id=120&wpfd_file_id=7853#page=17. Reports that the Cedar Creek Fire began August 1 about 15 miles from Oakridge and that Oakridge/Westfir experienced 37 days with 24-hour AQI at or above USG during 2022.
+- OPB, 2022-09-10: https://www.opb.org/article/2022/09/10/oregon-wildfires-growing-double-creek-cedar-creek-estacada-milo-mciver/. Reports Oakridge evacuation due to the Cedar Creek Fire, with strong winds pushing the fire toward nearby communities.
+- Central Oregon Fire, Cedar Creek update, 2022-09-10: https://centraloregonfire.org/2022/09/10/cedar-creek-fire-update-september-10/. Reports the fire near Oakridge, Level 3 evacuations, and extreme fire behavior.
+- LRAPA publications archive: https://www.lrapa-or.gov/air-quality-protection/public-calendar/publications-reports-and-fact-sheets/. Lists a September 8 smoke intrusion advisory and subsequent September 19/21/23 advisories tied to the Cedar Creek Fire.
+
+**Preliminary assessment:** Strong direct evidence that the Oakridge peak date was a severe Cedar Creek Fire smoke episode. E027 is a four-day high-concentration candidate. Its F02 assignment also includes Montana/Idaho/Washington E003 and the California/Nevada Mosquito Fire E010; these are not automatically one family. Require an explicit transport/chronology rationale before retaining F02 as a single family.
+
+## E028 | 2025-01-07 to 2025-01-10 | F18
+**Candidate metadata:** West; California; 6 sites; 12 site-days; peak 96.2 µg/m³ at Los Angeles - North Main Street on 2025-01-08; HMS share 0.83.
+
+**Retrieved evidence**
+- Schollaert, C., Connolly, R., Cushing, L., Jerrett, M., Liu, T., & Marlier, M. (2025). *Air quality impacts of the January 2025 Los Angeles wildfires: Insights from public data sources*. Environmental Science & Technology Letters, 12(8), 911-917. https://doi.org/10.1021/acs.estlett.5c00486. Provides peer-reviewed analysis of the January 2025 Los Angeles wildfire air-quality impacts using public data.
+- South Coast AQMD smoke advisories archive: https://www.aqmd.gov/home/air-quality/air-quality-forecasts/smoke-advisories. Use the January 2025 notices for the Palisades and Eaton fires and check the exact North Main Street date.
+- Los Angeles County Department of Public Health, January 2025 wildfire smoke and health advisories: https://publichealth.lacounty.gov/eh/safety/wildfire-smoke.htm. Provides official public-health context for smoke exposure during the January fires.
+- EPA AirData / AQS: https://www.epa.gov/outdoor-air-quality-data. The exact North Main Street daily reference value and POC/method must be verified from the source-of-record export.
+
+**Preliminary assessment:** Strong independent evidence that January 2025 Los Angeles fires produced significant smoke and air-quality impacts. The published paper's monitor and aggregation may not be identical to the project's 96.2 µg/m³ study-defined reference; do not report the article's value as a match until site/POC/date are reconciled. The target monitor value must come from AQS.
+
+## E029 | 2025-09-04 to 2025-09-06 | F13
+**Candidate metadata:** West; Oregon, Washington; 6 sites; 11 site-days; peak 59.3 µg/m³ at Yakima - 4th Ave on 2025-09-04; HMS share 0.91.
+
+**Retrieved evidence**
+- Washington Smoke Blog, 2025-09-04: https://wasmoke.blogspot.com/2025/09/. Describes smoke from the Wildcat Fire in Yakima County and Lower Sugarloaf Fire in Chelan County, and reports deteriorated surface air quality in central/eastern Washington.
+- Interagency Wildland Fire Air Quality Response Program, Mount Rainier - Wildcat Smoke Outlook, 2025-09-03 to 2025-09-04: https://outlooks.airfire.org/ara-v7/published/Mount%20Rainier/en/7395_outlook.pdf#page=1. Specifically identifies an air-quality alert for Yakima County due to the Wildcat Fire.
+- AirQualityDaily Yakima 2025: https://airqualitydaily.com/washington/yakima/2025. Identifies September 4 as Yakima's worst day in 2025 for PM2.5 (AQI 154) and says smoke was overhead; this is a secondary aggregation, not the AQS source record.
+- KIRO 7, 2025-09-04: https://www.kiro7.com/news/local/look-air-quality-around-puget-sound-wildfires-burn-across-wa/5PAJM7QBF5AUVLEVQLEH3AE6/. Reports smoke across Washington, but notes that much of western Washington had good/moderate surface air quality despite smoke aloft, an important warning against assuming every satellite plume caused surface impacts.
+
+**Preliminary assessment:** Strong local event context for Yakima on the peak date. The candidate's Oregon sites and its link to Colville E026 require separate edge/transport checks. The Washington Smoke Blog specifically warns that smoke aloft did not mean poor surface air everywhere; use the monitor data, not plume presence alone.
+
+## E030 | 2024-08-07 to 2024-08-12 | F07
+**Candidate metadata:** West; Oregon; 5 sites; 10 site-days; peak 73.2 µg/m³ at Klamath Falls - Peterson Elementary School on 2024-08-09; HMS share 0.90.
+
+**Retrieved evidence**
+- Oregon DEQ / LRAPA advisory, 2024-08-07: https://www.oregonsmoke.org/2024/08/air-quality-advisory-for-parts-of_7.html. Includes Klamath County and identifies smoke from fires in Oregon; advisory expected through August 9.
+- National Weather Service Medford Air Quality Alert, 2024-08-08: https://mesonet.agron.iastate.edu/wx/afos/p.php?e=202408082302&pil=AQAMFR. Relays the Oregon DEQ air pollution advisory for Jackson and Klamath counties due to wildfires in the region, including Klamath Falls.
+- Oregon DEQ / LRAPA advisory, 2024-08-09: https://www.oregonsmoke.org/2024/08/air-quality-advisory-for-parts-of_9.html. Continues the advisory through August 12 and includes Klamath County.
+- AirQualityDaily Klamath Falls 2024: https://airqualitydaily.com/oregon/klamath-falls/2024. Identifies August 9 as the worst PM2.5 day of the year (AQI 169) with smoke overhead; secondary source only.
+
+**Preliminary assessment:** Strong local event support for Klamath Falls on the exact peak date, with multiple Oregon DEQ/NWS advisories and secondary monitor history. Verify the exact Peterson Elementary AQS record, method, and neighboring-site time series. The family F07 also includes Burns E012 and Burns E025; they may represent different fire episodes within Oregon, so the family assignment requires a separate continuity review.
+
+## Additional family warnings after E030
+
+- **F07:** E012 (Burns, July 2024) and E030 (Klamath Falls, August 2024) are separated by weeks and involve different dates and likely different fire clusters. Do not treat them as one family without explicit evidence. E025 (Burns, September 2024) is a third separate time window.
+- **F13:** E026 (Colville, September 6) and E029 (Yakima, September 4) share a plausible eastern-Washington smoke period, but the source footprints and target monitor time series must be checked.
+- **F05:** E022 Darrington (Bolt Creek/White River/Suiattle context) and E009 Oakridge (Cedar Creek context) are distinct fire systems and distant communities; family linkage is not established by broad HMS overlap.
+- **F02:** E027 Oakridge/Cedar Creek, E010 Mosquito Fire, and E003 western Montana/Idaho smoke are distinct source systems. Reassess the family rule and possible splits.
