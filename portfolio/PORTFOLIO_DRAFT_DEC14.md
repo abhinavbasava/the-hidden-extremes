@@ -1,0 +1,202 @@
+# The Hidden Extremes
+## Can a General-Purpose AI Recover Smoke-Related PM2.5 Peaks Across Sparse Monitoring Networks?
+
+> **Working draft — December 14, 2026.** This is the portfolio source draft, not a submission-ready portfolio. The Results and Conclusions sections are intentionally reserved until an approved confirmatory run exists. Do not insert synthetic, fixture, or development-pilot values as confirmatory findings.
+
+## Title page
+
+**Event:** TSA High School Data Science & Analytics  
+**Annual theme:** Climate and Environmental Sustainability  
+**Project:** The Hidden Extremes  
+**Research title:** Can a General-Purpose AI Recover Smoke-Related PM2.5 Peaks Across Sparse Monitoring Networks?  
+**Team members:** [Insert exactly as registered]  
+**Chapter / school:** [Insert]  
+**Team ID:** [Insert]  
+**National conference city and state:** [Confirm against the official 2027 conference notice]  
+**Conference year:** 2027
+
+## Table of contents
+
+1. Introduction and Data Overview
+2. Data Dictionary
+3. Methods
+4. Results
+5. Conclusions
+6. Next Steps
+7. Appendix
+8. Citations for ideas, images, graphics, and other borrowed material
+9. Student Copyright Checklist
+10. Photo/Film/Video Consent Forms, if applicable
+11. Bibliography
+12. Resources and AI Reflection
+
+---
+
+## 1. Introduction and Data Overview
+*Target length: one page, as required by the event guide.*
+
+Wildfire smoke can create sharp differences in fine-particle pollution over short distances. A regulatory air-quality monitor measures conditions at its own location; it does not directly measure every community between monitoring stations. When monitors are widely spaced, an extreme local concentration can occur while nearby monitors report much lower values. A conventional interpolation method can therefore smooth or miss a localized peak. This is an exposure-characterization problem, not simply a mapping problem.
+
+This project tests whether a general-purpose large language model (LLM), given a controlled set of neighboring-monitor measurements and environmental context, can estimate a withheld daily PM2.5 site-day value. The study does **not** assume that AI is more accurate than established methods. Its primary directional hypothesis is that the context-rich LLM condition may have a higher missed-high rate than inverse-distance weighting (IDW). A null or unfavorable AI result is still informative because the experiment is designed to measure reliability, not to guarantee AI superiority.
+
+**Research question.** For adjudicated, smoke-supported, 35.5-threshold-high site-days in the pre-specified western U.S. study frame, how does a general-purpose LLM's estimate of a withheld site-day PM2.5 summary compare with an IDW estimate built from nearby EPA monitors?
+
+**Study overview.** The reference measurements come from the U.S. Environmental Protection Agency's Air Quality System (AQS) daily PM2.5 parameter (88101). NOAA's Hazard Mapping System (HMS) supplies daily smoke-plume context, and NOAA Integrated Surface Database (ISD) observations supply meteorological context. Fire-incident records and agency documentation support human review of candidate smoke episodes. The intended confirmatory frame is the West region, all months, and 2021–2025; 2018–2020 are reserved for development and engineering. The frame, episode families, neighbor radius, and protocol must be finalized and approved before confirmatory generation.
+
+For this study, the target reference is the median of retained POC-level 24-hour averages at one AQS site on one date. POC means parameter-occurrence code. This is a **study-defined site-day summary**, not a claim that it is EPA's designated-primary or combined site record. The 35.5 µg/m³ threshold is the 24-hour PM2.5 breakpoint associated with the start of the U.S. AQI “Unhealthy for Sensitive Groups” band. Because the study uses a POC-level median rather than EPA's official combined site record, the outcome is called a **35.5-threshold-high site-day**, not an official EPA AQI-category day.
+
+The AI-generated dataset will contain one row per unique physical target site-day and separate estimate fields for five prompt conditions. The target measurement is withheld from the model. Three generations are retained per target-condition cell to measure generation variability. Repeats and prompt conditions do not create additional physical site-days. The project retains a conservative export safeguard of at least 500 distinct target site-days; this is a project standard while the precise application of the guide's 500-row rule is awaiting written clarification.
+
+The intended contribution is a transparent, controlled evaluation of a general-purpose LLM on numerical reconstruction under sparse-monitor conditions. It is not a new atmospheric-dispersion model and is not intended to replace regulatory monitors or provide public-health warnings. Any potential benefit for communities with sparse monitoring must be demonstrated by the results and reported with the method's limitations.
+
+### Data sources and roles
+
+| Source | Role in this study | Important limitation |
+|---|---|---|
+| EPA AQS daily PM2.5 (88101) | Reference site-day measurements and neighboring-monitor inputs | Multiple POC records require a documented study aggregation; not every monitor is a primary monitor |
+| NOAA HMS smoke product | Daily light/medium/heavy smoke-plume context | Satellite smoke aloft is not proof of surface-level PM2.5 |
+| NOAA ISD | Temperature, dew point, wind, and precipitation context | Nearest qualifying station may be some distance from the target |
+| NIFC / agency fire-incident records | Support episode identification and source review | Fire perimeters alone do not prove smoke reached a monitor |
+| LLM-generated estimates | The single structured AI-generated dataset required by the theme | Outputs require strict parsing, provenance, contamination, repeat-stability, and error checks |
+
+---
+
+## 2. Data Dictionary
+*Target length: no more than two pages. This describes the analysis-ready AI-generated dataset, not the raw response ledger.*
+
+The export is one row per unique `target_id`, where each target represents one physical AQS site/date pair. The exporter verifies that no site/date appears under two target IDs. The five conditions are stored as separate column groups so the submission remains one AI-generated dataset rather than five unrelated files.
+
+### Target metadata
+
+| Field | Type / format | Definition |
+|---|---|---|
+| `target_id` | Text identifier | Unique identifier for one physical monitoring-site/date target |
+| `site` | Text / AQS site identifier | EPA AQS site code for the target monitor |
+| `site_name` | Text | Human-readable AQS monitoring-site name |
+| `state` | Two-letter text | State containing the target site |
+| `region` | Text category | Project-defined geographic region; the primary population is the West |
+| `lat` | Decimal degrees | Target latitude |
+| `lon` | Decimal degrees | Target longitude |
+| `date` | ISO date, YYYY-MM-DD | Local-standard-time date represented by the site-day |
+
+### Five condition groups
+
+Each condition has the same five fields. The condition prefix is one of `arm_a`, `arm_n`, `arm_n_masked`, `arm_b`, or `arm_b_masked`.
+
+| Field pattern | Type / format | Definition |
+|---|---|---|
+| `{arm}_estimate_ug_m3` | Numeric, µg/m³; missing if unavailable | Official analysis estimate: median of valid repeats when at least two of three parse; otherwise unavailable |
+| `{arm}_n_valid_repeats` | Integer, 0–3 | Number of valid numeric responses for that target-condition cell |
+| `{arm}_valid_repeat_min_ug_m3` | Numeric, µg/m³ | Minimum of the valid repeat values; missing if none parse |
+| `{arm}_valid_repeat_max_ug_m3` | Numeric, µg/m³ | Maximum of the valid repeat values; missing if none parse |
+| `{arm}_prompt_sha256` | 64-character SHA-256 hash, or a delimited set if prompt versions differ | Cryptographic fingerprint of the exact prompt text used for the condition |
+
+### Provenance and interpretation fields
+
+| Field | Type / format | Definition |
+|---|---|---|
+| `dataset_status` | Text category | Labels the export as confirmatory competition data, engineering pilot, or synthetic fixture; only an approved confirmatory export is eligible for submission |
+| `returned_model` | Text | Model identifier returned by the provider; the pipeline requires it to match the requested model |
+| `estimate_rule` | Text | States the repeat aggregation rule used for every condition |
+
+**Condition definitions**
+
+- `arm_a`: target site identity and date only; no neighboring measurements or environmental context.
+- `arm_n`: named neighboring EPA sites, their same-day PM2.5 summaries, and distances.
+- `arm_n_masked`: the same neighbor values and distances with identifying place/date labels masked.
+- `arm_b`: named neighbors plus NOAA HMS smoke category and qualifying weather context.
+- `arm_b_masked`: the same richer environmental information with identifying labels masked.
+
+The separate raw-response ledger retains each individual request, repeat, response, parse outcome, and transport/provenance record. The AI-generated analysis-ready file does **not** include the withheld target reference, IDW prediction, contextual-regression prediction, scoring key, or adjudication labels. Those remain separate so they cannot leak into the model input or be mistaken for AI-generated values.
+
+---
+
+## 3. Methods
+*Target length: one page. Exact settings are frozen only after partner approval.*
+
+### Study design and reference data
+
+The study is a blinded, paired reconstruction experiment. For each selected target site-day, the target's AQS PM2.5 reference value is withheld from the model. The reference is calculated as the median of retained POC-level 24-hour averages at the target site/date, using the same documented rule throughout. The project does not call this an official EPA combined site record. The EPA 88101 method-code inventory and target-plus-neighbor instrument audit must be complete before the confirmatory frame is frozen; unknown method codes stop the audit.
+
+### Neighbor and environmental context
+
+The current working neighbor design selects up to five nearest other EPA sites, excludes neighbors closer than 10 km, and requires at least three qualifying neighbors. The active candidate maximum radius is 150 km, but the final choice must be made jointly after comparing 50, 100, 150, and 200 km on development data and checking family counts. IDW uses inverse-square distance weights. A qualifying weather station must be within 50 km and provide at least 18 hours of data for the local-standard-time day. HMS medium/heavy plume categories are used as contextual evidence; they are not treated as ground truth.
+
+### AI conditions and generation
+
+The five conditions listed in the Data Dictionary isolate the effects of target identifiers, named versus masked neighbor context, and the addition of smoke/weather information. Each target-condition cell receives three separate generations. The exact prompt text and SHA-256 hash are preserved. The planned primary generator is Claude Opus 5.5; the exact API settings, budget, and model identity checks remain subject to the approved frozen plan. No live confirmatory Opus outputs have been generated as of this draft. The model receives no browsing, retrieval, or code-execution tools.
+
+### Baselines, outcomes, and safeguards
+
+The primary contrast is the context-rich `arm_b` estimate versus IDW on smoke-supported 35.5-threshold-high site-days. The shared-input comparison `arm_n_masked` versus IDW is reported separately. The contextual regression comparator is exploratory because it compresses the individual neighbor values and bearings supplied to the AI condition; it is not a fully matched information comparison.
+
+The main outcome is the missed-high rate. The scorecard also reports false alarms on below-threshold smoke-supported days, missing-answer scenarios, low-day coverage, threshold calibration, and continuous-error measures. A site-day estimate is available only when at least two of three repeats parse; otherwise it is unavailable. An unavailable high-day answer counts as a miss. Families of related smoke episodes, not individual site-days or repeated model responses, are the confirmatory inference units. The analysis must meet its pre-specified minimum-family and discordance guards before a generalization claim is made.
+
+### Integrity and limitations
+
+The pipeline checks the complete target × condition × repeat grid, prompt hashes, model identity, parse flags, raw response provenance, and agreement with the trusted input table. Synthetic fixtures and engineering runs are never labeled submission data. A 500-row export safeguard counts unique site-days, not repeats or conditions. HMS is a satellite plume product and can include smoke aloft; episode review therefore requires ground-level evidence and checks for alternative sources. The model's training data may include some historical study years, so a memorization probe and masked-prompt sensitivity are required. Large neighbor radii are interpreted as sparse-network reconstruction, not local interpolation.
+
+---
+
+## 4. Results
+**Reserved.** No live confirmatory AI dataset exists as of December 14, 2026. Do not insert mock, synthetic, or development-pilot values as confirmatory results. Populate this section only after the approved generation, independent scoring, and validation are complete.
+
+Required final exhibits:
+1. Primary family-weighted missed-high comparison, AI versus IDW, with the pre-specified uncertainty bound.
+2. Per-family results and leave-one-family-out sensitivity.
+3. Shared-input comparison (`arm_n_masked` versus IDW).
+4. False-alarm price and missing-answer bounds.
+5. Repeat stability and strict-JSON / model-identity reliability.
+6. Performance by nearest-neighbor distance band and AQI concentration category.
+7. At least one source-verified case study, with the reference, inputs, predictions, and limitations.
+
+## 5. Conclusions
+**Reserved until real results exist.** Conclusions must answer the research question, distinguish descriptive finite-frame findings from generalization, report null or unfavorable results honestly, and state whether the pre-specified guards passed. Do not describe an estimate as a validated public-health warning.
+
+## 6. Next Steps
+1. Complete and lock the two independent partner episode-review files before revealing any AI-only review notes.
+2. Rebuild or split candidate episodes where source evidence shows a boundary or family problem; finalize the 50/100/150/200 km comparison and family counts.
+3. Complete the target-and-neighbor EPA method audit and reference aggregation sensitivities.
+4. Resolve the 500-row interpretation with National TSA/NCTSA and retain the conservative 500-unique-site-day safeguard in the meantime.
+5. Reconcile every generation setting across code, plan, and approval record; obtain both partners' dated approval.
+6. Run the 20-request configuration smoke and memorization probe; measure token usage and reliability before development generation.
+7. Run development sensitivity, then the approved confirmatory generation and independent scoring.
+8. Complete the portfolio results, one-page digital poster, six-minute poster talk, and timed two-hour semifinal practice.
+
+## 7. Appendix
+Planned appendix contents:
+- Source-data inventory, retrieval dates, file hashes, and licenses.
+- AQS 88101 cleaning and POC aggregation rules.
+- NOAA HMS and weather extraction rules.
+- Candidate-episode review protocol and final adjudicated family registry.
+- Sampling design, inclusion probabilities, and neighbor-radius sensitivity.
+- Exact prompts, prompt hashes, model settings, and generation manifest.
+- Raw response ledger and strict parser / validation logs.
+- Statistical analysis plan, scoring definitions, missingness scenarios, and reproducibility instructions.
+- API budget and model memorization-probe report.
+
+## 8. Citations for ideas, images, graphics, and borrowed material
+Every borrowed idea, data source, map layer, image, icon, font, and graphic must be cited at the point of use. Prefer original charts generated from project data. Do not reuse another team's poster graphic or portfolio text. Any externally sourced image must have a documented license and attribution.
+
+## 9. Student Copyright Checklist
+**To complete before submission.** Confirm ownership or permission for every photograph, icon, map layer, font, figure, and quotation; cite public datasets; retain license records; and remove any third-party visual whose reuse permission is unclear.
+
+## 10. Photo/Film/Video Consent Forms
+**To complete if applicable.** No identifiable person should appear in project photographs or video without the required signed consent. If no identifiable person is shown, mark the form according to the official guide rather than inventing a signature.
+
+## 11. Bibliography
+See the working bibliography in `research-audits/DEC14_LITERATURE_AND_SOURCE_AUDIT.md`. Convert all final citations to the required consistent style and verify each reference against the published source before submission.
+
+## 12. Resources and AI Reflection
+*Maximum four pages under the event guide. This draft is not the final reflection.*
+
+The final reflection must accurately describe:
+- Which AI systems were used for brainstorming, literature discovery, code assistance, analysis support, and generation of the submitted dataset.
+- The exact model/provider/version and the date range of use, where available.
+- The exact prompt set and prompt hashes used to generate the dataset.
+- Which AI-generated suggestions were accepted, modified, or rejected after verification.
+- How hallucination, memorization, geographic bias, non-determinism, and false precision were tested or mitigated.
+- What human review and independent checks remained necessary.
+- The limitations of the generated estimates and why they are not used as public-health advice.
+
+**Current factual status:** AI-assisted research, code review, and drafting have occurred. Claude Opus 5.5 is the planned primary dataset generator, but no live Opus confirmatory estimates have been recorded in the repository as of December 14, 2026. The reflection must be updated from the actual tool-use and generation logs before submission; do not describe planned use as completed use.
