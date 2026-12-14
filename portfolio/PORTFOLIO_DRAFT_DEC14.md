@@ -91,11 +91,11 @@ Each condition has the same five fields. The condition prefix is one of `arm_a`,
 | `{arm}_n_valid_repeats` | Integer, 0–3 | Number of valid numeric responses for that target-condition cell  | `0` to `3` |
 | `{arm}_valid_repeat_min_ug_m3` | Numeric, µg/m³ | Minimum of the valid repeat values; missing if none parse  | [minimum valid repeat, µg/m³] |
 | `{arm}_valid_repeat_max_ug_m3` | Numeric, µg/m³ | Maximum of the valid repeat values; missing if none parse  | [maximum valid repeat, µg/m³] |
-| `{arm}_prompt_sha256` | 64-character SHA-256 hash, or a delimited set if prompt versions differ | Cryptographic fingerprint of the exact prompt text used for the condition  | [64-character SHA-256 from final prompt] |
+| `{arm}_prompt_sha256` | 64-character SHA-256 hash, or a delimited set if prompt versions differ | Cryptographic fingerprint of the exact prompt text used for this target-condition  | [64-character SHA-256 from final prompt] |
 
 ### Provenance and interpretation fields
 
-| Field | Type / format | Definition |
+| Field | Type / format | Definition | Example (working placeholder; replace from final export) |
 |---|---|---|
 | `dataset_status` | Text category | Labels the export as confirmatory competition data, engineering pilot, or synthetic fixture; only an approved confirmatory export is eligible for submission  | `CONFIRMATORY_COMPETITION_DATASET` (only after approval) |
 | `returned_model` | Text | Model identifier returned by the provider; the pipeline requires it to match the requested model  | [exact returned model ID from run manifest] |
