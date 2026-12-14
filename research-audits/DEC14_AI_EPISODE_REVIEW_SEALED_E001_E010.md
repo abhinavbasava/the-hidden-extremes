@@ -436,3 +436,111 @@ These are hypotheses to test after the two partner files are locked, not decisio
 - **F07:** E012 Burns July 2024, E030 Klamath Falls August 2024, E031 Hamilton July 2024, and E032 Oakridge August 2024 are different dates and source regions. The family grouping may be overly broad.
 - **F08:** E018 Big Bear/Line-Bridge-Airport, E020 Salmon/Wapiti and central Idaho fires, E025 Burns/Oregon fires, and E039 Hamilton/Idaho-Montana fires are not automatically one smoke family.
 - **F20:** E035 Tacoma July 5, 2023 is a mixed wildfire/fireworks/local-brush-fire event and requires alternative-source handling.
+
+## E041 | 2021-07-30 to 2021-08-01 | F03
+**Candidate metadata:** West; Montana; 3 sites; 5 site-days; peak 49.9 µg/m³ at Birney - Tongue River on 2021-07-31; HMS share 1.00.
+
+**Retrieved evidence**
+- Montana DEQ Air Quality and Smoke program: https://www.deq.mt.gov/air/Programs/airquality. Describes the state smoke monitoring/forecasting program, but no date-specific July 31, 2021 alert for Rosebud County was retrieved.
+- Montana DEQ Smoke Forecasts archive: https://deq.mt.gov/Air/Programs/smokeforecasts. Official archive landing page; the July 31, 2021 forecast itself remains to be located.
+- No directly read, date-specific wildfire incident or surface-smoke source for Birney/Rosebud County on July 31 was found in this pass.
+
+**Preliminary assessment:** Insufficient direct event evidence so far. HMS presence and a PM2.5 value near 50 µg/m³ do not establish wildfire smoke at Birney. Retrieve Montana DEQ historical forecasts, AQS record and local fire/transport sources before retaining this as a wildfire episode. This is a high-priority source-gap candidate.
+
+## E042 | 2021-09-05 to 2021-09-06 | F12
+**Candidate metadata:** West; Montana; 4 sites; 5 site-days; peak 72.5 µg/m³ at Butte Greeley School on 2021-09-05; HMS share 1.00.
+
+**Retrieved evidence**
+- Montana DEQ, 2021-09-09: https://deq.mt.gov/News/pressrelease-folder/news-article28. Reports unhealthy air in western Montana, including Silver Bow County (Butte), due to smoke from Montana and out-of-state wildfires. This is four days after the candidate peak and cannot alone prove September 5.
+- City and County of Butte-Silver Bow Air Quality Monitoring: https://www.bsbmt.gov/707/Air-Quality-Monitoring. Describes the Butte monitoring station and its role in public-health PM2.5 reporting; not date-specific.
+- Butte-Silver Bow wildfire smoke information: https://www.bsbmt.gov/3239/Montana-Wildfire-Smoke-Information. Provides local agency context and points residents to Montana DEQ's monitoring and smoke information.
+
+**Preliminary assessment:** The location is a known community PM2.5 monitoring site and the broader western Montana smoke period is documented, but the retrieved DEQ alert is later than the two-day candidate. A September 5 date-specific Montana DEQ or AQS exceptional-event record is still required. Do not use the September 9 alert as if it proves the September 5 peak.
+
+## E043 | 2024-07-21 to 2024-07-22 | F07
+**Candidate metadata:** West; Montana; 4 sites; 5 site-days; peak 45.5 µg/m³ at Lewistown on 2024-07-22; HMS share 1.00.
+
+**Retrieved evidence**
+- KRTV, 2024-07-21: https://www.krtv.com/news/montana-and-regional-news/unhealthy-air-quality-in-some-parts-of-montana. Reports that Montana DEQ rated air quality unhealthy in Great Falls and Lewistown on July 21 due to smoke from wildfires in Montana, Idaho, and beyond.
+- SmogRank Lewistown history: https://smogrank.com/us/lewistown-montana/history. Lists July 22, 2024 as a PM2.5 day at approximately 47.4 µg/m³ and associates the day with the northwestern U.S./Canada smoke period. This is secondary data aggregation, not the source-of-record.
+- Montana DEQ Smoke Forecasts: https://deq.mt.gov/Air/Programs/smokeforecasts. Official archive landing page; the exact July 22 forecast needs to be retrieved.
+
+**Preliminary assessment:** Strong nearby-date regional smoke context from Montana DEQ as reported by KRTV, with a secondary monitor-history signal on July 22. The candidate peak is only 45.5 µg/m³, so verify the actual AQS daily value, monitor method, and whether the 4-site pulse is distinct from the broader July 2024 smoke period. E043 is grouped in F07 with Oregon/Idaho/Montana candidates across July-August; family linkage needs a separate test.
+
+## E044 | 2021-07-25 | F03
+**Candidate metadata:** West; Utah; 4 sites; 4 site-days; peak 43.1 µg/m³ at Copper View on 2021-07-25; HMS share 1.00.
+
+**Retrieved evidence**
+- Utah Division of Air Quality / EPA exceptional-event documentation, Table 12: https://lf-public.deq.utah.gov/WebLink/ElectronicFile.aspx?dbid=0&docid=499026&eqdocs=DAQ-2024-012072&repo=Public#page=117. Identifies the Copperview (AQS 490352005, POC 3) monitor and explicitly flags July 24, 2021 as a wildfire-influenced day with 24-hour PM2.5 of 43.8 µg/m³. The same table lists August 8 and August 16, but not July 25.
+- EPA Federal Register, 2026 Utah ozone demonstration decision: https://www.govinfo.gov/content/pkg/FR-2026-04-30/html/2026-08372.htm. Describes Utah's 2021 wildfire-influenced dates at Copperview, including July 24, August 7, August 8, and August 16.
+- The official documents retrieved do not identify July 25 as an exceptional-event wildfire date for Copperview.
+
+**Preliminary assessment:** The exact monitor and nearby July 24 wildfire influence are documented, but the candidate's July 25 date is one day later than the official flagged date. Check raw hourly and daily AQS values and the candidate's POC aggregation. Do not shift the event date or attribute July 25 to wildfire smoke without a direct record.
+
+## E045 | 2021-07-28 | F03
+**Candidate metadata:** West; California; 4 sites; 4 site-days; peak 49.8 µg/m³ at Yuba City on 2021-07-28; HMS share 0.75.
+
+**Retrieved evidence**
+- Feather River Air Quality Management District 2021 Exceptional Events Demonstration: https://www.fraqmdca.gov/files/8995b2651/2021%2BFR%2BDemo%2BFINAL.pdf. Table A identifies July 28, 2021 at Yuba City-Almond (AQS 061010003) as wildfire-influenced, with a 24-hour value of 47.5 µg/m³ attributed to the Dixie, Monument, McFarland, and other regional fires. The report also describes back trajectories, HMS layers, hourly PM2.5, and near-surface smoke model context for the same monitor and event period.
+- KCRA, 2021-07-28: https://www.kcra.com/article/wildfire-smoke-creates-unhealthy-air-quality-in-sacramento/37159422. Reports unhealthy and very unhealthy PM2.5 conditions in the Sacramento Valley and Yuba City on July 28.
+- Colusa County Air Pollution Control District, 2021-08-06 advisory: https://www.countyofcolusaca.gov/DocumentCenter/View/14576/Public-Information-Release-862021. Documents local smoke impacts from the Dixie, McFarland, and River fires in the following week; contextual only for July 28.
+
+**Preliminary assessment:** Strong direct monitor-specific wildfire evidence for the Yuba City peak date, including the exact AQS site, event flag, and trajectory/smoke analysis. The project candidate value 49.8 differs from the FEAQMD 47.5 report value; reconcile POC, averaging, and study-defined aggregation before describing them as the same number. The four-site footprint still needs monitor-level edge checks.
+
+## E046 | 2021-08-01 | F03
+**Candidate metadata:** West; Colorado; 4 sites; 4 site-days; peak 44.5 µg/m³ at Longmont - Municipal Building on 2021-08-01; HMS share 0.50.
+
+**Retrieved evidence**
+- City of Longmont / Boulder A.I.R., *Longmont Air Quality Study Q3 2021 Report*: https://longmontcolorado.gov/wp-content/uploads/2024/07/2021-Quarter-3-Air-Quality-Monitoring-Report.pdf. The executive summary identifies August 1-2 and August 8-9 as periods when wildfire smoke caused very poor Front Range air quality and PM2.5 NAAQS exceedances. The report's later analysis discusses the August 1-9 smoke transport period and chemical correlations.
+- BoulderCAST, 2021-09-02: https://bouldercast.com/august-2021-weather-review-a-month-headlined-by-poor-air-quality-and-relentless-smoke/. Describes a major smoke intrusion across Colorado on August 7, but is broader monthly context rather than exact August 1 proof.
+- The Q3 report is the strongest source and should be read for the exact Longmont Municipal Building hourly/daily data and the August 1 episode.
+
+**Preliminary assessment:** Strong local research-report support that wildfire smoke affected Longmont at the beginning of August 2021. Confirm the target AQS monitor and exact 44.5 µg/m³ value against the project's POC aggregation. Because the candidate's HMS share is only 0.50, compare the plume and surface evidence carefully; do not assume the whole four-site group is wildfire-influenced solely from the local Longmont report.
+
+## E047 | 2021-09-07 to 2021-09-08 | F24
+**Candidate metadata:** West; Colorado; 3 sites; 4 site-days; peak 39.9 µg/m³ at Longmont - Municipal Building on 2021-09-08; HMS share 1.00.
+
+**Retrieved evidence**
+- Colorado Department of Public Health and Environment advisory, 2021-09-08: https://www.parkcountyco.gov/CivicAlerts.aspx?AID=720&ARC=1904. Issues a wildfire-smoke health advisory for northern, central, and western Colorado for September 8-9, with affected counties listed. Boulder County is not among the listed counties, so this is not direct Longmont coverage.
+- NOAA repository paper, *Were Wildfires Responsible for the Unusually High Surface Ozone in Colorado During 2021?*: https://repository.library.noaa.gov/view/noaa/53756/noaa_53756_DS1.pdf#page=10. Includes a Colorado PM2.5 time series and notes a September 8 smoke-related signal, but the plotted sites and values must be checked before attributing the Longmont monitor.
+- Longmont Q3 2021 report: https://longmontcolorado.gov/wp-content/uploads/2024/07/2021-Quarter-3-Air-Quality-Monitoring-Report.pdf. Its executive summary highlights early-August smoke; the September 8 target date needs a separate section/data check.
+
+**Preliminary assessment:** Evidence is mixed and not yet target-specific. The state advisory excludes Boulder County, and the NOAA paper may not include Longmont as a target site. Obtain the AQS daily record, Longmont's own September 8 observations, and a source linking the surface plume to the monitor before treating E047 as a wildfire episode.
+
+## E048 | 2021-09-23 to 2021-09-24 | F01
+**Candidate metadata:** West; California; 3 sites; 4 site-days; peak 52.7 µg/m³ at Colusa - Sunrise Blvd on 2021-09-24; HMS share 1.00.
+
+**Retrieved evidence**
+- Bay Area Air Quality Management District, 2021-09-23: https://www.baaqmd.gov/en/News-and-Events/Page-Resources/2021-News/092321-AQ-Advisory. Forecasts wildfire smoke from Southern and Central California affecting the Bay Area on September 24-25. This is not direct Colusa County evidence.
+- NASA Earth Observatory, 2021-09-24: https://science.nasa.gov/earth/earth-observatory/southern-california-under-smoke-148878/. Documents the KNP Complex and Windy Fire and satellite-observed smoke over Southern California on September 24. This is geographically distant from Colusa.
+- No direct Colusa County Air Pollution Control District alert or Colusa-specific source for September 24 was retrieved in this pass.
+
+**Preliminary assessment:** Insufficient direct evidence for a Colusa surface-smoke event on September 24. The sources found refer to the Bay Area or Southern California, not the Colusa target. Retrieve the Colusa AQS record, local district notices, and relevant NOAA smoke text/surface transport before retaining this candidate. Do not use the Bay Area or Southern California advisories as proof of surface smoke in Colusa.
+
+## E049 | 2024-05-12 | F25
+**Candidate metadata:** West; Montana; 4 sites; 4 site-days; peak 49.5 µg/m³ at Malta on 2024-05-12; HMS share 1.00.
+
+**Retrieved evidence**
+- KRTV, 2024-05-12: https://www.krtv.com/news/montana-and-regional-news/air-quality-takes-a-hit-in-parts-of-montana. Reports Montana DEQ readings in the unhealthy category in Cut Bank, Havre, Malta, Sidney, and Glendive on May 12, attributing smoke to wildfires in Canada.
+- Montana Right Now, 2024-05-12: https://www.montanarightnow.com/montana/canadian-fires-impacting-montanas-northeast-air-quality/article_f29dea6c-10b2-11ef-849d-9762f286ee70.html. Reports unhealthy air in northeast Montana and quotes Custer County Fire Department attributing the smoke to Canadian fires, not local fires.
+- Montana DEQ Air Quality and Smoke program: https://www.deq.mt.gov/air/Programs/airquality. Provides official monitoring and smoke-forecast program context.
+
+**Preliminary assessment:** Strong exact-date support for Malta from a local report explicitly citing Montana DEQ, with a second regional report attributing smoke to Canadian fires. Verify the Malta AQS site and the exact 49.5 µg/m³ reference value. The four-site candidate appears plausible, but the other three sites' monitor-level edge behavior remains to be checked.
+
+## E050 | 2024-07-25 to 2024-07-26 | F07
+**Candidate metadata:** West; Washington; 3 sites; 4 site-days; peak 58.3 µg/m³ at Yakima - 4th Ave on 2024-07-25; HMS share 1.00.
+
+**Retrieved evidence**
+- NWS Pendleton Area Forecast Discussion, 2024-07-26: https://rapidrefresh.noaa.gov/sfd/20240726_disc.html. Reports that the Retreat wildfire west of Yakima reduced visibility at the Yakima airport on July 25 and that smoke was expected to spread eastward across parts of eastern Oregon and south-central Washington on July 26.
+- Yakima County, 2024-07-26: https://www.yakimacounty.us/DocumentCenter/View/38168/072624_Air-Quality-Conditions?bidId=. Reports poor air quality in Yakima County due to nearby wildfires and provides public-health guidance.
+- AirQualityDaily Yakima 2024: https://airqualitydaily.com/washington/yakima/2024. Identifies July 25 as the worst PM2.5 day of 2024 (AQI 153) and notes smoke overhead; secondary aggregation only.
+
+**Preliminary assessment:** Strong local fire/smoke context on the peak date from NWS and Yakima County. Verify the exact Yakima-4th Ave AQS daily record and compare the 58.3 µg/m³ value to the secondary AQI summary. The three-site footprint is small and should be straightforward to validate directly.
+
+## Additional family warnings after E050
+
+- **F03:** E041 (Birney), E044 (Copper View), E045 (Yuba City), and E046 (Longmont) are geographically and temporally disparate. The shared family label appears to combine unrelated events unless a documented transport path connects them.
+- **F12:** E017 and E042 both involve Butte in September 2021 but occur several days apart. Verify whether they are one smoke episode with a gap or two distinct pulses.
+- **F24:** E047 is a weakly supported Longmont episode and should not be retained on HMS presence alone.
+- **F01:** E048 Colusa is not directly supported by the sources retrieved for the KNP/Windy smoke; family F01 requires a broad reassessment.
+- **F07:** E031 Hamilton, E032 Oakridge, E043 Lewistown, and E050 Yakima occur in different states and dates. Their family grouping requires explicit evidence of transport and temporal continuity.
