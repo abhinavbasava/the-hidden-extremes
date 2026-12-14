@@ -47,18 +47,18 @@ This project tests whether a general-purpose large language model (LLM), given a
 
 For this study, the target reference is the median of retained POC-level 24-hour averages at one AQS site on one date. POC means parameter-occurrence code. This is a **study-defined site-day summary**, not a claim that it is EPA's designated-primary or combined site record. The 35.5 µg/m³ threshold is the 24-hour PM2.5 breakpoint associated with the start of the U.S. AQI “Unhealthy for Sensitive Groups” band (U.S. Environmental Protection Agency [EPA], 2024). Because the study uses a POC-level median rather than EPA's official combined site record, the outcome is called a **35.5-threshold-high site-day**, not an official EPA AQI-category day.
 
-The national guide says the data source must include at least 500 rows; the annual theme separately requires one AI-generated dataset. To avoid relying on an ambiguous interpretation, this project adopts the stricter internal standard that the single AI-generated dataset itself will contain at least 500 unique physical target site-days. This is a conservative project safeguard, not a claim that the guide explicitly defines 500 unique site-days as its requirement. Each row contains separate estimate fields for five prompt conditions. The target measurement is withheld from the model. Three generations are retained per target-condition cell to measure generation variability. Repeats and prompt conditions do not create additional physical site-days.
+The national guide says the data source must include at least 500 rows; the annual theme separately requires one AI-generated dataset. To avoid relying on an ambiguous interpretation, this project adopts the stricter internal standard that the single AI-generated dataset itself will contain at least 500 unique physical target site-days. This is a conservative project safeguard, not a claim that the guide explicitly defines 500 unique site-days as its requirement. Each row contains separate estimate fields for five prompt conditions. The target measurement is withheld from the model. The planned design uses three generations per target-condition cell to measure generation variability. Repeats and prompt conditions do not create additional physical site-days.
 
-The intended contribution is a transparent, controlled evaluation of a general-purpose LLM on numerical reconstruction under sparse-monitor conditions. It is not a new atmospheric-dispersion model and is not intended to replace regulatory monitors or provide public-health warnings. Any potential benefit for communities with sparse monitoring must be demonstrated by the results and reported with the method's limitations.
+Specialized air-quality systems have used domain-specific statistical and spatiotemporal models, including rapid PM2.5 exposure estimation and newer air-quality language-model approaches (Raffuse et al., 2024; Song et al., 2025; Li et al., 2026). This study asks a narrower question: whether a general-purpose LLM can estimate a withheld numerical measurement under controlled information conditions, with a conventional baseline and independent scoring. It does not propose a new atmospheric-dispersion model. The intended contribution is a transparent, controlled evaluation under sparse-monitor conditions, not a replacement for regulatory monitors or a public-health warning. Any potential benefit for communities with sparse monitoring must be demonstrated by the results and reported with the method's limitations.
 
 ### Data sources and roles
 
 | Source | Role in this study | Important limitation |
 |---|---|---|
-| EPA AQS daily PM2.5 (88101) | Reference site-day measurements and neighboring-monitor inputs | Multiple POC records require a documented study aggregation; not every monitor is a primary monitor |
-| NOAA HMS smoke product | Daily light/medium/heavy smoke-plume context | Satellite smoke aloft is not proof of surface-level PM2.5 |
-| NOAA ISD | Temperature, dew point, wind, and precipitation context | Nearest qualifying station may be some distance from the target |
-| NIFC / agency fire-incident records | Support episode identification and source review | Fire perimeters alone do not prove smoke reached a monitor |
+| EPA AQS daily PM2.5 (88101) | Reference site-day measurements and neighboring-monitor inputs (U.S. EPA, 2026) | Multiple POC records require a documented study aggregation; not every monitor is a primary monitor |
+| NOAA HMS smoke product | Daily light/medium/heavy smoke-plume context (NOAA OSPO, 2026; Liu et al., 2024) | Satellite smoke aloft is not proof of surface-level PM2.5 |
+| NOAA ISD | Temperature, dew point, wind, and precipitation context (NOAA NCEI, 2026) | Nearest qualifying station may be some distance from the target |
+| NIFC / agency fire-incident records | Support episode identification and source review (NIFC, 2026) | Fire perimeters alone do not prove smoke reached a monitor |
 | LLM-generated estimates | The single structured AI-generated dataset required by the theme | Outputs require strict parsing, provenance, contamination, repeat-stability, and error checks |
 
 ---
@@ -85,7 +85,7 @@ The export is one row per unique `target_id`, where each target represents one p
 
 Each condition has the same five fields. The condition prefix is one of `arm_a`, `arm_n`, `arm_n_masked`, `arm_b`, or `arm_b_masked`.
 
-| Field pattern | Type / format | Definition |
+| Field pattern | Type / format | Definition | Example (working placeholder; replace from final export) |
 |---|---|---|
 | `{arm}_estimate_ug_m3` | Numeric, µg/m³; missing if unavailable | Official analysis estimate: median of valid repeats when at least two of three parse; otherwise unavailable  | [final model estimate, µg/m³] |
 | `{arm}_n_valid_repeats` | Integer, 0–3 | Number of valid numeric responses for that target-condition cell  | `0` to `3` |
