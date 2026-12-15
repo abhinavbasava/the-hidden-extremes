@@ -1,4 +1,4 @@
-# SEALED: AI first-pass evidence review, E001-E010
+# SEALED: AI first-pass evidence review, all 52 Western candidates (E001-E056 with scope-only gaps)
 **Prepared:** 2026-12-14  
 **Status:** SEALED UNTIL BOTH HUMAN REVIEW FILES ARE LOCKED.  
 **Do not open or use these preliminary AI notes to make either partner's independent decisions.** The reviewer A and reviewer B CSVs must be completed independently, locked, and hashed first. Only then may this dossier be unsealed and compared against the human reviews.
