@@ -93,6 +93,7 @@ def sha(p):
 
 sd = pd.read_csv(a.site_days)
 ep = pd.read_csv(io.BytesIO(snapshots['candidates.csv'])) if snapshots is not None else pd.read_csv(a.episodes)
+ep0 = ep.copy()  # exact candidate snapshot for the exclusion ledger
 emap = pd.read_csv(a.episode_map)
 emap0 = emap.copy()  # original candidate IDs, for the exclusion ledger
 rv = parse_csv(snapshots['merged.csv']) if snapshots is not None else None
@@ -322,14 +323,8 @@ el = reg[reg.eligible_row]
 cells = (el.groupby(["family_id", "high", "ceiling"]).size().rename("N").reset_index())
 tot = (el.groupby(["high", "ceiling"]).agg(N=("site", "size"), families=("family_id", "nunique")).reset_index())
 
-os.makedirs(a.out_dir, exist_ok=True)
-reg.to_csv(os.path.join(a.out_dir, "PRIVATE_registry.csv.gz"), index=False, compression="gzip")
-cells.to_csv(os.path.join(a.out_dir, "registry_cells.csv"), index=False)
-tot.to_csv(os.path.join(a.out_dir, "registry_strata.csv"), index=False)
-excl.to_csv(os.path.join(a.out_dir, "registry_exclusions.csv"), index=False)
-
 # ---------- exclusion ledger: which West smoky extremes does the screen leave out? ----------
-allh = emap0.merge(pd.read_csv(a.episodes)[["episode_id", "eligible", "n_sites", "smoke_evidence"]], on="episode_id")
+allh = emap0.merge(ep0[["episode_id", "eligible", "n_sites", "smoke_evidence"]], on="episode_id")
 allh = allh[(allh.region == "West") & (allh.hms_density >= 2)].copy()
 mx = []
 for r in allh.itertuples():
@@ -337,7 +332,7 @@ for r in allh.itertuples():
     mx.append((len(nb), max(n["pm25"] for n in nb) if nb else np.nan))
 allh["n_neighbors"], allh["max_neighbor"] = zip(*mx)
 allh["ceiling"] = allh.max_neighbor < USG
-allh["kept_by_screen"] = allh.episode_id.isin(set(pd.read_csv(a.episodes).query("eligible").episode_id))
+allh["kept_by_screen"] = allh.episode_id.isin(set(ep0.query("eligible").episode_id))
 allh["why_excluded"] = np.where(allh.kept_by_screen, "",
                                 np.where(allh.n_sites < 3, "group has 1-2 high sites",
                                          "plume share below 50% (smoke evidence partial)"))
@@ -350,8 +345,6 @@ led = (allh.groupby(["kept_by_screen", "why_excluded"])
 led["ceiling_share_of_eligible"] = (led.ceiling_days_with_enough_neighbors / led.with_enough_neighbors).round(3)
 if a.population == "supplement":  # the roster file marks supplement candidates eligible: say so plainly
     led = led.rename(columns={"kept_by_screen": "on_supplement_roster"})
-led.to_csv(os.path.join(a.out_dir, "exclusion_ledger.csv"), index=False)
-
 fam_hi = el[el.high].family_id.nunique()
 print(f"FAMILIES WITH AT LEAST ONE ELIGIBLE HIGH SITE-DAY: {fam_hi} (the guard needs 20)")
 meta = {"source": source, "population": a.population, "foot_km": a.foot_km, "neighbor_km": [MIN_KM, MAX_KM], "min_neighbors": a.min_neighbors,
@@ -365,6 +358,12 @@ meta = {"source": source, "population": a.population, "foot_km": a.foot_km, "nei
         "inputs_sha256": {os.path.basename(p): (review_gate_meta["sha256"]["candidates.csv"] if review_gate_meta and p == a.episodes else
                           review_gate_meta["sha256"]["merged.csv"] if review_gate_meta and p == a.review else sha(p))
                           for p in (a.site_days, a.episodes, a.episode_map, a.review)}}
+os.makedirs(a.out_dir, exist_ok=True)
+reg.to_csv(os.path.join(a.out_dir, "PRIVATE_registry.csv.gz"), index=False, compression="gzip")
+cells.to_csv(os.path.join(a.out_dir, "registry_cells.csv"), index=False)
+tot.to_csv(os.path.join(a.out_dir, "registry_strata.csv"), index=False)
+excl.to_csv(os.path.join(a.out_dir, "registry_exclusions.csv"), index=False)
+led.to_csv(os.path.join(a.out_dir, "exclusion_ledger.csv"), index=False)
 pd.Series(meta).to_json(os.path.join(a.out_dir, "registry_manifest.json"), indent=2)
 pd.set_option("display.width", 200)
 print(excl.to_string(index=False))
