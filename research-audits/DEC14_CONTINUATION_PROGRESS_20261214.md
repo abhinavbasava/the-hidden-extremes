@@ -98,3 +98,7 @@ A new identity crosswalk was verified during the continuation:
 - The separate national poster is still missing; inspection of pages 36-38 shows Next Steps and Works Cited, not a poster.
 
 This improves the benchmark corpus: one national podium portfolio is now recovered. The 2025 national first- and second-place artifacts and all three 2026 national podium portfolios remain outstanding.
+
+## Status-file reconciliation note
+
+The existing `PROJECT_STATUS.md` on `main` is older than the December 14 work. PR #11 carries a v18.3 status reconciliation on its separate working branch. This December 14 continuation report is the current record for the portfolio/review branch. Do not treat the old main-branch status snapshot as the latest state, and do not merge the documentation branch until it is reconciled with whichever engineering branch is approved and merged first.
