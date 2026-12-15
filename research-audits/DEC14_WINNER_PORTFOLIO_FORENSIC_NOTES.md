@@ -75,7 +75,7 @@ The official 2026 National TSA results portal lists the high-school Data Science
 **Placement and identity crosswalk**
 - The official 2025 National TSA results portal lists Eastlake High School, Team #1, Washington, in third place: https://tsamembership.registermychapter.com/finalplacement/ntc2025.
 - Washington TSA's official DSA page labels the linked artifact “2025 State 1st Place Winner”: https://www.washingtontsa.org/high-school-events/data-science-and-analytics.
-- The recovered PDF title page states “2024-2025”, Team ID Number `21882-1`, and member numbers `21882077 & 21882081`. The national portal lists Eastlake Team #1; the Washington artifact is Eastlake Team 21882-1. This is a strong school/team-number crosswalk.
+- The recovered PDF title page states “2024-2025” and Team ID Number `21882-1`. The national portal lists Eastlake Team #1; the Washington artifact is Eastlake Team 21882-1. This is a strong school/team-number crosswalk.
 - Library artifact: `Eastlake_HS_2025_Team_21882-1_Portfolio.pdf`, 38 pages. The PDF is the portfolio, not a verified standalone poster. File source: https://drive.google.com/file/d/1dn9ILxyVND-hia2A5OmpHKhnF54tluLw/view.
 
 **What works**
