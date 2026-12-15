@@ -21,7 +21,7 @@ The December 14 session completed substantial evidence retrieval and portfolio p
 
 - Candidate registry contains 56 candidates: 52 Western and four Southeast scope-only candidates (E007, E011, E021, E037).
 - Completed AI-assisted source retrieval and evidence screening for all 52 Western candidate IDs.
-- Added the dossier `research-audits/DEC14_AI_EPISODE_REVIEW_SEALED_E001_E010.md`, extended through E056.
+- Added the dossier `research-audits/DEC14_AI_EPISODE_REVIEW_SEALED_E001_E056.md`, extended through E056.
 - The dossier is sealed until both partners independently complete, lock, and hash their review CSVs.
 - No content was entered into `primary_reviewer_A.csv` or `primary_reviewer_B.csv`.
 - AI evidence retrieval is not a human review, does not count as a second reviewer, and does not satisfy the two-partner review requirement.
