@@ -68,7 +68,7 @@ def run_suite():
         case('lock mutation '+field+' '+str(value)[:12],lambda p,f=field,v=value:(locks(p),change_lock(p,'LA',f,v),refuse(invoke(p,'compare'))))
     case('swapped reviewer locks',lambda p:(locks(p),refuse(invoke(p,'compare',['compare',p['R'],p['A'],p['B'],p['LB'],p['LA']]))))
     case('malformed review before lock',lambda p:(p['A'].write_text('a,a\n1,2'),refuse(invoke(p,'lockA')),assert_missing(p['LA'])))
-    case('invalid UTF8 before lock',lambda p:(p['A'].write_bytes(p['A'].read_bytes().replace(b'fixture',b'\xfffixture',1)),refuse(invoke(p,'lockA')),assert_missing(p['LA'])))
+    case('invalid UTF8 before lock',lambda p:(p['A'].write_bytes(p['A'].read_bytes().replace(b'fixture',b'\xfffixture',1)),refuse(invoke(p,'lockA')),assert_missing(p['LA']))
     case('NUL in free text before lock',lambda p:(mutate(p,'A','reason','fixture\x00text'),refuse(invoke(p,'lockA')),assert_missing(p['LA'])))
     case('bad role',lambda p:refuse(invoke(p,'lockA',['lock',p['R'],p['A'],'C',p['LA']])))
     case('bad argument count',lambda p:refuse(invoke(p,'lockA',['lock',p['R']])))
