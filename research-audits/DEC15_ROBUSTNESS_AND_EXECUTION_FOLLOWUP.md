@@ -1,0 +1,47 @@
+# Dec 15 follow-up: robustness, reference checks, and execution gates
+
+Research proposal only; no change to primary estimand, sample, radius, prompt arms, approval, or model settings. No actual AI results. Source review is targeted, not exhaustive. Do not expose the sealed episode evidence to either independent reviewer.
+
+## Repository reconciliation (live GitHub metadata Dec 15)
+- PR 7 open draft, reduced-disclosure packets, head c6b6eaf42befd68d3ed30d140c4f57fffa750d22.
+- PR 8 merged, v18.2; PR 9 merged, Opus migration (head d519369f42200dce2272ea5108c58454f65b9984). Root PROJECT_STATUS Dec11 is stale.
+- PR 10 open draft, 500-row compliance.
+- PR 11 open, not draft, v18.3 main repair, head 8a5717bd3098342779ca527e062394cb8228011d. Workflow query for this exact head returns completed success run 49051289920 (v18.2 release gate). This is software verification, not student approval or a scientific finding. https://github.com/abhinavbasava/the-hidden-extremes/pull/11
+- Dec14 research branch is separate from PR 11, 34 commits ahead of main and zero behind before this commit. Do not call PR 11 the portfolio branch.
+- Gmail search from events@nctsa.org after Dec 8 returned no messages; does not exclude replies from another address or school mailbox.
+- PROTOCOL_APPROVAL remains blank; pilot/design_config uses 150 km proposed, 2021-25 West, 10 km minimum, 3-5 neighbors. Do not merge or overwrite any protocol file.
+
+## Literature and dataset evidence, checked Dec 15
+| Source | Access in this pass | Design consequence |
+|---|---|---|
+| https://pmc.ncbi.nlm.nih.gov/articles/PMC13253566/ (PNAS Nexus June 2026, pgag197) | abstract and results table/text via publisher/PMC search | LLM tabular predictions can be sensitive to order, format, names and numerical representation; distinguish identical-prompt repeat variation from information-preserving presentation changes. Not evidence about Opus 5.5 on PM2.5 specifically. |
+| https://pmc.ncbi.nlm.nih.gov/articles/PMC12498301/ (XIS-PM2.5) | full HTML methods/discussion excerpts; already in register as abstract | Site-wise split before IDW and XGBoost training; IDW largest contributor; supports transparent primary comparator, but not equivalence to a full exposure model. Reproduction intermediates https://zenodo.org/doi/10.5281/zenodo.7331250 (not downloaded); 2003-2023; may reuse AQS targets, so cannot use published surfaces as independent held-out truth. |
+| https://pmc.ncbi.nlm.nih.gov/articles/PMC13273639/ (GeoHealth June 17 2026, 10.1029/2025GH001575) | abstract and introduction | Four smoke-specific exposure products 2008-2018 California disagree substantially in some fires. Our measured outcome is total PM2.5, not fire-attributable PM2.5. Companion code/data https://doi.org/10.5061/dryad.0zpc867bw (landing page checked; files not downloaded). |
+| https://pubmed.ncbi.nlm.nih.gov/40324008/ (Orr et al. 2025) | abstract, previously registered | Review of 33 studies; total PM2.5 estimates more consistent than smoke-specific ones. Do not use estimates as ground truth. |
+| https://pubmed.ncbi.nlm.nih.gov/36134580/ (Childs et al. 2022) | abstract | 10km daily smoke-specific estimates 2006-2020; development-era motivation, not confirmatory coverage or independent measured truth. |
+| https://www.nature.com/articles/s41467-024-55240-8 (geospatial modeling challenges) | search excerpt | Match spatial validation strategy to intended prediction task. Maintain same-day missing-site claim, not real-time forecast or nationwide extrapolation. |
+| https://doi.org/10.1016/j.jeconom.2022.04.001 and https://doi.org/10.1002/jae.2969 | abstract/search excerpts | Few and unequal clusters may undermine inference; 20 families not magic. Existing finite-frame primary and simulation safeguards retained. |
+| https://aqs.epa.gov/aqsweb/airdata/FileFormats.html and https://aqs.epa.gov/aqsweb/documents/AQS_Data_Dictionary.html and https://aqs.epa.gov/aqsweb/documents/about_aqs_data.html | EPA documentation excerpts | AQS daily records can differ by pollutant standard, duration and event handling; local standard day, not UTC. Verify included/no-event records are selected once; do not accidentally weight duplicated summaries or treat an excluded-event row as an independent measurement. |
+
+## Optional development-only metamorphic diagnostic (not approved)
+Use a deterministic subset of existing 2020 development targets, e.g. 30 (stratify on available development labels only). Two neighbor conditions (arm_n_masked and arm_b_masked); canonical vs reverse order of complete neighbor records; 3 independent repeats per representation; 30*2*2*3=360 total requests, 180 extra if exactly matching canonical runs already available. Keep every paired distance, value, bearing, precision, unit, header and other input unchanged. Randomize call order with a recorded seed. Check equality as an unordered multiset including duplicate multiplicities; preserve bearing association. Record prompt hash, request ID, model snapshot, effort, parse failures, token usage; compare within-format dispersion, paired median absolute change, threshold flips (both parseable), missingness and development errors. IDW is invariant under reversal up to floating-point tolerance. Illustration: values 22,31,19 and distances 15,28,41 km yield 23.5352632723 ug/m3 under inverse-square weights in either order. This is arithmetic, not AI evidence. No prompt selection by accuracy; report sensitivity as exploratory, or defer if budget/time scarce. Do not add a sixth confirmatory arm or use any withheld confirmatory target.
+
+## Reference QC next-step checklist
+- Before aggregation count source rows by site/date/POC, duration, standard, event type and method; explicitly check alternative summaries with the same observation population and differing statistics; compare chosen rows to raw hourly/filter records for stratified development cases. Report every unresolved discrepancy, do not invent a deduplication rule after seeing outcomes.
+- Confirm local-standard-time conversion for weather context; midnight-to-midnight at AQS monitor versus UTC archived plume/date or weather, DST not a substitute. Test UTC-midnight and DST-transition edge cases on development data. Audit missing weather support, no silent imputation.
+- EPA daily reference is a study-defined POC median. Date-ranged AMP500 MO export remains missing. Retain alternate POC and non-T640 sensitivity; audit target AND neighbor methods. Public gridded smoke products may consume AQS and cannot be substituted as independent truth.
+- Adjudication: two separate signed reviewer files and two distinct evidence chains for West keep/merge. No AI-only dossier disclosure until both locked. Record trim/split disputes separately; agree valid merge schema before any final family count.
+- For each radius after adjudication: count families, highs, lows, ceiling highs, distinct site-days, family-size distribution and per-family IDW misses, neighbor distance and instrument-support rates; include common-support comparison. Report equal-family vs site-day weighted estimands distinctly. Show largest-family share, effective size diagnostic 1/sum(w^2) for unequal weights (not actual independent n), and leave-one-family-out descriptive influence. Do not treat 20 as proof of adequate power. For equal weights, each of 20 families can change the family mean by at most 10 percentage points if its difference shifts from -1 to +1; not an observed effect.
+- Reconcile the stale 8,192 provisional token cap approval row with Max/65,536 intended settings before approval; no setting selected by confirmatory accuracy.
+
+## Competition-facing result design
+One hero chart: paired family-weighted missed-high rate with clear finite-frame sampling bounds (not universal confidence), false alarms and coverage alongside. A second panel: hidden extremes (all selected neighbors below 35.5); separate denominator for those highs and false alarms for lows with the same neighbor constraint. A case study must be sourced, not selected merely because it favors AI; predeclare a neutral selection criterion, e.g. highest eligible reference among cases with stable method support, regardless of prediction; if no case meets criterion omit it. Explicitly label 35.5-threshold-high rather than official AQI classification or 'hazardous'. Five arms stay fixed. The strongest story can be a null or negative result.
+
+## Execution order and blockers
+1. Partner approval and PR 7 integration validation; independent review, lock, adjudicate.
+2. Source archives and method audit; EPA request and MO export; all four radius family counts; resolve radius and frame jointly.
+3. Approve measured API spend, secure credentials, 20-request configuration smoke and 170-case probe; existing 3,000-request development sweep and optional robustness test only if justified. 500 distinct site-days * 5 * 3 >=7500 confirmatory requests; do not promise cost without usage.
+4. Complete all 20 approval rows and freeze manifests; generate and score exact complete grid; export one qualifying dataset. No fabricated results.
+5. Student-written portfolio/poster and AI reflection, timed unrelated practice. Actual top national winner files still missing; no new original podium artifact retrieved this pass.
+
+No local raw archives, API calls, real reviews, CI executions, emails sent, or model generation were performed in this follow-up. No protocol or main changes. The above are proposed checks, not executed audits.
