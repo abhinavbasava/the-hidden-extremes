@@ -13,3 +13,7 @@ Base main 5dee74d0238489939a9dde0e2b20db12d789f6f0; older PR7 was 77 commits beh
 
 ## Research justification
 Cochrane independent eligibility and resolution: https://www.cochrane.org/authors/handbooks-and-manuals/mecir-manual/standards-conduct-new-cochrane-intervention-reviews-c1-c75/performing-review-c24-c75/selecting-studies-include-review-c39-c42 ; extraction training and pilot: https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-05 ; NIH https://www.nihlibrary.nih.gov/services/evidence-synthesis/select-collect-synthesize/data_collection ; EPA source/transport evidence https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P101AC72.TXT and https://www.epa.gov/air-quality-analysis/pm25-tiering-tool-exceptional-events-analysis . These are methodological analogies, not EPA regulatory or Cochrane certification. Winner benchmark remains the existing Dec14 audit; no new podium artifact retrieved or verified. No scientific superiority established.
+
+
+## December 15 Python registry update
+The proposed registry now requires an externally pinned V2 bundle for human primary runs, and rejects reviewed supplement pending separate implementation. 22/22 bridge tests and 47/47 CLI regressions passed locally. See PYTHON_REGISTRY_INTEGRATION_DEC15.md for exact invocation, trust schema, independent custody, known limitations and remaining legacy E2E migration. The older statement that the gate is standalone is superseded on this draft branch only. Full release and geospatial entry-point testing remain pending; do not merge yet.
