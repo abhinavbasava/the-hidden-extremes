@@ -129,6 +129,9 @@ def main():
                          f"unexpected {sorted(set(R.index) - roster)[:5]})")
     if ia & ib:
         probs.append(f"the two files share initials {sorted(ia & ib)}: each partner fills their own file")
+    # Refuse malformed rosters before indexing duplicate/missing IDs.
+    if probs:
+        sys.exit("REFUSED:\n  " + "\n  ".join(probs[:60]))
     region = sheet.set_index("episode_id").region.map(lambda x: norm(x).lower())
     for e in sorted(roster & set(A.index) & set(B.index)):
         a, b = A.loc[e], B.loc[e]
@@ -169,7 +172,7 @@ def main():
             f"A: {norm(a.reason)} | B: {norm(b.reason)}" + (f" | {note}" if note else ""), " ".join(urls),
             " ".join(urls_a), " ".join(urls_b), gc,
             f"{norm(a.review_date)} {norm(a.initials)}", f"{norm(b.review_date)} {norm(b.initials)}", fam]
-        if not agree or (pfa or pfb) and pfa != pfb:
+        if not agree or ga != gb or ((pfa or pfb) and pfa != pfb):
             dis.append({"episode_id": e, "reviewer_A": da, "reviewer_B": db, "ground_A": ga, "ground_B": gb,
                         "proposed_family_A": pfa, "proposed_family_B": pfb,
                         "to_do": "settle together; write decision and a dated resolved_note in the merged sheet"})

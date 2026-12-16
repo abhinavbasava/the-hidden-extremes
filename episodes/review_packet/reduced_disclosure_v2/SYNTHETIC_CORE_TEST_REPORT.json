@@ -1,0 +1,152 @@
+{
+  "engine": "V8 pure JS execution",
+  "passed": 36,
+  "total": 36,
+  "tests": [
+    {
+      "name": "valid 56-row final",
+      "pass": true
+    },
+    {
+      "name": "52 West, 4 scope, undefined degenerate kappa",
+      "pass": true
+    },
+    {
+      "name": "quoted CSV",
+      "pass": true
+    },
+    {
+      "name": "duplicate CSV header",
+      "pass": true
+    },
+    {
+      "name": "malformed CSV",
+      "pass": true
+    },
+    {
+      "name": "unclosed CSV quote",
+      "pass": true
+    },
+    {
+      "name": "missing ID",
+      "pass": true
+    },
+    {
+      "name": "duplicate ID",
+      "pass": true
+    },
+    {
+      "name": "unexpected ID",
+      "pass": true
+    },
+    {
+      "name": "altered geography",
+      "pass": true
+    },
+    {
+      "name": "altered dates",
+      "pass": true
+    },
+    {
+      "name": "same identity",
+      "pass": true
+    },
+    {
+      "name": "mixed identity",
+      "pass": true
+    },
+    {
+      "name": "bad date",
+      "pass": true
+    },
+    {
+      "name": "future date",
+      "pass": true
+    },
+    {
+      "name": "missing source",
+      "pass": true
+    },
+    {
+      "name": "equivalent source",
+      "pass": true
+    },
+    {
+      "name": "duplicate chain",
+      "pass": true
+    },
+    {
+      "name": "late access",
+      "pass": true
+    },
+    {
+      "name": "missing edge",
+      "pass": true
+    },
+    {
+      "name": "unclear keep",
+      "pass": true
+    },
+    {
+      "name": "bad scope",
+      "pass": true
+    },
+    {
+      "name": "missing family",
+      "pass": true
+    },
+    {
+      "name": "self merge",
+      "pass": true
+    },
+    {
+      "name": "merge cycle",
+      "pass": true
+    },
+    {
+      "name": "pending boundary",
+      "pass": true
+    },
+    {
+      "name": "missing second approval",
+      "pass": true
+    },
+    {
+      "name": "wrong family",
+      "pass": true
+    },
+    {
+      "name": "changed merged decision",
+      "pass": true
+    },
+    {
+      "name": "changed merged source",
+      "pass": true
+    },
+    {
+      "name": "missing resolution",
+      "pass": true
+    },
+    {
+      "name": "changed signature",
+      "pass": true
+    },
+    {
+      "name": "overwritten agreement",
+      "pass": true
+    },
+    {
+      "name": "surface disagreement flagged",
+      "pass": true
+    },
+    {
+      "name": "family partition disagreement",
+      "pass": true
+    },
+    {
+      "name": "valid direct merge",
+      "pass": true
+    }
+  ],
+  "limitations": "CLI and legacy Python integration not executed; all synthetic"
+}

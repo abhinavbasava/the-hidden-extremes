@@ -145,8 +145,10 @@ def test_probe_api_version_defaults_to_main_generator_and_is_recorded(built):
         "--provider", "mock", "--model", "m")
     d = pd.read_csv(out / "api.csv", dtype=str)
     assert set(d.api_version) == {"2026-10-21"}
-    assert set(d.effort) == {"high"} and set(d.thinking) == {"adaptive"}
-    assert set(d.max_tokens) == {"8192"}
+    # v18.3: efae878 moved the Opus probe default to max effort with a 65,536-token cap; this test
+    # still expected high/8192 and failed on main.
+    assert set(d.effort) == {"max"} and set(d.thinking) == {"adaptive"}
+    assert set(d.max_tokens) == {"65536"}
 
 
 def test_probe_uses_frozen_api_version_and_refuses_mismatch(built, tmp_path):

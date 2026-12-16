@@ -1,0 +1,7 @@
+stage,requests,$1k out/req,$5k out/req,$15k out/req,$40k out/req,cap ceiling $
+"smoke (5 per effort; 8,192 medium/high, 65,536 xhigh/max)",20,0.43,2.03,4.67,9.67,14.78
+memorization probe (170 at max),170,3.65,17.25,51.25,136.25,223.07
+"memorization probe (250 at max, upper)",250,5.37,25.37,75.37,200.37,328.05
+development sweep (750 x 4 efforts),3000,64.44,304.44,700.2,1450.2,2216.28
+"confirmatory at 500 site-days (7,500 at max)",7500,161.1,761.1,2261.1,6011.1,9841.5
+"confirmatory at 740 site-days (11,100 at max)",11100,238.43,1126.43,3346.43,8896.43,14565.42

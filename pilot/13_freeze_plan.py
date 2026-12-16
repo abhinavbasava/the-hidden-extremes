@@ -127,7 +127,16 @@ ap.add_argument("--model", default=None,
                 help="exact pinned model ID; Claude 4.6+ dateless IDs are pinned snapshots, not moving aliases")
 ap.add_argument("--temperature", type=lambda s: "omit" if str(s).lower() == "omit" else float(s), default=None,
                 help='a number, or "omit" for models that take no temperature (Claude 4.6 generation and later)')
-ap.add_argument("--max-tokens", type=int, default=None)
+def _max_tokens(v):
+    """v18.3: an integer cap, or "unfrozen" (engineering calibration only: effort-specific caps are measured
+    before approval and frozen in the confirmatory plan)."""
+    if str(v).lower() == "unfrozen":
+        return None
+    return int(v)
+
+
+ap.add_argument("--max-tokens", type=_max_tokens, default=None,
+                help="integer output cap, or 'unfrozen' for the engineering plan during effort calibration")
 ap.add_argument("--effort", default=None, choices=["default", "low", "medium", "high", "xhigh", "max"],
                 help="v13: Anthropic output_config.effort, or default (not sent)")
 ap.add_argument("--frame-estimator", default="known_frame_idw", choices=["known_frame_idw", "paired"],
@@ -684,12 +693,16 @@ plan = {
                    "retry_policy_version": RETRY_POLICY_VERSION,
                    "retry_policy_sha256": RETRY_POLICY_SHA256,
                    "model_training_cutoff": "2026-06" if a.model == "claude-opus-5-5" else "not_applicable",
-                   "settings_note": ("Opus 5.5 selected as the primary Anthropic model (claude-opus-5-5, a pinned "
-                                     "dateless model ID). Training-data cutoff: June 2026. Adaptive thinking is "
-                                     "always on; temperature is omitted; API version 2026-10-21; provisional "
-                                     "max_tokens 8192. Effort remains deliberately unfrozen for development-only "
-                                     "calibration across medium/high/xhigh/max before confirmatory approval. "
-                                     "No confirmatory generation is authorized by this engineering plan."),
+                   # v18.3: the Dec 11 decisions, previously hand-edited into analysis_plan.json, now generated here
+                   "settings_note": ("Claude Opus 5.5 selected as the primary Anthropic model (claude-opus-5-5, pinned "
+                                     "dateless model ID). Training-data cutoff: June 2026. Adaptive thinking is always "
+                                     "on; temperature is omitted; API version 2026-10-21. Intended primary effort is "
+                                     "max with a 65,536-token starting cap. Medium/high/xhigh/max development sweep is "
+                                     "sensitivity and operational calibration only, not effort selection: all 2020 "
+                                     "development targets predate the model cutoff and may have appeared in training "
+                                     "data. The 20-request effort smoke and 170-case memorization probe precede the "
+                                     "3,000-request sensitivity sweep. No confirmatory generation is authorized by "
+                                     "this engineering plan."),
                    "generator_sha256": sha("09_generate.py"), "design_config_sha256": config_sha(),
                    "tools": "none (no browsing, retrieval or code execution)",
                    "retry_policy": {"version": RETRY_POLICY_VERSION,
@@ -698,7 +711,7 @@ plan = {
                                     "do_not_retry_when": "x-should-retry=false; otherwise HTTP errors not in the retry set",
                                     "retry_after": "honor Retry-After seconds or HTTP date",
                                     "fallback_backoff_seconds": [0.5, 1, 2, 4, 8]},
-                    "returned_model_policy": "confirmatory: returned model must equal the pinned snapshot",
+                    "returned_model_policy": "all live Anthropic requests: returned model must equal the requested pinned model ID; any mismatch stops engineering calibration and confirmatory runs",
                     "status": "FIXED" if a.mode == "confirmatory" else "ENGINEERING ONLY: not approved for confirmatory generation"},
     "approval": {"status": approval_status, "record": "PROTOCOL_APPROVAL.md (dated, both partners)",
                  "record_sha256": sha(a.approval) if os.path.exists(a.approval) else None,

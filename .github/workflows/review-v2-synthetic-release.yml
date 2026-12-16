@@ -1,0 +1,72 @@
+name: V2 review and synthetic release verification
+on:
+  push:
+    branches: ['chatgpt/dec16-regional-release-reconcile']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: review-v2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  synthetic-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fast, full]
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      ANTHROPIC_API_KEY: fixture-not-a-key
+      OPENAI_API_KEY: fixture-not-a-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned repository dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Verify source migration syntax
+        run: python episodes/run_v2_release.py --check-only
+      - name: Run Node core and process tests
+        run: |
+          node episodes/review_packet/reduced_disclosure_v2/test_review_gate.mjs
+          python episodes/review_packet/reduced_disclosure_v2/test_cli.py
+      - name: Run review bridge
+        run: |
+          python episodes/test_registry_review_gate.py
+          python episodes/test_sampler_manifest.py
+      - name: Regenerate only unapproved engineering plan using v18.3 tested command
+        run: |
+          cd pilot
+          python 13_freeze_plan.py --refresh-code-hashes-only
+          cp analysis_plan.json /tmp/hte-plan-before.json
+          python 13_freeze_plan.py daily_88101_2018.csv daily_88101_2019.csv daily_88101_2020.csv --comparator comparator_predictions.csv --reuse-collocated --provider anthropic --model claude-opus-5-5 --temperature omit --max-tokens unfrozen --thinking adaptive --api-version 2026-10-21 --max-attempts 3
+          python - <<'PY'
+          import json
+          before = json.load(open('/tmp/hte-plan-before.json'))
+          after = json.load(open('analysis_plan.json'))
+          assert before['mode'] == after['mode'] == 'engineering_pilot'
+          assert after['approval']['status'] != 'approved'
+          for k in ('thresholds','primary_population','primary','key_secondary','weighting','design_config','sample'):
+              assert before[k] == after[k], f'unexpected scientific change: {k}'
+          PY
+          cd ..
+          git diff --exit-code -- pilot/pilot_inputs.csv pilot/scoring_key.csv pilot/prompts.jsonl pilot/design_config.json pilot/comparator_predictions.csv pilot/raw_sources_manifest.csv
+      - name: Engineering preflight
+        run: python pilot/validate_v5.py pilot --n-targets 50 --years 2020
+      - name: Existing pilot selftest
+        working-directory: pilot
+        run: python 11_selftest.py
+      - name: Synthetic release gate
+        shell: bash
+        run: |
+          if [ "${{ matrix.mode }}" = fast ]; then
+            python episodes/run_v2_release.py --fast
+          else
+            python episodes/run_v2_release.py
+          fi
