@@ -29,6 +29,7 @@ def run():
  output=pathlib.Path('airport-results');output.mkdir(exist_ok=True)
  journal=[];allrows={}
  for yr,mo in sorted({(d.year,d.month) for d in need}):
+  if '--retry-six' in sys.argv and (yr,mo) not in {(2021,7),(2023,5),(2023,9),(2024,7),(2025,6),(2025,8)}:continue
   dates=[d for d in need if (d.year,d.month)==(yr,mo)]
   start=min(dates);end=max(dates)+dt.timedelta(days=2)
   stations=sorted(set.union(*(need[d] for d in dates)))
@@ -46,7 +47,7 @@ def run():
   except Exception as exc:entry['status']='error '+repr(exc)[:170]
   journal.append(entry);print(entry['month'],entry['status'],flush=True)
   if len(journal)>=3 and all(i['status']!='ok' for i in journal[-3:]):break
-  time.sleep(1)
+  time.sleep(11)
  (output/'sources.json').write_text(json.dumps(journal,indent=2))
  cols='reports FU HZ DU SA BLDU DS BLSA'.split()
  with (output/'airport_daily.csv').open('w',newline='') as f:
