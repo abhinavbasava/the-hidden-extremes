@@ -1,232 +1,195 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>The Hidden Extremes: portfolio design prototype v19</title>
+<html lang="en"><head><meta charset="utf-8"><title>The Hidden Extremes: portfolio draft v19.1</title>
 <link rel="stylesheet" href="base.css">
 <style>
 @page { size: 8.5in 11in; margin: 0; }
-.page { width: 8.5in; height: 11in; padding: 0.7in 0.75in 0.6in; position: relative; overflow: hidden; page-break-after: always; }
-.folio { position: absolute; left: 0.75in; right: 0.75in; bottom: 0.38in; display: flex; justify-content: space-between;
-         font-size: 7pt; color: var(--ink3); border-top: 0.5pt solid var(--rule); padding-top: 4pt; }
-.runhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.32in; }
-h2.sec { font-size: 22pt; line-height: 1.08; margin: 4pt 0 10pt; }
-p + p { margin-top: 6pt; }
-.lede { font-family: "HX Serif"; font-size: 12.5pt; line-height: 1.42; color: var(--ink); }
-.cols2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.32in; }
-.side { display: grid; grid-template-columns: 1.55in 1fr; column-gap: 0.3in; }
-.sidenote { font-size: 7.8pt; color: var(--ink2); border-top: 1.4pt solid var(--accent); padding-top: 5pt; }
-.big { font-family: "HX Serif"; font-weight: 600; font-size: 26pt; line-height: 1; color: var(--accent); }
+.page { width: 8.5in; height: 11in; padding: 0.72in 0.85in 0.7in; position: relative; overflow: hidden; page-break-after: always; }
+.head { display: flex; justify-content: space-between; font-size: 7.8pt; color: var(--ink3); padding-bottom: 5pt; border-bottom: 0.5pt solid var(--rule); margin-bottom: 0.34in; }
+h2 { font-size: 21pt; line-height: 1.12; margin-bottom: 12pt; max-width: 6in; }
+p + p { margin-top: 7pt; }
+.text { max-width: 5.1in; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.35in; }
+.foot { position: absolute; left: 0.85in; right: 0.85in; bottom: 0.4in; font-size: 7pt; color: var(--ink3); display: flex; justify-content: space-between; }
 
-/* cover */
-.cover { padding: 0; }
-.cover .top { padding: 0.7in 0.75in 0; }
-.cover h1 { font-size: 50pt; line-height: 0.98; margin-top: 12pt; letter-spacing: -0.02em; }
-.cover .q { font-family: "HX Serif"; font-style: italic; font-weight: 400; font-size: 15pt; line-height: 1.35; margin-top: 14pt; max-width: 5.6in; color: var(--ink2); }
-.cover .mapwrap { position: absolute; left: 0.55in; right: 0.55in; top: 3.85in; }
-.cover .mapwrap img { width: 74%; margin-left: 13%; }
-.cover .meta { position: absolute; left: 0.75in; right: 0.75in; bottom: 0.55in; display: grid; grid-template-columns: repeat(4, 1fr);
-               border-top: 1.6pt solid var(--ink); padding-top: 7pt; font-size: 7.8pt; column-gap: 0.2in; }
-.cover .meta b { display: block; font-size: 6.8pt; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); font-weight: 600; margin-bottom: 2pt; }
-.cover .mapnote { position: absolute; right: 0.75in; top: 4.3in; width: 1.9in; background: #fff; padding-right: 4pt; padding-bottom: 4pt; font-size: 7.6pt; color: var(--ink2); border-top: 1.4pt solid var(--accent); padding-top: 5pt; }
+.cover { padding: 0.85in 0.85in 0.7in; }
+.cover h1 { font-size: 54pt; line-height: 0.96; letter-spacing: -0.025em; }
+.cover .deck { font-size: 13pt; line-height: 1.38; color: var(--ink2); margin-top: 14pt; max-width: 5.4in; }
+.cover figure { position: absolute; left: 0.85in; width: 5.0in; top: 3.65in; }
+.cover .cap { position: absolute; left: 6.0in; right: 0.85in; top: 4.0in; font-size: 7.8pt; color: var(--ink2); line-height: 1.45; }
+.cover .meta { position: absolute; left: 0.85in; right: 0.85in; bottom: 0.6in; display: grid; grid-template-columns: 1.1fr 1fr 1.2fr 1.3fr;
+               border-top: 0.8pt solid var(--ink); padding-top: 6pt; font-size: 8pt; column-gap: 0.18in; }
+.cover .meta span { display: block; color: var(--ink3); font-size: 7.4pt; }
 
-/* contents */
-.toc { margin-top: 0.2in; }
-.toc .row { display: grid; grid-template-columns: 0.5in 1fr 0.5in; align-items: baseline; padding: 7pt 0; border-bottom: 0.5pt solid var(--rule); }
-.toc .n { font-family: "HX Serif"; font-size: 13pt; color: var(--accent); font-weight: 600; }
-.toc .t { font-family: "HX Serif"; font-size: 13pt; font-weight: 600; }
-.toc .d { display: block; font-family: "HX Sans"; font-size: 8pt; color: var(--ink2); font-weight: 400; margin-top: 1pt; }
-.toc .p { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
-.toc a { color: inherit; text-decoration: none; }
-
-/* methods diagram */
-.flow { width: 100%; }
-.arms td:first-child { font-family: "HX Mono"; font-size: 7.6pt; white-space: nowrap; }
+.toc div { display: grid; grid-template-columns: 1fr 0.4in; padding: 8pt 0; border-bottom: 0.5pt solid var(--rule); align-items: baseline; }
+.toc b { font-family: "HX Serif"; font-weight: 600; font-size: 12.5pt; }
+.toc em { font-style: normal; font-family: "HX Sans"; font-weight: 400; display: block; font-size: 8.2pt; color: var(--ink2); margin-top: 1pt; }
+.toc i { font-style: normal; text-align: right; color: var(--ink2); }
+.arms td:first-child { font-family: "HX Mono"; font-size: 7.8pt; white-space: nowrap; }
 </style></head><body>
 
-<!-- ============ 1. COVER ============ -->
-<section class="page cover" id="cover">
-  <div class="top">
-    <div class="kicker">TSA Data Science and Analytics · 2026–2027 · AI-generated environmental dataset</div>
-    <h1>The Hidden<br>Extremes</h1>
-    <p class="q">When wildfire smoke makes one monitor's air unhealthy while every nearby monitor reads lower, can a general-purpose AI reconstruct the reading that interpolation misses?</p>
-  </div>
-  <div class="mapwrap"><img src="../figures/fig_a_map_nolegend.svg" alt="Map of western monitors with hidden-extreme days"></div>
-  <div class="mapnote"><b class="accent">120 hidden extremes, 2018–2020</b> (119 in the West, shown here). Smoke-supported days when a monitor measured 35.5&nbsp;µg/m³ or more while all 3–5 neighbors read below 35.5. Orange circle area: hidden-extreme days at that monitor (1 to 6); gray: other monitors in the frame. Development data; not AI results.</div>
+<section class="page cover">
+  <h1>The Hidden<br>Extremes</h1>
+  <p class="deck">Can a general-purpose AI estimate a monitor's unhealthy smoke reading when every nearby monitor reads lower?</p>
+  <figure><img src="../figures/fig_a_map_nolegend.svg" alt="Map of western PM2.5 monitors with hidden-extreme days"></figure>
+  <p class="cap"><b style="color:var(--accent);font-weight:600">Hidden extremes, 2018–2020.</b> Orange circles mark monitors that measured 35.5&nbsp;µg/m³ or more on a smoke day while all 3 to 5 neighbors read below 35.5. Circle area shows the number of such days, 1 to 6. Gray dots mark the other monitors. 119 of the 120 days fell in the West. Development data, not AI results.</p>
   <div class="meta">
-    <div><b>Team ID</b>_______________</div>
-    <div><b>Conference</b>NC Eastern Regional</div>
-    <div><b>Data</b>EPA AQS · NOAA HMS · NOAA ISD</div>
-    <div><b>AI model</b>Claude Opus 5.5 (claude-opus-5-5)</div>
+    <div><span>Team ID</span>____________</div>
+    <div><span>Event</span>TSA Data Science and Analytics</div>
+    <div><span>Data</span>EPA AQS, NOAA HMS, NOAA ISD-Lite</div>
+    <div><span>AI model</span>Claude Opus 5.5</div>
   </div>
 </section>
 
-<!-- ============ 2. CONTENTS ============ -->
-<section class="page" id="contents">
-  <div class="runhead"><span class="kicker">Contents</span><span class="stamp">Design prototype · v19</span></div>
-  <h2 class="sec">Contents</h2>
+<section class="page">
+  <div class="head"><span>Contents</span><span>2</span></div>
+  <h2>Contents</h2>
   <div class="toc">
-    <div class="row"><span class="n">01</span><a class="t" href="#intro">Introduction and data overview<span class="d">The monitoring gap, the question and the three public sources</span></a><span class="p">3</span></div>
-    <div class="row"><span class="n">02</span><a class="t" href="#dict">Data dictionary<span class="d">Every field in the AI-generated dataset and its reference files</span></a><span class="p">4</span></div>
-    <div class="row"><span class="n">03</span><span class="t">Purpose<span class="d">Research questions, hypotheses and what the study does not claim</span></span><span class="p">5</span></div>
-    <div class="row"><span class="n">04</span><a class="t" href="#methods">Methods<span class="d">Withholding, five information conditions, baselines and the frozen protocol</span></a><span class="p">6</span></div>
-    <div class="row"><span class="n">05</span><a class="t" href="#results-dev">Results<span class="d">Development evidence (2018–2020), then the confirmatory test (2021–2025)</span></a><span class="p">8</span></div>
-    <div class="row"><span class="n">06</span><span class="t">Conclusion<span class="d">What the evidence establishes and where it stops</span></span><span class="p">12</span></div>
-    <div class="row"><span class="n">07</span><span class="t">Next steps<span class="d">Measurable follow-up experiments</span></span><span class="p">13</span></div>
-    <div class="row"><span class="n">08</span><span class="t">Digital poster<span class="d">The one-page poster presented to judges</span></span><span class="p">14</span></div>
-    <div class="row"><span class="n">09</span><span class="t">References<span class="d">Data sources, literature, tools and fonts</span></span><span class="p">15</span></div>
-    <div class="row"><span class="n">10</span><span class="t">Appendix and AI reflection<span class="d">Code, hashes, prompts, validation logs, Student Copyright Checklist</span></span><span class="p">16</span></div>
+    <div><b>Introduction and data overview<em>The monitoring gap, our question and the three public sources</em></b><i>3</i></div>
+    <div><b>Data dictionary<em>Each field of the AI-generated dataset</em></b><i>4</i></div>
+    <div><b>Purpose<em>Research questions, hypotheses and the claims we do not make</em></b><i>5</i></div>
+    <div><b>Methods<em>Withholding, five information conditions, baselines, frozen rules</em></b><i>6</i></div>
+    <div><b>Results<em>Development evidence from 2018–2020, then the confirmatory test on 2021–2025</em></b><i>7</i></div>
+    <div><b>Conclusion</b><i>11</i></div>
+    <div><b>Next steps</b><i>12</i></div>
+    <div><b>Digital poster</b><i>13</i></div>
+    <div><b>References</b><i>14</i></div>
+    <div><b>Appendix and AI reflection<em>Code, prompts, hashes, validation logs, Student Copyright Checklist</em></b><i>15</i></div>
   </div>
-  <p class="muted" style="margin-top:14pt;font-size:7.8pt">Page numbers after page 7 are placeholders until the confirmatory sections exist. Section order follows the event guide's portfolio sequence.</p>
-  <div class="folio"><span>The Hidden Extremes</span><span>2</span></div>
+  <div class="foot"><span>Draft, December 16, 2026. Page numbers after 8 change once results exist.</span><span></span></div>
 </section>
 
-<!-- ============ 3. INTRODUCTION ============ -->
-<section class="page" id="intro">
-  <div class="runhead"><span class="kicker">01 · Introduction and data overview</span><span class="stamp">Draft text · students rewrite</span></div>
-  <h2 class="sec">A monitor can read unhealthy air<br>while every neighbor reads safe</h2>
-  <div class="side">
-    <div>
-      <div class="big">30.2%</div>
-      <p class="sidenote" style="margin-top:6pt">of the 397 times inverse-distance weighting missed a smoke-supported unhealthy day (2018–2020) were hidden extremes. IDW missed all 120 of them.</p>
-      <div class="big" style="margin-top:18pt">93 of 120</div>
-      <p class="sidenote" style="margin-top:6pt">hidden extremes came from California monitors, so results must be shown by state.</p>
-    </div>
-    <div>
-      <p class="lede">Air-quality maps fill the space between monitors by averaging nearby readings. During wildfire smoke, that habit hides the worst days: an average of lower readings can never exceed its highest input.</p>
-      <p style="margin-top:10pt">EPA reports daily PM2.5 at fixed monitors, and most of the western United States lies tens of kilometers from the nearest one. Inverse-distance weighting (IDW), a standard way to estimate a value between monitors, cannot produce a value above the highest neighbor it averages. We call a smoke-supported day a <b>hidden extreme</b> when a monitor measured 35.5&nbsp;µg/m³ or more, the EPA threshold for "Unhealthy for Sensitive Groups," while each of its 3–5 neighbors read below 35.5.</p>
-      <p>This project asks whether a general-purpose generative AI, given the same neighbor readings, smoke-plume and weather context, can produce a value for the withheld monitor that crosses the threshold when IDW cannot. The AI's answers form our AI-generated dataset; measured EPA values, which the AI never sees, score them.</p>
-      <svg viewBox="0 0 430 150" style="width:100%;margin:12pt 0 2pt" font-family="HX Sans" font-size="9.5">
-        <line x1="20" y1="40" x2="420" y2="40" stroke="#b5440f" stroke-width="0.8" stroke-dasharray="3 3"/>
-        <text x="20" y="34" fill="#b5440f" font-size="8.5">35.5 µg/m³  Unhealthy for Sensitive Groups</text>
-        <g fill="#7d8791"><rect x="40" y="88" width="34" height="42"/><rect x="88" y="72" width="34" height="58"/><rect x="136" y="66" width="34" height="64"/><rect x="184" y="96" width="34" height="34"/></g>
-        <rect x="262" y="80" width="34" height="50" fill="#c9c6bf"/>
-        <rect x="350" y="12" width="34" height="118" fill="#b5440f"/>
-        <line x1="20" y1="130" x2="420" y2="130" stroke="#1c1b19" stroke-width="0.8"/>
-        <g fill="#5f5d58" font-size="8.5" text-anchor="middle"><text x="129" y="144">four neighbors, all below 35.5</text><text x="279" y="144">IDW estimate</text><text x="367" y="144">measured</text></g>
-        <text x="279" y="62" fill="#5f5d58" font-size="8" text-anchor="middle">an average cannot</text><text x="279" y="72" fill="#5f5d58" font-size="8" text-anchor="middle">exceed its inputs</text>
-      </svg>
-      <p class="muted" style="font-size:7.4pt">Illustration, not data: an inverse-distance average always lies between its lowest and highest input.</p>
-      <h3 style="font-size:11pt;margin:12pt 0 6pt">Three public sources</h3>
-      <table>
-        <tr><th>Source</th><th>Use</th><th class="num">Span</th></tr>
-        <tr><td>EPA AQS daily PM2.5 (parameter 88101)</td><td>Reference values and neighbor readings</td><td class="num">2018–2025</td></tr>
-        <tr><td>NOAA Hazard Mapping System smoke polygons</td><td>Smoke support (Medium or Heavy plume)</td><td class="num">2018–2025</td></tr>
-        <tr><td>NOAA ISD-Lite station weather</td><td>Wind, temperature, dew point, precipitation</td><td class="num">2018–2025</td></tr>
-      </table>
-      <p class="muted" style="font-size:7.6pt;margin-top:6pt">2018–2020 data built the method and appear on this page; 2021–2025 data are held back for the confirmatory test. Counts: <span class="mono">design/v19/figures/figure_numbers.csv</span>.</p>
-    </div>
+<section class="page">
+  <div class="head"><span>Introduction and data overview</span><span>3</span></div>
+  <h2>Interpolation cannot estimate above its highest neighbor</h2>
+  <div class="text">
+    <p>EPA measures daily PM2.5 at fixed monitors. To estimate air between them, analysts often use inverse-distance weighting (IDW), an average of nearby readings weighted by closeness. An average cannot exceed its largest input. When smoke pushes one monitor above 35.5&nbsp;µg/m³, EPA's level for Unhealthy for Sensitive Groups, while its 3 to 5 neighbors stay below it, IDW reports air below that level. We call that day a <b>hidden extreme</b>.</p>
+    <p>On smoke days in 2018–2020 we found 120 hidden extremes. IDW missed all 120, which made up 30.2% of its 397 misses on unhealthy smoke days. California monitors account for 93 of the 120.</p>
+    <p>We ask whether a general-purpose AI, Claude Opus 5.5, does better with the same neighbor readings plus smoke and weather. Its answers form our AI-generated dataset, and we score them against EPA measurements the AI never sees.</p>
   </div>
-  <div class="folio"><span>The Hidden Extremes</span><span>3</span></div>
-</section>
-
-<!-- ============ 4. DATA DICTIONARY ============ -->
-<section class="page" id="dict">
-  <div class="runhead"><span class="kicker">02 · Data dictionary</span><span class="stamp">Examples filled from the final dataset</span></div>
-  <h2 class="sec">One AI-generated dataset, one row per answer</h2>
-  <p style="max-width:5.9in;margin-bottom:10pt"><span class="mono">generations.csv</span> holds every answer the AI gave: one row per withheld site-day, information condition and repeat. Reference values live in a separate private file and join only at scoring.</p>
-  <table>
-    <tr><th style="width:1.55in">Field</th><th style="width:0.95in">Type</th><th>Definition</th><th style="width:0.9in">Example</th></tr>
-    <tr><td class="mono">target_id</td><td>text</td><td>Random ID of the withheld site-day; carries no location or date</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">generation_condition</td><td>category</td><td>Information given to the AI: arm_a identifiers only; arm_n and arm_n_masked neighbor distances and values; arm_b and arm_b_masked add smoke and weather context</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">repeat</td><td>integer 1–3</td><td>Which of three identical requests</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">ai_pm25_ug_m3</td><td>number, µg/m³</td><td>The AI's 24-hour PM2.5 value; blank unless the answer is a JSON number at or above 0</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">parse_ok</td><td>true/false</td><td>Answer met the strict JSON-number rule</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">raw_response</td><td>text</td><td>The AI's full answer, unedited</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">returned_model</td><td>text</td><td>Model ID the provider reports; must equal claude-opus-5-5</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">stop_reason</td><td>category</td><td>Why the answer ended; max_tokens marks a cut-off answer</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">context_json</td><td>JSON text</td><td>Everything the AI could see: neighbor summaries and distances, plume, weather</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">truth_pm25</td><td>number, µg/m³</td><td>Private reference: median of retained instrument-level 24-hour means at the withheld site-day; never shown to the AI</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">baseline_idw</td><td>number, µg/m³</td><td>Inverse-distance-weighted mean of the 3–5 neighbors (power 2)</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">stratum</td><td>category</td><td>Threshold-high or below, crossed with ceiling (every neighbor below 35.5) or open</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">hms_plume</td><td>category</td><td>NOAA HMS smoke density over the monitor: none, Light, Medium, Heavy</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">nearest_neighbor_km</td><td>number, km</td><td>Distance to the closest neighboring monitor</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">family_id</td><td>text</td><td>Reviewed smoke-event family, the analysis unit, each weighted equally</td><td class="muted">final data</td></tr>
-    <tr><td class="mono">design_weight</td><td>number</td><td>Frame site-days per sampled site-day in the cell</td><td class="muted">final data</td></tr>
-  </table>
-  <p class="muted" style="font-size:7.6pt;margin-top:8pt">Field definitions from <span class="mono">portfolio/DATA_DICTIONARY_GENERATED.md</span>. Examples stay blank in this prototype: the only examples available today come from the engineering mock run and must not appear as model output.</p>
-  <div class="folio"><span>The Hidden Extremes</span><span>4</span></div>
-</section>
-
-<!-- ============ 6. METHODS ============ -->
-<section class="page" id="methods">
-  <div class="runhead"><span class="kicker">04 · Methods</span><span class="stamp">Draft text · students rewrite</span></div>
-  <h2 class="sec">Withhold one monitor, ask the AI,<br>score against what it measured</h2>
-  <svg class="flow" viewBox="0 0 700 214" font-family="HX Sans" font-size="10">
-    <defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#5f5d58"/></marker></defs>
-    <g fill="none" stroke="#1c1b19" stroke-width="0.9">
-      <rect x="1" y="22" width="156" height="150"/><rect x="181" y="22" width="156" height="150"/>
-      <rect x="361" y="22" width="156" height="150" stroke="#b5440f" stroke-width="1.6"/><rect x="541" y="22" width="157" height="150"/>
-    </g>
-    <g stroke="#5f5d58" stroke-width="0.9" marker-end="url(#ar)"><line x1="159" y1="97" x2="177" y2="97"/><line x1="339" y1="97" x2="357" y2="97"/><line x1="519" y1="97" x2="537" y2="97"/></g>
-    <g font-weight="600" font-size="8.6" letter-spacing="1.1" fill="#8b8983"><text x="1" y="14">1  SOURCES</text><text x="181" y="14">2  WITHHOLD</text><text x="361" y="14" fill="#b5440f">3  GENERATE</text><text x="541" y="14">4  SCORE</text></g>
-    <g fill="#1c1b19">
-      <text x="11" y="46" font-weight="600">EPA AQS daily PM2.5</text><text x="11" y="60" fill="#5f5d58">site-day reference</text>
-      <text x="11" y="86" font-weight="600">NOAA HMS plumes</text><text x="11" y="100" fill="#5f5d58">smoke support</text>
-      <text x="11" y="126" font-weight="600">NOAA ISD-Lite</text><text x="11" y="140" fill="#5f5d58">station weather</text>
-      <text x="191" y="46" font-weight="600">Target site-day</text><text x="191" y="60" fill="#5f5d58">value hidden from AI</text>
-      <text x="191" y="86" font-weight="600">3–5 neighbors</text><text x="191" y="100" fill="#5f5d58">10 km to radius limit</text>
-      <text x="191" y="126" font-weight="600">Context packet</text><text x="191" y="140" fill="#5f5d58">plume, weather, distances</text>
-      <text x="371" y="46" font-weight="600">Claude Opus 5.5</text><text x="371" y="60" fill="#5f5d58">pinned model ID</text>
-      <text x="371" y="86" font-weight="600">5 conditions × 3</text><text x="371" y="100" fill="#5f5d58">repeats per target</text>
-      <text x="371" y="126" font-weight="600">generations.csv</text><text x="371" y="140" fill="#b5440f">the AI-generated dataset</text>
-      <text x="551" y="46" font-weight="600">Measured value</text><text x="551" y="60" fill="#5f5d58">35.5 µg/m³ threshold</text>
-      <text x="551" y="86" font-weight="600">IDW, regression</text><text x="551" y="100" fill="#5f5d58">same targets</text>
-      <text x="551" y="126" font-weight="600">Misses, false alarms</text><text x="551" y="140" fill="#5f5d58">hidden-extreme recall</text>
-    </g>
-    <text x="1" y="204" font-size="8.6" fill="#8b8983">Frozen before any confirmatory answer: plan, prompts, code hashes and scoring rules (pilot/analysis_plan.json, PROTOCOL_APPROVAL.md).</text>
+  <svg viewBox="0 0 470 150" style="width:5.1in;margin:16pt 0 2pt" font-family="HX Sans" font-size="9">
+    <line x1="10" y1="40" x2="460" y2="40" stroke="#b5440f" stroke-width="0.8" stroke-dasharray="3 3"/>
+    <text x="10" y="33" fill="#b5440f" font-size="8.5">35.5 µg/m³</text>
+    <g fill="#7d8791"><rect x="30" y="88" width="34" height="42"/><rect x="76" y="72" width="34" height="58"/><rect x="122" y="66" width="34" height="64"/><rect x="168" y="96" width="34" height="34"/></g>
+    <rect x="262" y="80" width="34" height="50" fill="#c9c6bf"/>
+    <rect x="372" y="12" width="34" height="118" fill="#b5440f"/>
+    <line x1="10" y1="130" x2="460" y2="130" stroke="#1c1b19" stroke-width="0.8"/>
+    <g fill="#575550" font-size="8.5" text-anchor="middle"><text x="116" y="145">Four neighbors, all below 35.5</text><text x="279" y="145">IDW estimate</text><text x="389" y="145">Measured</text></g>
   </svg>
-  <div class="cols2" style="margin-top:12pt">
+  <p class="small" style="max-width:5.1in">Illustration with made-up bar heights.</p>
+  <h3 style="margin:18pt 0 6pt">Data sources</h3>
+  <table style="max-width:6.8in">
+    <tr><th>Source</th><th>What we use</th><th class="num">Years</th></tr>
+    <tr><td>EPA Air Quality System, daily PM2.5 (parameter 88101)</td><td>Measured values and neighbor readings</td><td class="num">2018–2025</td></tr>
+    <tr><td>NOAA Hazard Mapping System smoke polygons</td><td>Medium or Heavy smoke over the monitor</td><td class="num">2018–2025</td></tr>
+    <tr><td>NOAA ISD-Lite station weather</td><td>Wind, temperature, dew point, precipitation</td><td class="num">2018–2025</td></tr>
+  </table>
+  <p class="small" style="margin-top:6pt">We built the method on 2018–2020 and held 2021–2025 back for the confirmatory test.</p>
+  <div class="foot"><span>Draft text for the team to rewrite in their own words.</span><span></span></div>
+</section>
+
+<section class="page">
+  <div class="head"><span>Data dictionary</span><span>4</span></div>
+  <h2>One row for each AI answer</h2>
+  <p class="text" style="margin-bottom:12pt">The AI-generated dataset, <span class="mono">generations.csv</span>, has one row for each withheld site-day, information condition and repeat. Measured values sit in a separate private file and join the answers only at scoring.</p>
+  <table>
+    <tr><th style="width:1.6in">Field</th><th style="width:1in">Type</th><th>Meaning</th><th style="width:0.75in">Example</th></tr>
+    <tr><td class="mono">target_id</td><td>text</td><td>Random ID of the withheld site-day; it encodes no place or date</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">generation_condition</td><td>category</td><td>What the AI saw: arm_a, arm_n, arm_n_masked, arm_b or arm_b_masked (page 6)</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">repeat</td><td>integer, 1–3</td><td>Which of three identical requests</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">ai_pm25_ug_m3</td><td>number, µg/m³</td><td>The AI's 24-hour PM2.5 estimate; blank unless the answer is a JSON number of 0 or more</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">parse_ok</td><td>true or false</td><td>Whether the answer met the strict JSON-number rule</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">raw_response</td><td>text</td><td>The AI's full answer, unedited</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">returned_model</td><td>text</td><td>Model ID the provider reports; must equal claude-opus-5-5</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">stop_reason</td><td>category</td><td>Why the answer ended; max_tokens marks a cut-off answer</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">context_json</td><td>JSON text</td><td>Everything the AI could see: neighbor readings and distances, smoke, weather</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">truth_pm25</td><td>number, µg/m³</td><td>Measured value: median of the instrument-level 24-hour means at the withheld site-day. The AI never sees it.</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">baseline_idw</td><td>number, µg/m³</td><td>Inverse-distance-weighted mean of the 3 to 5 neighbors, power 2</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">stratum</td><td>category</td><td>Measured value at or above 35.5 or below it, crossed with whether every neighbor read below 35.5</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">hms_plume</td><td>category</td><td>NOAA smoke density over the monitor: none, Light, Medium or Heavy</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">nearest_neighbor_km</td><td>number, km</td><td>Distance to the closest neighboring monitor</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">family_id</td><td>text</td><td>Reviewed smoke event; each event counts once in the primary analysis</td><td class="muted">pending</td></tr>
+    <tr><td class="mono">design_weight</td><td>number</td><td>Site-days in the sampling cell for each sampled site-day</td><td class="muted">pending</td></tr>
+  </table>
+  <p class="small" style="margin-top:8pt">Examples come from the final dataset. The only examples available today come from a code test with fake answers, so this draft leaves them out.</p>
+  <div class="foot"><span>Field list from portfolio/DATA_DICTIONARY_GENERATED.md</span><span></span></div>
+</section>
+
+<section class="page">
+  <div class="head"><span>Methods</span><span>6</span></div>
+  <h2>We withhold one monitor and ask the AI to estimate it</h2>
+  <svg viewBox="0 0 700 196" style="width:100%" font-family="HX Sans" font-size="10">
+    <defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#575550"/></marker></defs>
+    <g fill="none" stroke="#1c1b19" stroke-width="0.8"><rect x="1" y="24" width="156" height="146"/><rect x="181" y="24" width="156" height="146"/><rect x="541" y="24" width="157" height="146"/></g>
+    <rect x="361" y="24" width="156" height="146" fill="none" stroke="#b5440f" stroke-width="1.5"/>
+    <g stroke="#575550" stroke-width="0.8" marker-end="url(#ar)"><line x1="159" y1="97" x2="177" y2="97"/><line x1="339" y1="97" x2="357" y2="97"/><line x1="519" y1="97" x2="537" y2="97"/></g>
+    <g font-weight="600" fill="#1c1b19"><text x="1" y="15">Sources</text><text x="181" y="15">Withhold</text><text x="361" y="15" fill="#b5440f">Generate</text><text x="541" y="15">Score</text></g>
+    <g fill="#1c1b19">
+      <text x="11" y="48" font-weight="600">EPA AQS daily PM2.5</text><text x="11" y="62" fill="#575550">measured values</text>
+      <text x="11" y="88" font-weight="600">NOAA HMS plumes</text><text x="11" y="102" fill="#575550">smoke over monitor</text>
+      <text x="11" y="128" font-weight="600">NOAA ISD-Lite</text><text x="11" y="142" fill="#575550">station weather</text>
+      <text x="191" y="48" font-weight="600">Target site-day</text><text x="191" y="62" fill="#575550">value hidden from AI</text>
+      <text x="191" y="88" font-weight="600">3 to 5 neighbors</text><text x="191" y="102" fill="#575550">10 km to radius limit</text>
+      <text x="191" y="128" font-weight="600">Context</text><text x="191" y="142" fill="#575550">smoke, weather, distances</text>
+      <text x="371" y="48" font-weight="600">Claude Opus 5.5</text><text x="371" y="62" fill="#575550">pinned model ID</text>
+      <text x="371" y="88" font-weight="600">5 conditions × 3</text><text x="371" y="102" fill="#575550">repeats per target</text>
+      <text x="371" y="128" font-weight="600">generations.csv</text><text x="371" y="142" fill="#b5440f">AI-generated dataset</text>
+      <text x="551" y="48" font-weight="600">Measured value</text><text x="551" y="62" fill="#575550">35.5 µg/m³ threshold</text>
+      <text x="551" y="88" font-weight="600">IDW, regression</text><text x="551" y="102" fill="#575550">same targets</text>
+      <text x="551" y="128" font-weight="600">Misses, false alarms</text><text x="551" y="142" fill="#575550">hidden-extreme recall</text>
+    </g>
+  </svg>
+  <p class="small" style="margin-top:4pt">We froze the plan, prompts, code hashes and scoring rules before any confirmatory request (pilot/analysis_plan.json, PROTOCOL_APPROVAL.md).</p>
+  <div class="cols" style="margin-top:18pt">
     <div>
-      <h3 style="font-size:11pt;margin-bottom:6pt">Five information conditions</h3>
+      <h3 style="margin-bottom:6pt">Five information conditions</h3>
       <table class="arms">
-        <tr><th>Condition</th><th>The AI sees</th></tr>
+        <tr><th>Condition</th><th>What the AI sees</th></tr>
         <tr><td>arm_a</td><td>Site, place and date only</td></tr>
-        <tr><td>arm_n</td><td>Plus neighbor values and distances</td></tr>
+        <tr><td>arm_n</td><td>Adds neighbor readings and distances</td></tr>
         <tr><td>arm_n_masked</td><td>Neighbors without place or date labels</td></tr>
-        <tr><td>arm_b</td><td>Neighbors plus smoke and weather (primary)</td></tr>
+        <tr><td>arm_b</td><td>Neighbors, smoke and weather (primary)</td></tr>
         <tr><td>arm_b_masked</td><td>arm_b without place or date labels</td></tr>
       </table>
-      <p class="muted" style="font-size:7.6pt;margin-top:5pt">Masked conditions test whether the AI recalls published EPA values instead of reasoning from the context.</p>
+      <p class="small" style="margin-top:6pt">If the AI scores well only when it sees place and date, it may be recalling published EPA values.</p>
     </div>
     <div>
-      <h3 style="font-size:11pt;margin-bottom:6pt">Rules fixed in advance</h3>
-      <p>A value counts only if at least two of three repeats return a valid JSON number; the estimate is their median. The primary metric is the miss rate on smoke-supported days at or above 35.5&nbsp;µg/m³, weighted so each smoke-event family counts once. A difference counts as a direction only if its confidence bound excludes zero and all three repeats agree.</p>
-      <p>The false-alarm rate on smoke days below 35.5 is reported beside every miss rate, because flagging every day would cut misses to zero.</p>
+      <h3 style="margin-bottom:6pt">Scoring rules</h3>
+      <p>An estimate needs valid JSON numbers from at least two of three repeats; we use their median. The primary metric is the miss rate on smoke days at or above 35.5&nbsp;µg/m³, with each smoke event counted once. We call a difference real only when its confidence bound excludes zero and all three repeats agree.</p>
+      <p>Beside every miss rate we report the false-alarm rate on smoke days below 35.5, since a method that flags every day misses nothing.</p>
     </div>
   </div>
-  <h3 style="font-size:11pt;margin:16pt 0 6pt">Comparators</h3>
+  <h3 style="margin:18pt 0 6pt">Comparison methods</h3>
   <table>
     <tr><th style="width:1.7in">Method</th><th>Information</th><th style="width:1.9in">Role</th></tr>
-    <tr><td>Inverse-distance weighting</td><td>The same 3–5 neighbor readings and distances, power 2</td><td>Primary transparent baseline</td></tr>
-    <tr><td>Contextual regression</td><td>Neighbor summary, smoke density, weather, season; trained on 2018–2020 only</td><td>Exploratory; not information-matched</td></tr>
-    <tr><td>arm_n_masked vs IDW</td><td>Identical neighbor inputs, no place or date labels</td><td>Shared-input comparison</td></tr>
+    <tr><td>Inverse-distance weighting</td><td>The same 3 to 5 neighbor readings and distances, power 2</td><td>Main baseline</td></tr>
+    <tr><td>Contextual regression</td><td>Neighbor summary, smoke, weather, season; trained on 2018–2020</td><td>Exploratory; more inputs than IDW</td></tr>
+    <tr><td>arm_n_masked vs IDW</td><td>Identical neighbor inputs, no place or date</td><td>Equal-information comparison</td></tr>
   </table>
-  <div class="folio"><span>The Hidden Extremes</span><span>6</span></div>
+  <div class="foot"><span>Draft text for the team to rewrite in their own words.</span><span></span></div>
 </section>
 
-<!-- ============ 8. RESULTS: development ============ -->
-<section class="page" id="results-dev">
-  <div class="runhead"><span class="kicker">05 · Results · development evidence</span><span class="stamp">2018–2020 · not AI results</span></div>
-  <h2 class="sec">IDW misses every hidden extreme,<br>and misses more as neighbors get farther</h2>
-  <figure style="width:84%">
-    <img src="../figures/fig_b_idw_ceiling.svg" alt="Measured value against highest neighbor">
-    <figcaption><b>Figure 1. The interpolation ceiling.</b> Each mark is a smoke-supported site-day with a measured daily mean of 35.5&nbsp;µg/m³ or more (n = 2,339; 2018–2020; 150 km neighbor rule). In the shaded region every neighbor read below 35.5, so IDW stays below the threshold by construction: all 120 such days were missed. The other 2,219 days produced 277 misses (12.5%). Both axes logarithmic.</figcaption>
+<section class="page">
+  <div class="head"><span>Results: development data, 2018–2020</span><span>7</span></div>
+  <h2>IDW missed all 120 hidden extremes in <span class="nw">2018–2020</span></h2>
+  <figure style="width:86%">
+    <img src="../figures/fig_b_idw_ceiling.svg" alt="Measured value against the highest neighbor reading">
+    <figcaption><b>Figure 1.</b> Smoke days with a measured daily mean of 35.5&nbsp;µg/m³ or more, 2018–2020 (n = 2,339 site-days, 150 km neighbor rule). In the shaded band all neighbors read below 35.5, so IDW cannot reach 35.5 there: it missed all 120 of those days. Elsewhere it missed 277 of 2,219 (12.5%). Log scales. These are measurements and IDW estimates; no AI output appears.</figcaption>
   </figure>
-  <figure style="margin-top:12pt;width:72%">
-    <img src="../figures/fig_c_miss_by_distance.svg" alt="IDW miss rate by nearest-neighbor distance">
-    <figcaption><b>Figure 2. Sparse networks miss more.</b> IDW miss rate by distance to the nearest neighbor, same 2,339 site-days. Bars: 95% binomial intervals that treat site-days as independent, which smoke events violate; read them as descriptive.</figcaption>
+  <figure style="margin-top:16pt;width:72%">
+    <img src="../figures/fig_c_miss_by_distance.svg" alt="IDW miss rate by distance to the nearest neighbor">
+    <figcaption><b>Figure 2.</b> IDW miss rate grows with distance to the nearest neighbor, same 2,339 site-days. Bars show 95% binomial intervals, which assume independent site-days; days within one smoke event are not independent, so read them as rough.</figcaption>
   </figure>
-  <div class="folio"><span>The Hidden Extremes</span><span>8</span></div>
+  <div class="foot"><span>Source: EPA AQS daily PM2.5 (88101), NOAA HMS. Built by design/v19/src/make_design_figures.py.</span><span></span></div>
 </section>
 
-<!-- ============ 9. RESULTS: confirmatory (reserved) ============ -->
-<section class="page" id="results-conf">
-  <div class="runhead"><span class="kicker">05 · Results · confirmatory test</span><span class="stamp">Reserved until scoring</span></div>
-  <h2 class="sec">[Headline states the observed result,<br>with its direction and scope]</h2>
-  <div class="reserved" style="height:3.6in">Figure 3. Miss rate, false-alarm price and hidden-extreme recall for arm_b, IDW and the contextual regression, 2021–2025, with the frozen confidence bound.<br>Filled only from scored confirmatory data.</div>
-  <div class="cols2" style="margin-top:14pt">
-    <div class="reserved" style="height:2.3in">Figure 4. Error by EPA AQI category of the measured value (scorer output <span class="mono">_calibration.csv</span>).</div>
-    <div class="reserved" style="height:2.3in">Figure 5. Masked vs unmasked conditions: memorization check.</div>
+<section class="page">
+  <div class="head"><span>Results: confirmatory test, 2021–2025</span><span>8</span></div>
+  <h2 style="color:var(--ink3)">Headline states the observed confirmatory result</h2>
+  <div class="empty" style="height:3.4in">Figure 3. Miss rate, false-alarm rate and hidden-extreme recall for the AI (arm_b), IDW and the contextual regression, with the frozen confidence bound. Added after scoring.</div>
+  <div class="cols" style="margin-top:14pt">
+    <div class="empty" style="height:2.2in">Figure 4. Error by EPA air-quality category of the measured value (scorer file _calibration.csv).</div>
+    <div class="empty" style="height:2.2in">Figure 5. Masked against unmasked conditions, the check for recall of published values.</div>
   </div>
-  <p class="muted" style="font-size:7.6pt;margin-top:10pt">If the AI does not beat IDW, the headline says so. No secondary metric replaces the primary result.</p>
-  <div class="folio"><span>The Hidden Extremes</span><span>9</span></div>
+  <p class="small" style="margin-top:10pt">If the AI does not beat IDW, the headline says so.</p>
 </section>
 </body></html>

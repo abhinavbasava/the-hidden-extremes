@@ -25,20 +25,21 @@ python design/v19/src/make_design_figures.py --site-days <...> --suffix _poster 
 python design/v19/src/render.py
 ```
 
-## Why this direction
+## Why this direction (v19.1)
 
-The verified benchmark artifacts (2026 national Top-24 tourism portfolio, 2026 Washington first place,
-2025 Washington first place) are plain word-processor documents on the TSA blue template: default fonts,
-default chart styles, three text-heavy poster columns. A judge scoring Aesthetics and "logically
-communicating" sees that layout all day. This prototype reads as a research publication instead:
+The verified benchmark artifacts (2026 national Top-24 tourism portfolio, 2026 and 2025 Washington first
+place) are word-processor documents on the TSA blue template with default fonts, default charts and
+text-heavy three-column posters. v19.1 follows newsroom and journal graphics practice instead:
 
-- One serif for headlines, one sans for text, a mono face for field names; one accent color (burnt orange)
-  used only for hidden extremes, so color always means the same thing.
-- Every page leads with its finding as a sentence headline, not a section label.
-- One dominant figure per results page; captions state n, years, rule and what the shading means.
-- Development data carry a visible label on every figure that uses them.
-- No rounded cards, gradients, icons or oversized decorative numbers; two side figures on the introduction
-  page are the only large numerals, and each sits beside its denominator.
+- Headlines state a finding in plain words; section labels are sentence case, black, unnumbered.
+- Charts carry direct labels on the data ("Missed by IDW", "Flagged by IDW") in place of legends.
+- One accent color, used only for hidden extremes.
+- v19.1 removed what read as template output in v19: letterspaced capital kickers, "01 ·" numbering,
+  oversized orange statistics, stamp boxes, hatched placeholders, an italic deck and a four-row impact grid.
+- Text follows the stop-slop rules: active voice, no adverbs, no slogans, numbers with denominators.
+
+Portfolio running heads show the planned page numbers; the draft skips the Purpose page, so the PDF's
+physical page count runs one behind from Methods on.
 
 ## Checks done
 

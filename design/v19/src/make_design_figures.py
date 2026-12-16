@@ -100,6 +100,7 @@ ax.set_aspect(1 / np.cos(np.radians(40)))
 ax.set_xlim(-125, -102.5)
 ax.set_ylim(31, 49.2)
 ax.axis("off")
+nums["california_hidden_site_days"] = int(w[w.hidden & (w.state == "California")].shape[0])
 save_leg = ax.get_legend()
 fig.savefig(os.path.join(OUT, "fig_a_map_hidden_extremes" + a.suffix + ".svg"), bbox_inches="tight", pad_inches=0.02)
 fig.savefig(os.path.join(OUT, "fig_a_map_hidden_extremes" + a.suffix + ".png"), dpi=300, bbox_inches="tight", pad_inches=0.02)
@@ -125,11 +126,12 @@ ax.set_xlim(1.5, float(s.max_nb.max()) * 1.1)
 ax.set_ylim(33, float(s.truth.max()) * 1.1)
 ax.set_xlabel("Highest reading among the 3-5 neighboring monitors (µg/m³)")
 ax.set_ylabel("Measured PM2.5 at the withheld monitor (µg/m³)")
-ax.text(1.75, float(s.truth.max()) * 0.95, "Every neighbor below 35.5:\nIDW cannot reach the threshold",
+ax.text(1.75, float(s.truth.max()) * 0.95, "All neighbors below 35.5,\nso IDW stays below 35.5",
         fontsize=7.8 * a.font_scale, color=EXTREME, va="top", fontweight="medium")
 for sp in ("top", "right"):
     ax.spines[sp].set_visible(False)
-ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, frameon=False, fontsize=7.3 * a.font_scale, markerscale=1.3, borderaxespad=0.2)
+ax.text(260, 900, "Flagged by IDW", fontsize=7.6 * a.font_scale, color=OTHER, ha="center", fontweight="medium")
+ax.text(1.75, 42, "Missed by IDW", fontsize=7.6 * a.font_scale, color=EXTREME, ha="left", fontweight="medium")
 save(fig, "fig_b_idw_ceiling")
 
 # ---------- Figure C: IDW miss rate by nearest-neighbor distance ----------

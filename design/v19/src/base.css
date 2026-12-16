@@ -1,4 +1,4 @@
-/* The Hidden Extremes, v19 editorial design system. Fonts: Source Serif 4, Inter, IBM Plex Mono (SIL OFL 1.1, see fonts/). */
+/* The Hidden Extremes, v19.1 design system. Fonts: Source Serif 4, Inter, IBM Plex Mono (SIL OFL 1.1, see fonts/). */
 @font-face { font-family: "HX Serif"; src: url("fonts/SourceSerif4-VF.ttf") format("truetype"); font-weight: 200 900; font-style: normal; }
 @font-face { font-family: "HX Serif"; src: url("fonts/SourceSerif4-Italic-VF.ttf") format("truetype"); font-weight: 200 900; font-style: italic; }
 @font-face { font-family: "HX Sans"; src: url("fonts/Inter-Regular.otf"); font-weight: 400; }
@@ -6,30 +6,22 @@
 @font-face { font-family: "HX Sans"; src: url("fonts/Inter-SemiBold.otf"); font-weight: 600; }
 @font-face { font-family: "HX Mono"; src: url("fonts/IBMPlexMono-Regular.ttf"); }
 
-:root {
-  --ink: #1c1b19; --ink2: #5f5d58; --ink3: #8b8983; --rule: #d9d6cf; --wash: #f4f1eb;
-  --accent: #b5440f; --accent-wash: #f6e7dd;
-}
+:root { --ink: #1c1b19; --ink2: #575550; --ink3: #8b8983; --rule: #d9d6cf; --accent: #b5440f; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font-family: "HX Sans", sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.45;
-       font-feature-settings: "tnum" 1, "cv11" 1; }
-h1, h2, h3, .serif { font-family: "HX Serif", serif; font-weight: 600; letter-spacing: -0.01em; }
-.kicker { font-family: "HX Sans"; font-weight: 600; font-size: 7.4pt; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-.mono { font-family: "HX Mono", monospace; font-size: 0.92em; }
+body { font-family: "HX Sans", sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.5;
+       font-feature-settings: "tnum" 1; letter-spacing: -0.003em; }
+h1, h2 { font-family: "HX Serif", serif; font-weight: 600; letter-spacing: -0.012em; text-wrap: balance; }
+.nw { white-space: nowrap; }
+h3 { font-family: "HX Sans"; font-weight: 600; font-size: 10pt; }
+.mono { font-family: "HX Mono", monospace; font-size: 0.9em; }
 .muted { color: var(--ink2); }
-.accent { color: var(--accent); }
-.rule { border-top: 0.6pt solid var(--rule); }
-.thick { border-top: 1.6pt solid var(--ink); }
-table { border-collapse: collapse; width: 100%; font-size: 8.2pt; }
-th { text-align: left; font-weight: 600; color: var(--ink2); font-size: 7.4pt; letter-spacing: 0.04em; text-transform: uppercase;
-     border-bottom: 0.8pt solid var(--ink); padding: 3pt 6pt 3pt 0; }
-td { border-bottom: 0.5pt solid var(--rule); padding: 3.4pt 6pt 3.4pt 0; vertical-align: top; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.small { font-size: 7.8pt; color: var(--ink2); }
+table { border-collapse: collapse; width: 100%; font-size: 8.3pt; }
+th { text-align: left; font-weight: 600; font-size: 8pt; border-bottom: 0.8pt solid var(--ink); padding: 3pt 8pt 3pt 0; }
+td { border-bottom: 0.5pt solid var(--rule); padding: 3.6pt 8pt 3.6pt 0; vertical-align: top; }
+td.num, th.num { text-align: right; }
 figure img { width: 100%; display: block; }
-figcaption { font-size: 7.6pt; color: var(--ink2); line-height: 1.4; margin-top: 4pt; }
+figcaption { font-size: 7.9pt; color: var(--ink2); line-height: 1.45; margin-top: 5pt; }
 figcaption b { color: var(--ink); font-weight: 600; }
-.stamp { font-family: "HX Sans"; font-weight: 600; font-size: 6.8pt; letter-spacing: 0.1em; text-transform: uppercase;
-         color: var(--ink2); border: 0.6pt solid var(--ink3); padding: 1.5pt 5pt; display: inline-block; }
-.reserved { border: 0.8pt dashed var(--ink3); background: repeating-linear-gradient(135deg, #fff 0 6pt, #f7f5f1 6pt 12pt);
-            display: flex; align-items: center; justify-content: center; text-align: center; color: var(--ink2); font-size: 8pt; padding: 10pt; }
+.empty { border: 0.6pt solid var(--rule); color: var(--ink3); font-size: 8.5pt; padding: 10pt 12pt; }
