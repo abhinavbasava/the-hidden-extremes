@@ -1,0 +1,205 @@
+{
+  "node": "v22.16.0",
+  "tests": 47,
+  "passed": 37,
+  "results": [
+    {
+      "name": "full lock/compare/final and independent SHA256 check",
+      "passed": true
+    },
+    {
+      "name": "existing lock cannot be overwritten",
+      "passed": true
+    },
+    {
+      "name": "A byte tamper after lock",
+      "passed": true
+    },
+    {
+      "name": "A line-ending change after lock",
+      "passed": true
+    },
+    {
+      "name": "B byte tamper after lock",
+      "passed": true
+    },
+    {
+      "name": "B line-ending change after lock",
+      "passed": true
+    },
+    {
+      "name": "R byte tamper after lock",
+      "passed": true
+    },
+    {
+      "name": "R line-ending change after lock",
+      "passed": true
+    },
+    {
+      "name": "truncated review",
+      "passed": true
+    },
+    {
+      "name": "missing review",
+      "passed": true
+    },
+    {
+      "name": "missing lock",
+      "passed": true
+    },
+    {
+      "name": "malformed JSON lock",
+      "passed": true
+    },
+    {
+      "name": "null JSON lock",
+      "passed": true
+    },
+    {
+      "name": "lock mutation role B",
+      "passed": true
+    },
+    {
+      "name": "lock mutation version 3",
+      "passed": true
+    },
+    {
+      "name": "lock mutation review_sha256 000000000000",
+      "passed": true
+    },
+    {
+      "name": "lock mutation roster_sha256 000000000000",
+      "passed": true
+    },
+    {
+      "name": "lock mutation locked_utc not-a-date",
+      "passed": false,
+      "detail": "accepted: {\n  \"errors\": [],\n  \"flags\": [],\n  \"counts\": {\n    \"west\": 52,\n    \"scope\": 4,\n    \"decision\": {\n      \"n\": 52,\n      \"observed\": 1,\n      \"kappa\": null\n    },\n"
+    },
+    {
+      "name": "lock mutation locked_utc 2099-01-01T0",
+      "passed": false,
+      "detail": "accepted: {\n  \"errors\": [],\n  \"flags\": [],\n  \"counts\": {\n    \"west\": 52,\n    \"scope\": 4,\n    \"decision\": {\n      \"n\": 52,\n      \"observed\": 1,\n      \"kappa\": null\n    },\n"
+    },
+    {
+      "name": "lock mutation unexpected value",
+      "passed": false,
+      "detail": "accepted: {\n  \"errors\": [],\n  \"flags\": [],\n  \"counts\": {\n    \"west\": 52,\n    \"scope\": 4,\n    \"decision\": {\n      \"n\": 52,\n      \"observed\": 1,\n      \"kappa\": null\n    },\n"
+    },
+    {
+      "name": "swapped reviewer locks",
+      "passed": true
+    },
+    {
+      "name": "malformed review before lock",
+      "passed": true
+    },
+    {
+      "name": "invalid UTF8 before lock",
+      "passed": false,
+      "detail": "accepted: LOCKED: preserve privately; structural checks only\n"
+    },
+    {
+      "name": "NUL in free text before lock",
+      "passed": false,
+      "detail": "accepted: LOCKED: preserve privately; structural checks only\n"
+    },
+    {
+      "name": "bad role",
+      "passed": true
+    },
+    {
+      "name": "bad argument count",
+      "passed": true
+    },
+    {
+      "name": "missing input",
+      "passed": true
+    },
+    {
+      "name": "directory input",
+      "passed": true
+    },
+    {
+      "name": "lock owner-only permissions on POSIX",
+      "passed": false,
+      "detail": "0o644"
+    },
+    {
+      "name": "output symlink cannot overwrite target",
+      "passed": true
+    },
+    {
+      "name": "input symlink rejected",
+      "passed": false,
+      "detail": "accepted: LOCKED: preserve privately; structural checks only\n"
+    },
+    {
+      "name": "final mutation M.decision",
+      "passed": true
+    },
+    {
+      "name": "final mutation M.reviewer_A_signed",
+      "passed": true
+    },
+    {
+      "name": "final mutation M.family_id",
+      "passed": true
+    },
+    {
+      "name": "final mutation M.source_urls",
+      "passed": true
+    },
+    {
+      "name": "final mutation F.reviewer_B_initials",
+      "passed": true
+    },
+    {
+      "name": "final mutation F.resolution_date",
+      "passed": true
+    },
+    {
+      "name": "final mutation F.boundary_resolution",
+      "passed": true
+    },
+    {
+      "name": "duplicate JSON key refused",
+      "passed": false,
+      "detail": "accepted: {\n  \"errors\": [],\n  \"flags\": [],\n  \"counts\": {\n    \"west\": 52,\n    \"scope\": 4,\n    \"decision\": {\n      \"n\": 52,\n      \"observed\": 1,\n      \"kappa\": null\n    },\n"
+    },
+    {
+      "name": "canonical lock predates review",
+      "passed": false,
+      "detail": "accepted: {\n  \"errors\": [],\n  \"flags\": [],\n  \"counts\": {\n    \"west\": 52,\n    \"scope\": 4,\n    \"decision\": {\n      \"n\": 52,\n      \"observed\": 1,\n      \"kappa\": null\n    },\n"
+    },
+    {
+      "name": "empty review before lock",
+      "passed": true
+    },
+    {
+      "name": "UTF8 BOM is valid and hashed",
+      "passed": true
+    },
+    {
+      "name": "oversized input rejected",
+      "passed": true
+    },
+    {
+      "name": "lock output cannot alias input",
+      "passed": true
+    },
+    {
+      "name": "FIFO input refused without blocking",
+      "passed": false,
+      "detail": "Command '['node', '/mnt/data/tsa_cli_audit/review_gate_cli.mjs', 'lock', '/tmp/tsa-synthetic-zends07v/R.csv', '/tmp/tsa-synthetic-zends07v/A.csv', 'A', '/tmp/tsa-synthetic-zends07v/LA.json']' timed out after 10 seconds"
+    },
+    {
+      "name": "concurrent lock creation has exactly one winner",
+      "passed": true
+    },
+    {
+      "name": "documented limitation: recreated lock can accept changed review",
+      "passed": true
+    }
+  ]
+}
