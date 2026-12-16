@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Hidden Extremes: poster draft v19.1</title>
+<link rel="stylesheet" href="base.css">
+<style>
+@page { size: 20in 11.25in; margin: 0; }
+body { font-size: 12.5pt; line-height: 1.45; }
+.poster { width: 20in; height: 11.25in; padding: 0.6in 0.7in 0.5in; position: relative; overflow: hidden; }
+header { display: grid; grid-template-columns: 1fr 3.6in; align-items: end; padding-bottom: 14pt; border-bottom: 1.2pt solid var(--ink); }
+header h1 { font-size: 54pt; line-height: 0.95; }
+header .deck { font-size: 16pt; color: var(--ink2); margin-top: 8pt; max-width: 14in; line-height: 1.35; }
+header .id { font-size: 10.5pt; color: var(--ink2); line-height: 1.65; text-align: right; }
+.grid { display: grid; grid-template-columns: 4.7in 7.5in 5.5in; column-gap: 0.45in; margin-top: 16pt; }
+.col > * + * { margin-top: 13pt; }
+h2 { font-size: 23pt; line-height: 1.12; }
+h3 { font-size: 13pt; margin-bottom: 4pt; }
+figcaption { font-size: 10pt; }
+.small { font-size: 9.8pt; }
+dl { font-size: 10.6pt; }
+dl div { padding: 5pt 0; border-bottom: 0.6pt solid var(--rule); }
+dt { font-weight: 600; display: inline; }
+dd { display: inline; color: var(--ink); }
+ol { padding-left: 16pt; font-size: 10.8pt; }
+ol li + li { margin-top: 5pt; }
+footer { position: absolute; left: 0.7in; right: 0.7in; bottom: 0.3in; font-size: 8.8pt; color: var(--ink3); border-top: 0.5pt solid var(--rule); padding-top: 5pt; }
+</style></head><body>
+<div class="poster">
+  <header>
+    <div>
+      <h1>The Hidden Extremes</h1>
+      <p class="deck">Can a general-purpose AI estimate a monitor's unhealthy smoke reading when every nearby monitor reads lower?</p>
+    </div>
+    <div class="id">Team ID ____________<br>TSA Data Science and Analytics<br>AI model: Claude Opus 5.5 (claude-opus-5-5)</div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <h3>The gap</h3>
+      <p>Air-quality maps estimate air between monitors by averaging nearby readings, often with inverse-distance weighting (IDW). An average cannot exceed its largest input. When smoke pushes one monitor to 35.5&nbsp;µg/m³ or more, EPA's level for Unhealthy for Sensitive Groups, while its 3 to 5 neighbors read lower, IDW reports air below that level. We call that day a <b>hidden extreme</b>.</p>
+      <figure><img src="../figures/fig_a_map_nolegend_poster.svg" style="width:72%" alt="Map of hidden extremes, 2018-2020">
+        <figcaption>Orange: monitors with hidden extremes on smoke days, 2018–2020; circle area shows 1 to 6 days. Gray: other monitors. Development data.</figcaption></figure>
+      <h3>Limits</h3>
+      <p class="small">California supplied 93 of the 120 hidden extremes. We test reconstruction of past days, not forecasts, and days within one smoke event are not independent.</p>
+    </div>
+
+    <div class="col">
+      <h2>On smoke days in <span class="nw">2018–2020</span>, IDW missed all 120 hidden extremes, 30% of its misses at unhealthy levels</h2>
+      <figure><img src="../figures/fig_b_idw_ceiling_poster.svg" style="width:78%" alt="Measured value against the highest neighbor reading">
+        <figcaption>Smoke days with a measured daily mean of 35.5&nbsp;µg/m³ or more (n = 2,339). In the shaded band every neighbor read below 35.5. IDW missed 397 days; 120 sat in the band. Measurements and IDW only; no AI output.</figcaption></figure>
+<!--CONF_POSTER_START-->
+      <div class="empty" style="height:1.2in;font-size:11pt">Confirmatory result, 2021–2025: miss rate, false-alarm rate and hidden-extreme recall for the AI, IDW and the contextual regression. We add it after scoring, and report it as measured even if the AI does worse than IDW.</div>
+<!--CONF_POSTER_END-->
+    </div>
+
+    <div class="col">
+      <h3>How we test the AI</h3>
+      <ol>
+        <li>We hide one monitor's measured value and give Claude Opus 5.5 its neighbors' readings, the NOAA smoke plume and station weather.</li>
+        <li>We ask in five information conditions, three times each. Two conditions remove place and date, which tests recall of published data.</li>
+        <li>We score each answer against the hidden measurement, beside IDW and a regression trained on 2018–2020.</li>
+        <li>We froze the plan, prompts and code hashes before the first confirmatory request.</li>
+      </ol>
+      <figure><img src="../figures/fig_c_miss_by_distance_poster.svg" alt="IDW miss rate by distance to the nearest neighbor">
+        <figcaption>IDW misses more when the nearest neighbor sits farther away (2,339 site-days; 95% binomial bars, rough). Development data.</figcaption></figure>
+      <h3>Why it matters</h3>
+      <dl>
+        <div><dt>Environmental.</dt> <dd>On unhealthy smoke days, IDW missed 397 of 2,339 monitor-days (17%).</dd></div>
+        <div><dt>Social.</dt> <dd>Monitors 50 km or more from a neighbor saw about twice the miss rate (25.8% vs 13.0%).</dd></div>
+        <div><dt>Economic.</dt> <dd>Days that interpolation cannot reach show where an extra sensor would add the most information.</dd></div>
+        <div><dt>Ethical.</dt> <dd>An AI estimate is not a measurement and should not drive health advice by itself.</dd></div>
+      </dl>
+    </div>
+  </div>
+  <footer>Sources: U.S. EPA Air Quality System, daily PM2.5 (88101); NOAA Hazard Mapping System smoke polygons; NOAA ISD-Lite; EPA PM NAAQS final rule, 89 FR 16202 (2024). Fonts: Source Serif 4, Inter, IBM Plex Mono (SIL Open Font License). Code, prompts and hashes: portfolio appendix.</footer>
+</div>
+</body></html>
