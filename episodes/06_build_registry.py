@@ -36,6 +36,7 @@ Usage: python 06_build_registry.py site_days.csv.gz candidate_smoke_episodes_v2.
 """
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -51,6 +52,7 @@ import context_lib  # noqa: E402
 from context_lib import km, neighbors  # noqa: E402
 from protocol_lib import config_sha, load_config, signed  # noqa: E402
 from review_lib import canonical_http_url  # noqa: E402
+from registry_review_gate import authorize_registry, parse_csv  # noqa: E402
 
 CFG = load_config()
 ap = argparse.ArgumentParser()
@@ -65,6 +67,8 @@ ap.add_argument("--exclude-registry", default=None,
 ap.add_argument("--foot-km", type=float, default=CFG["footprint_km"])
 ap.add_argument("--min-neighbors", type=int, default=CFG["min_neighbors"])
 ap.add_argument("--max-km", type=float, default=CFG["neighbor_max_km"])
+ap.add_argument("--review-bundle", help="private V2 roster, reviews, locks, resolution and trust manifest")
+ap.add_argument("--review-trust-sha256", help="independently retained SHA256 of trust.json")
 a = ap.parse_args()
 OVERRIDE = (a.foot_km, a.min_neighbors, a.max_km) != (CFG["footprint_km"], CFG["min_neighbors"], CFG["neighbor_max_km"])
 if a.population == "supplement" and not a.automated and not a.exclude_registry:
@@ -76,7 +80,11 @@ if OVERRIDE and not a.automated:
 context_lib.MAX_KM = a.max_km  # neighbors() reads the module's radius at call time
 MIN_KM, MAX_KM = context_lib.MIN_KM, a.max_km
 USG, RANK = CFG["usg_threshold"], {"Light": 1, "Medium": 2, "Heavy": 3}
-os.makedirs(a.out_dir, exist_ok=True)
+try:
+    snapshots, review_gate_meta = authorize_registry(a.automated, a.population, a.review_bundle,
+                                                      a.review_trust_sha256, a.review, a.episodes)
+except (OSError, ValueError) as exc:
+    sys.exit(f"REFUSED: review validation: {exc}")
 
 
 def sha(p):
@@ -84,10 +92,11 @@ def sha(p):
 
 
 sd = pd.read_csv(a.site_days)
-ep = pd.read_csv(a.episodes)
+ep = pd.read_csv(io.BytesIO(snapshots['candidates.csv'])) if snapshots is not None else pd.read_csv(a.episodes)
+ep0 = ep.copy()  # exact candidate snapshot for the exclusion ledger
 emap = pd.read_csv(a.episode_map)
 emap0 = emap.copy()  # original candidate IDs, for the exclusion ledger
-rv = pd.read_csv(a.review)
+rv = parse_csv(snapshots['merged.csv']) if snapshots is not None else None
 # ---------- v12: strict review validation (ChatGPT v11 audit; and the v11 bug below) ----------
 # v11 kept only rows marked "include", a word the review sheet never uses (its grammar is
 # keep | merge_with:<id> | split:<dates> | exclude), so a correct review would have dropped every
@@ -179,9 +188,8 @@ def validate_review(rv, ep_all):
     return probs
 
 
-dec = rv.decision.fillna("").astype(str).str.strip().str.lower()
 episode_of = {}  # candidate episode -> final episode (merges)
-if (dec != "").any():
+if not a.automated:
     if OVERRIDE:
         sys.exit("REFUSED: a reviewed registry must use pilot/design_config.json exactly.")
     bad = validate_review(rv, ep)
@@ -196,17 +204,16 @@ if (dec != "").any():
     keep_ids = set(episode_of)
     ep = ep.drop(columns="family_id").merge(rv[["episode_id", "family_id"]], on="episode_id")  # reviewed families
     source = "human"
-elif a.automated:
+else:
     keep_ids = set(ep.episode_id[ep.eligible & (ep.region == "West")])
     source = "AUTOMATED_PRE_ADJUDICATION"
-else:
-    sys.exit(f"REFUSED: {int((dec == '').sum())} of {len(rv)} review decisions are blank. Finish the review, "
-             "or pass --automated for a sizing run that is clearly labeled pre-adjudication.")
 ep = ep[ep.episode_id.isin(keep_ids)].copy()
 if episode_of:  # merged episodes take the target's ID and family
     emap = emap.assign(episode_id=emap.episode_id.map(episode_of).fillna(emap.episode_id))
     ep = ep[ep.episode_id.isin(set(episode_of.values()))]
     keep_ids = set(ep.episode_id)
+if not len(ep):
+    sys.exit("REFUSED: no retained episodes; no registry can be built.")
 print(f"{len(ep)} episodes in {ep.family_id.nunique()} families ({source})")
 
 # ---------- HMS plume density at a point, from the cached daily shapefiles ----------
@@ -316,13 +323,8 @@ el = reg[reg.eligible_row]
 cells = (el.groupby(["family_id", "high", "ceiling"]).size().rename("N").reset_index())
 tot = (el.groupby(["high", "ceiling"]).agg(N=("site", "size"), families=("family_id", "nunique")).reset_index())
 
-reg.to_csv(os.path.join(a.out_dir, "PRIVATE_registry.csv.gz"), index=False, compression="gzip")
-cells.to_csv(os.path.join(a.out_dir, "registry_cells.csv"), index=False)
-tot.to_csv(os.path.join(a.out_dir, "registry_strata.csv"), index=False)
-excl.to_csv(os.path.join(a.out_dir, "registry_exclusions.csv"), index=False)
-
 # ---------- exclusion ledger: which West smoky extremes does the screen leave out? ----------
-allh = emap0.merge(pd.read_csv(a.episodes)[["episode_id", "eligible", "n_sites", "smoke_evidence"]], on="episode_id")
+allh = emap0.merge(ep0[["episode_id", "eligible", "n_sites", "smoke_evidence"]], on="episode_id")
 allh = allh[(allh.region == "West") & (allh.hms_density >= 2)].copy()
 mx = []
 for r in allh.itertuples():
@@ -330,7 +332,7 @@ for r in allh.itertuples():
     mx.append((len(nb), max(n["pm25"] for n in nb) if nb else np.nan))
 allh["n_neighbors"], allh["max_neighbor"] = zip(*mx)
 allh["ceiling"] = allh.max_neighbor < USG
-allh["kept_by_screen"] = allh.episode_id.isin(set(pd.read_csv(a.episodes).query("eligible").episode_id))
+allh["kept_by_screen"] = allh.episode_id.isin(set(ep0.query("eligible").episode_id))
 allh["why_excluded"] = np.where(allh.kept_by_screen, "",
                                 np.where(allh.n_sites < 3, "group has 1-2 high sites",
                                          "plume share below 50% (smoke evidence partial)"))
@@ -343,8 +345,6 @@ led = (allh.groupby(["kept_by_screen", "why_excluded"])
 led["ceiling_share_of_eligible"] = (led.ceiling_days_with_enough_neighbors / led.with_enough_neighbors).round(3)
 if a.population == "supplement":  # the roster file marks supplement candidates eligible: say so plainly
     led = led.rename(columns={"kept_by_screen": "on_supplement_roster"})
-led.to_csv(os.path.join(a.out_dir, "exclusion_ledger.csv"), index=False)
-
 fam_hi = el[el.high].family_id.nunique()
 print(f"FAMILIES WITH AT LEAST ONE ELIGIBLE HIGH SITE-DAY: {fam_hi} (the guard needs 20)")
 meta = {"source": source, "population": a.population, "foot_km": a.foot_km, "neighbor_km": [MIN_KM, MAX_KM], "min_neighbors": a.min_neighbors,
@@ -354,7 +354,20 @@ meta = {"source": source, "population": a.population, "foot_km": a.foot_km, "nei
                                      if a.exclude_registry else None),
         "site_dates_removed_as_other_population": n_cross,
         "families_with_eligible_high": int(fam_hi),
-        "inputs_sha256": {os.path.basename(p): sha(p) for p in (a.site_days, a.episodes, a.episode_map, a.review)}}
+        "review_gate": review_gate_meta,
+        "inputs_sha256": {os.path.basename(p): (review_gate_meta["sha256"]["candidates.csv"] if review_gate_meta and p == a.episodes else
+                          review_gate_meta["sha256"]["merged.csv"] if review_gate_meta and p == a.review else sha(p))
+                          for p in (a.site_days, a.episodes, a.episode_map, a.review)}}
+if os.path.exists(a.out_dir) and os.listdir(a.out_dir):
+    sys.exit("REFUSED: registry output directory is not empty; use a fresh directory")
+os.makedirs(a.out_dir, exist_ok=True)
+registry_path = os.path.join(a.out_dir, "PRIVATE_registry.csv.gz")
+reg.to_csv(registry_path, index=False, compression="gzip")
+meta["private_registry_sha256"] = sha(registry_path)
+cells.to_csv(os.path.join(a.out_dir, "registry_cells.csv"), index=False)
+tot.to_csv(os.path.join(a.out_dir, "registry_strata.csv"), index=False)
+excl.to_csv(os.path.join(a.out_dir, "registry_exclusions.csv"), index=False)
+led.to_csv(os.path.join(a.out_dir, "exclusion_ledger.csv"), index=False)
 pd.Series(meta).to_json(os.path.join(a.out_dir, "registry_manifest.json"), indent=2)
 pd.set_option("display.width", 200)
 print(excl.to_string(index=False))
