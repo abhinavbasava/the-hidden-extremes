@@ -1,5 +1,7 @@
 # Regional V21 (ChatGPT-built, intake only)
 
+Entry decision: see `portfolio/ENTRY_DECISION_DEC16.md`. V21 is reference only.
+
 Two PDFs received Dec 16, 2026: a 26-page portfolio and a one-page poster. They are stored here so both partners can review them. They are not the approved study design.
 
 ## What V21 describes
