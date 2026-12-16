@@ -32,6 +32,7 @@ Choose caps and seed BEFORE any model output and record them in PROTOCOL_APPROVA
 """
 import argparse
 import hashlib
+import io
 import json
 import os
 import sys
@@ -41,6 +42,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
 from protocol_lib import config_sha, load_config  # noqa: E402  (v12: one design configuration)
+
+from registry_review_gate import KEYS as REVIEW_KEYS, HEX as REVIEW_HEX, no_duplicates  # noqa: E402
 
 YEARS = load_config()["confirmatory_years"]
 
@@ -108,6 +111,32 @@ def sample(reg, cap, seed, ceiling_high_cap=None, open_high_cap="cap"):
     return s.sort_values("target_id").reset_index(drop=True), pd.DataFrame(cells)
 
 
+def verify_registry_manifest(manifest_bytes, registry_bytes, source, population, expected_sha256):
+    """Validate exact registry bytes and independently retained manifest digest."""
+    digest = hashlib.sha256(manifest_bytes).hexdigest()
+    man = json.loads(manifest_bytes.decode("utf-8"), object_pairs_hook=no_duplicates)
+    if not isinstance(man, dict) or man.get("source") != source or man.get("population") != population:
+        raise ValueError("registry manifest source or population differs")
+    if man.get("private_registry_sha256") != hashlib.sha256(registry_bytes).hexdigest():
+        raise ValueError("registry bytes differ from manifest")
+    if source == "human":
+        if not isinstance(expected_sha256, str) or not REVIEW_HEX.fullmatch(expected_sha256) or digest != expected_sha256:
+            raise ValueError("human registry requires independently retained --registry-manifest-sha256")
+        g = man.get("review_gate")
+        if not isinstance(g, dict) or type(g.get("version")) is not int or g.get("version") != 1 or not isinstance(g.get("trust_sha256"), str) or not REVIEW_HEX.fullmatch(g["trust_sha256"]):
+            raise ValueError("human registry lacks V2 review provenance")
+        h = g.get("sha256")
+        if not isinstance(h, dict) or set(h) != set(REVIEW_KEYS) or any(not isinstance(v, str) or not REVIEW_HEX.fullmatch(v) for v in h.values()):
+            raise ValueError("human registry has invalid review input hashes")
+        if man.get("design_config_sha256") != config_sha():
+            raise ValueError("human registry configuration differs")
+    elif source != "AUTOMATED_PRE_ADJUDICATION" or man.get("review_gate") is not None:
+        raise ValueError("invalid automated sizing provenance")
+    elif expected_sha256 is not None and digest != expected_sha256:
+        raise ValueError("registry manifest digest mismatch")
+    return digest, man
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("registry_dir")
@@ -120,9 +149,12 @@ def main():
     ap.add_argument("--sizing-only", action="store_true")
     ap.add_argument("--arms", type=int, default=5)
     ap.add_argument("--repeats", type=int, default=3)
+    ap.add_argument("--registry-manifest-sha256", help="independently retained SHA256 of registry_manifest.json; required for human registry")
     a = ap.parse_args()
     rp = os.path.join(a.registry_dir, "PRIVATE_registry.csv.gz")
-    reg = pd.read_csv(rp)
+    with open(rp, "rb") as f:
+        registry_bytes = f.read()
+    reg = pd.read_csv(io.BytesIO(registry_bytes), compression="gzip")
     auto = (reg.adjudication_source != "human").any()
     if auto and not a.sizing_only:
         sys.exit("REFUSED: the registry is AUTOMATED_PRE_ADJUDICATION. Finish the human review and rebuild it, "
@@ -131,6 +163,16 @@ def main():
     pops = sorted(reg.population.unique()) if "population" in reg else ["primary"]
     if len(pops) != 1:
         sys.exit(f"REFUSED: the registry mixes populations {pops}; sample each separately")
+    try:
+        sources = set(reg.adjudication_source.dropna())
+        if reg.empty or reg.adjudication_source.isna().any() or len(sources) != 1:
+            raise ValueError("registry mixes or lacks adjudication sources")
+        with open(os.path.join(a.registry_dir, "registry_manifest.json"), "rb") as f:
+            registry_manifest_bytes = f.read()
+        registry_manifest_hash, registry_manifest = verify_registry_manifest(
+            registry_manifest_bytes, registry_bytes, next(iter(sources)), pops[0], a.registry_manifest_sha256)
+    except (OSError, ValueError) as e:
+        sys.exit(f"REFUSED: {e}")
     if a.open_high_cap is None:
         ohc = "cap"
     elif str(a.open_high_cap).lower() == "all":
@@ -154,7 +196,9 @@ def main():
     by = s.groupby(["high", "ceiling"]).agg(rows=("site", "size"), families=("family_id", "nunique"))
     man = {"label": "SIZING ONLY, pre-adjudication" if a.sizing_only else "confirmatory sample",
            "population": pops[0],
-           "registry_sha256": hashlib.sha256(open(rp, "rb").read()).hexdigest(), "seed": a.seed, "cap": a.cap,
+           "registry_sha256": hashlib.sha256(registry_bytes).hexdigest(), "seed": a.seed, "cap": a.cap,
+           "registry_manifest_sha256": registry_manifest_hash,
+           "review_trust_sha256": (registry_manifest["review_gate"]["trust_sha256"] if registry_manifest.get("review_gate") else None),
            "design_config_sha256": config_sha(),
            "sample_sha256": hashlib.sha256(open(sp, "rb").read()).hexdigest(),  # v12: binds sample to inputs
            "cells_sha256": hashlib.sha256(open(cp, "rb").read()).hexdigest(),
