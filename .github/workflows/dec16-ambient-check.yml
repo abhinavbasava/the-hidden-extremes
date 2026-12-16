@@ -1,0 +1,24 @@
+name: Public airport surface smoke corroboration
+on:
+  push:
+    branches: [chatgpt/dec16-public-smoke-review]
+    paths: ['.github/workflows/dec16-ambient-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 research-audits/dec16/airport.py --test
+      - run: python3 research-audits/dec16/airport.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-airport-review
+          path: airport-results
+          retention-days: 14
