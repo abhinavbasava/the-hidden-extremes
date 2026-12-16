@@ -358,8 +358,12 @@ meta = {"source": source, "population": a.population, "foot_km": a.foot_km, "nei
         "inputs_sha256": {os.path.basename(p): (review_gate_meta["sha256"]["candidates.csv"] if review_gate_meta and p == a.episodes else
                           review_gate_meta["sha256"]["merged.csv"] if review_gate_meta and p == a.review else sha(p))
                           for p in (a.site_days, a.episodes, a.episode_map, a.review)}}
+if os.path.exists(a.out_dir) and os.listdir(a.out_dir):
+    sys.exit("REFUSED: registry output directory is not empty; use a fresh directory")
 os.makedirs(a.out_dir, exist_ok=True)
-reg.to_csv(os.path.join(a.out_dir, "PRIVATE_registry.csv.gz"), index=False, compression="gzip")
+registry_path = os.path.join(a.out_dir, "PRIVATE_registry.csv.gz")
+reg.to_csv(registry_path, index=False, compression="gzip")
+meta["private_registry_sha256"] = sha(registry_path)
 cells.to_csv(os.path.join(a.out_dir, "registry_cells.csv"), index=False)
 tot.to_csv(os.path.join(a.out_dir, "registry_strata.csv"), index=False)
 excl.to_csv(os.path.join(a.out_dir, "registry_exclusions.csv"), index=False)
