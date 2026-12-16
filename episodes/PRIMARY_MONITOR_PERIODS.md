@@ -27,3 +27,6 @@ Official references:
 - [EPA AQS Primary Monitor Period transaction](https://aqs.epa.gov/aqsweb/documents/codingmanual/html/fromdatabase/Primary%20Monitor%20Period.html)
 - [EPA AQS API documentation: monitor profile Primary Indicator](https://aqs.epa.gov/aqsweb/documents/ramltohtml.html)
 - [40 CFR Part 50, Appendix N](https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol2/xhtml/CFR-2025-title40-vol2-part50-appN.html)
+
+## Dec 15 proposed correction to current-flag sensitivity
+The AirData current-flag helper is a historical extrapolation, not an authoritative dated source. It now leaves collocation fields blank rather than inferring eligibility from same-site POC presence. Run only with `--partial-primary-coverage`; the sensitivity refuses a labeled approximation without that option, or a labeled approximation carrying inferred collocation. This separate branch change requires full regression review. See `../research-audits/DEC15_MEASUREMENT_ACCEPTANCE_AUDIT.md`.

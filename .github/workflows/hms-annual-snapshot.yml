@@ -1,0 +1,31 @@
+name: NOAA annual HMS snapshot acquisition
+on:
+  push:
+    branches: ['chatgpt/dec16-measurement-acceptance']
+    paths:
+      - '.github/workflows/hms-annual-snapshot.yml'
+      - 'episodes/acquire_hms_annual_snapshot.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Retrieve and validate official annual bundles
+        run: python episodes/acquire_hms_annual_snapshot.py --cache "$RUNNER_TEMP/hms-new-snapshot" --out "$RUNNER_TEMP/hms-annual-manifest.json"
+      - name: Preserve new snapshot and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hms-new-snapshot-2021-2025
+          path: |
+            ${{ runner.temp }}/hms-new-snapshot/*.zip
+            ${{ runner.temp }}/hms-annual-manifest.json
+          if-no-files-found: warn
+          retention-days: 14

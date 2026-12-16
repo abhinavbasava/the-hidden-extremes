@@ -4,9 +4,10 @@ EPA AirData's aqs_monitors.csv (https://aqs.epa.gov/aqsweb/airdata/aqs_monitors.
 "NAAQS Primary Monitor" flag for each monitor. That flag is the monitor's CURRENT designation; the
 file has no date-ranged AQS Primary Monitor Periods. This script writes the flag as one period per
 flagged PM2.5 (88101) monitor, from January 1 of its first year of data to its last sample date, and
-lists the site's other 88101 POCs as collocated fallbacks. Every row says so in primary_source.
+does NOT infer collocated fallbacks from other POCs at the same site. Every row labels the
+historical extrapolation in primary_source. This is a current-primary-only approximation.
 
-Use: a labelled sensitivity input for 10_reference_sensitivity.py --primary-periods. It is not the
+Use only with 10_reference_sensitivity.py --primary-periods FILE --partial-primary-coverage. It is not the
 authoritative date-ranged record; if a site changed its primary monitor during 2018-2025, this file
 assigns today's designation to the whole period. Sites with no flagged monitor are left out, so
 their site-days drop out of the primary-monitor scenario (they are not filled from POC order).
@@ -19,7 +20,6 @@ import pandas as pd
 
 SOURCE = ("EPA AirData aqs_monitors.csv 'NAAQS Primary Monitor' = Y (current designation, applied to the "
           "monitor's whole period; approximation, not date-ranged AQS Primary Monitor Periods)")
-COLLOCATION = "EPA AirData aqs_monitors.csv: other parameter-88101 POCs at the same AQS site"
 
 
 def build(m):
@@ -36,12 +36,12 @@ def build(m):
         if pd.isna(r.First_Year_of_Data):
             no_start += 1  # no first year of data: no period can be stated, so the site is left out
             continue
-        others = sorted(int(p) for p in m.loc[(m.site == r.site) & (m.POC != r.POC), "POC"].dropna().unique())
+        # Same-site POC presence is not dated evidence of a suitable collocated monitor.
         rows.append({"site": r.site, "parameter_code": 88101, "primary_poc": int(r.POC),
-                     "collocated_pocs": ";".join(str(p) for p in others),
+                     "collocated_pocs": "",
                      "begin_date": f"{int(r.First_Year_of_Data)}-01-01",
                      "end_date": "" if pd.isna(r.Last_Sample_Date) else str(r.Last_Sample_Date),
-                     "primary_source": SOURCE, "collocation_source": COLLOCATION if others else ""})
+                     "primary_source": SOURCE, "collocation_source": ""})
     if no_start:
         print(f"{no_start} flagged monitor(s) without a first year of data left out")
     return pd.DataFrame(rows), int((counts > 1).sum())

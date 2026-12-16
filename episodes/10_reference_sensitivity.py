@@ -75,6 +75,11 @@ def main():
         # rather than silently treating an unsuitable method as regulatory truth.
         periods = load_primary_periods(a.primary_periods)
         partial = a.partial_primary_coverage
+        approximate = periods.primary_source.str.contains(r'approximation|current designation', case=False, regex=True, na=False)
+        if approximate.any() and not partial:
+            raise SystemExit('REFUSED: current-flag approximation requires --partial-primary-coverage; not authoritative history')
+        if (approximate & periods.collocated_pocs.str.strip().ne('')).any():
+            raise SystemExit('REFUSED: current-flag approximation must not infer collocated fallback; use documented dated metadata')
         cov = active_periods(pocs, periods)
         n_uncovered = int((cov.n_active != 1).sum())
         require_naaqs_suitable_poc_days_fast(pocs, periods, allow_partial=partial)
@@ -137,9 +142,9 @@ def main():
     if a.primary_periods:
         n_missing = int(primary.truth_primary_appendix_n_like.isna().sum())
         if a.partial_primary_coverage:
-            print("Designated-primary sensitivity uses a PARTIAL-coverage period file (see primary_source; for example the "
-                  "AirData current-flag approximation). It is Appendix N-inspired and approximate, not an official "
-                  "regulatory site record; uncovered site-days are left out and counted above.")
+            print("Designated-primary sensitivity uses a PARTIAL-coverage period file (see primary_source). "
+                  "The AirData current-flag approximation, if used, is a historical extrapolation with no inferred fallback. "
+                  "This is not an official regulatory site record; uncovered site-days are left out and counted above.")
         else:
             print("Designated-primary sensitivity uses date-ranged AQS primary-monitor periods and explicit collocation metadata; it is Appendix N-inspired, not an official regulatory site record.")
         print(f"Primary/collocated-value coverage: {len(primary) - n_missing:,}/{len(primary):,} site-days; {n_missing:,} remain missing because neither the primary nor a documented collocated POC had a valid value.")
