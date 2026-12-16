@@ -3,6 +3,8 @@ on:
   push:
     branches: [chatgpt/dec16-public-smoke-review]
     paths: ['.github/workflows/dec16-ambient-check.yml']
+  pull_request:
+    branches: [chatgpt/dec16-development-evidence-v2]
   workflow_dispatch:
 permissions:
   contents: read
