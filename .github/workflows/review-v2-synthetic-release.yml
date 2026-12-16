@@ -1,0 +1,48 @@
+name: V2 review and synthetic release verification
+on:
+  push:
+    branches: ['chatgpt/dec15-review-v2-validation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fast, full]
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      ANTHROPIC_API_KEY: fixture-not-a-key
+      OPENAI_API_KEY: fixture-not-a-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned repository dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Verify source migration syntax
+        run: python episodes/run_v2_release.py --check-only
+      - name: Run Node core and process tests
+        run: |
+          node episodes/review_packet/reduced_disclosure_v2/test_review_gate.mjs
+          python episodes/review_packet/reduced_disclosure_v2/test_cli.py
+      - name: Run review bridge
+        run: python episodes/test_registry_review_gate.py
+      - name: Existing pilot selftest
+        working-directory: pilot
+        run: python 11_selftest.py
+      - name: Synthetic release gate
+        shell: bash
+        run: |
+          if [ "${{ matrix.mode }}" = fast ]; then
+            python episodes/run_v2_release.py --fast
+          else
+            python episodes/run_v2_release.py
+          fi
