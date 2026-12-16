@@ -1,5 +1,9 @@
 # The Hidden Extremes | PROJECT_STATUS
 
+## Dec 15, 2026 (ET) draft PR13 update
+Latest branch-specific status: V2 registry gate, registry-to-sampler provenance, and temporary full release-fixture migration adapter implemented. Prior 36 core / 47 Node CLI / 22 Python bridge results are historical synthetic checks; new isolated sampler logic probe 20/20, full module and fast/full E2E not yet verified. No actual AI results or review approvals. PR13 remains draft; PR11 remains open (v18.3, prior exact-head CI success). See portfolio/DEC15_NATIONAL_READINESS_AND_RELEASE_AUDIT.md. The Dec11 snapshot below is historical and not the current PR state.
+
+
 **Snapshot:** December 11, 2026 (Eastern Time). **Main:** v18.2 is merged through PR #8. **Working branch:** `claude/v18-release` (PR #9 head). **PR #9** is an open draft carrying the Opus 5.5 migration, stricter token/reliability gates, and the 500-site-day export guard. GitHub currently reports PR #9 as mergeable, but it remains a draft and has no complete green CI on its latest head. **PR #7** is also an open draft, 39 commits behind `main`, and contains proposed reduced-disclosure reviewer packets. Do not merge PR #9 until the latest code has passed CI; do not merge PR #7 until it is rebased and its review-packet integration is verified.
 
 **Latest verified v18.2 release gate before the Opus migration:** run [#48667559156](https://github.com/abhinavbasava/the-hidden-extremes/actions/runs/48667559156) passed 149 unit tests, 31/31 pipeline self-tests, 117/117 fast synthetic E2E checks, 117/117 full synthetic E2E checks and independent preflight. These are software checks, not AI research results. Preserve the artifact before its December 24 retention expiry.
