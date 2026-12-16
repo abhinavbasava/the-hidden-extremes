@@ -1,0 +1,88 @@
+name: Reference rebuild and screening acceptance
+on:
+  push:
+    branches: ['chatgpt/dec16-measurement-acceptance']
+    paths:
+      - '.github/workflows/reference-rebuild-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - name: Restore and verify eight pinned annual sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/acceptance"
+          python episodes/verify_aqs_archives.py --cache "$RUNNER_TEMP/aqs-private" --out "$RUNNER_TEMP/acceptance/aqs-report.json" --download-missing
+      - name: Rebuild private site-day tables and independently verify aggregate history
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          c="$RUNNER_TEMP/aqs-private"
+          python pilot/01_site_days.py "$c"/daily_88101_{2018,2019,2020}.csv "$c/site_days_2018_2020.csv.gz"
+          python pilot/01_site_days.py "$c"/daily_88101_{2021,2022,2023,2024,2025}.csv "$c/site_days_2021_2025.csv.gz"
+          python - <<'PY'
+          import csv, gzip, hashlib, json, os
+          from pathlib import Path
+          import pandas as pd
+          root=Path(os.environ['GITHUB_WORKSPACE'])
+          cache=Path(os.environ['RUNNER_TEMP'])/'aqs-private'
+          out=Path(os.environ['RUNNER_TEMP'])/'acceptance'
+          derived=next(csv.DictReader((root/'pilot/derived_content_manifest.csv').open()))
+          dev=cache/'site_days_2018_2020.csv.gz'
+          with gzip.open(dev,'rb') as f:
+              got=hashlib.file_digest(f,'sha256').hexdigest()
+          expected=derived['content_sha256']
+          hist=pd.read_csv(root/'episodes/site_days_2021_2025_qc.csv')
+          new=pd.read_csv(cache/'site_days_2021_2025_qc.csv')
+          cols=['file','rows_in_states','rows_after_duration_event_completeness','rows_dropped_t640_original_236_238','poc_days_with_2plus_rows','poc_days_with_conflicting_values','site_days']
+          eq=hist[cols].reset_index(drop=True).equals(new[cols].reset_index(drop=True))
+          report={'development_content_sha256':got,'expected_development_sha256':expected,'development_hash_match':got==expected,'evaluation_aggregate_qc_match':bool(eq),'evaluation_site_days':int(new.site_days.sum()),'note':'Evaluation parity here is aggregate only; no individual outcomes exported.'}
+          for tag,p in [('development',dev),('evaluation',cache/'site_days_2021_2025.csv.gz')]:
+              d=pd.read_csv(p,usecols=['site','date','pm25'])
+              import numpy as np
+              report[tag]={'site_days':len(d),'unique_site_days':not d.duplicated(['site','date']).any(),'all_finite':bool(np.isfinite(d.pm25).all())}
+          (out/'rebuild.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          assert got==expected, 'development decompressed content differs from pin'
+          assert eq, 'evaluation aggregate QC differs from prior summary'
+          assert all(report[t]['unique_site_days'] and report[t]['all_finite'] for t in ['development','evaluation'])
+          PY
+      - name: Run development-only measurement sensitivities
+        run: |
+          c="$RUNNER_TEMP/aqs-private"
+          python episodes/10_reference_sensitivity.py "$c"/daily_88101_{2018,2019,2020}.csv --states West --out "$RUNNER_TEMP/acceptance/development-reference"
+      - name: Run reference and episode regression tests
+        run: python -m pytest -q episodes/tests
+      - name: Audit legacy HMS screen without exporting case details
+        run: |
+          if test -f episodes/high_with_hms.csv.gz; then
+            python episodes/hms_screening_qc.py episodes/high_with_hms.csv.gz --out "$RUNNER_TEMP/acceptance/hms-screen.json"
+          else
+            echo 'Historical overlay not tracked at expected path; private source required'
+            exit 1
+          fi
+      - name: Upload aggregate evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-rebuild-acceptance
+          path: |
+            ${{ runner.temp }}/acceptance/aqs-report.json
+            ${{ runner.temp }}/acceptance/rebuild.json
+            ${{ runner.temp }}/acceptance/development-reference_summary.csv
+            ${{ runner.temp }}/acceptance/development-reference_by_year.csv
+            ${{ runner.temp }}/acceptance/development-reference_instrument_classes.csv
+            ${{ runner.temp }}/acceptance/hms-screen.json
+          if-no-files-found: warn
+          retention-days: 14
