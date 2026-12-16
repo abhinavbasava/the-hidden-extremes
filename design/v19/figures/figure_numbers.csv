@@ -1,0 +1,16 @@
+,value
+smoke_usg_site_days,2339.0
+hidden_extreme_site_days,120.0
+hidden_extremes_idw_missed,120.0
+other_site_days,2219.0
+other_idw_missed,277.0
+all_idw_missed,397.0
+hidden_share_of_misses,0.3023
+sites_with_hidden_extreme,48.0
+sites_in_frame,189.0
+states_with_hidden_extreme,8.0
+max_hidden_truth,295.2
+west_sites_shown,188.0
+west_hidden_sites_shown,47.0
+west_hidden_site_days_shown,119.0
+california_hidden_site_days,93.0
