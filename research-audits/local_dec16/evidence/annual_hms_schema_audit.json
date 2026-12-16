@@ -1,0 +1,133 @@
+{
+  "snapshot": "new official annual archive downloads, not historical daily byte parity",
+  "artifact_sha256": "4feda8c8b2be28fe64c93565eeb711060ff140536c9a5e99b1fa54b6a38f2928",
+  "rows": [
+    {
+      "year": 2021,
+      "sha256": "f5526f3fe703d0d9f2c90139d46c9560b85b66a76b18bee667d754ec476cebaa",
+      "bytes": 5882666,
+      "features": 27445,
+      "crs": "EPSG:4326",
+      "densities": {
+        "Light": 17979,
+        "Medium": 5360,
+        "Heavy": 4106
+      },
+      "bad_start": 0,
+      "bad_end": 0,
+      "reversed": 0,
+      "zero_duration": 7059,
+      "cross_utc_date": 4548,
+      "start_dates_in_year": 365,
+      "start_outside_year": 0,
+      "end_outside_year": 0,
+      "empty_geometry": 0,
+      "invalid_geometry": 1,
+      "geometry_types": {
+        "Polygon": 27445
+      }
+    },
+    {
+      "year": 2022,
+      "sha256": "9861aa1f003e4b2b45f414a7320e26352562c044ed82ee853b1a588381618869",
+      "bytes": 5449558,
+      "features": 21768,
+      "crs": "EPSG:4326",
+      "densities": {
+        "Light": 13987,
+        "Medium": 5295,
+        "Heavy": 2486
+      },
+      "bad_start": 0,
+      "bad_end": 0,
+      "reversed": 0,
+      "zero_duration": 2230,
+      "cross_utc_date": 4329,
+      "start_dates_in_year": 365,
+      "start_outside_year": 0,
+      "end_outside_year": 8,
+      "empty_geometry": 0,
+      "invalid_geometry": 3,
+      "geometry_types": {
+        "Polygon": 21768
+      }
+    },
+    {
+      "year": 2023,
+      "sha256": "82ba53f45cc426845936c0a56b3cef4a6d7fc66fc76e5ec0648351a5911a799c",
+      "bytes": 6271670,
+      "features": 20191,
+      "crs": "EPSG:4326",
+      "densities": {
+        "Light": 11871,
+        "Medium": 5284,
+        "Heavy": 3036
+      },
+      "bad_start": 0,
+      "bad_end": 0,
+      "reversed": 0,
+      "zero_duration": 1349,
+      "cross_utc_date": 4097,
+      "start_dates_in_year": 364,
+      "start_outside_year": 0,
+      "end_outside_year": 0,
+      "empty_geometry": 0,
+      "invalid_geometry": 3,
+      "geometry_types": {
+        "Polygon": 20191
+      }
+    },
+    {
+      "year": 2024,
+      "sha256": "8da3b235756f34a0492598e1ba578b6f5fb4fd6d59289df74f7ba8bd9d3e1a0b",
+      "bytes": 5050322,
+      "features": 12527,
+      "crs": "EPSG:4326",
+      "densities": {
+        "Light": 8486,
+        "Medium": 3008,
+        "Heavy": 1033
+      },
+      "bad_start": 0,
+      "bad_end": 0,
+      "reversed": 0,
+      "zero_duration": 941,
+      "cross_utc_date": 2894,
+      "start_dates_in_year": 366,
+      "start_outside_year": 0,
+      "end_outside_year": 0,
+      "empty_geometry": 0,
+      "invalid_geometry": 4,
+      "geometry_types": {
+        "Polygon": 12527
+      }
+    },
+    {
+      "year": 2025,
+      "sha256": "ef24aa9f38382a47c732c601ba6dbfbb61b8860b124ad13a295ef1a4b0155ab7",
+      "bytes": 8979250,
+      "features": 24238,
+      "crs": "EPSG:4326",
+      "densities": {
+        "Light": 15237,
+        "Medium": 5997,
+        "Heavy": 3004
+      },
+      "bad_start": 0,
+      "bad_end": 0,
+      "reversed": 0,
+      "zero_duration": 188,
+      "cross_utc_date": 3176,
+      "start_dates_in_year": 365,
+      "start_outside_year": 0,
+      "end_outside_year": 27,
+      "empty_geometry": 0,
+      "invalid_geometry": 7,
+      "geometry_types": {
+        "Polygon": 24238
+      }
+    }
+  ],
+  "total_features": 106169,
+  "total_cross_utc_date": 19044
+}

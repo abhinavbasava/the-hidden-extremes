@@ -1,0 +1,306 @@
+{
+  "scope": "development 2019 and 2020. Analytic quantiles and three synthetic draws. No LLM.",
+  "versions": [
+    "2.3.5",
+    "2.2.3",
+    "1.17.0",
+    "1.8.0"
+  ],
+  "fits": [
+    {
+      "year": 2019,
+      "arm": "neighbors",
+      "density": 0,
+      "seed": 201900,
+      "n_train": 3074,
+      "n_generated": 452,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km"
+      ],
+      "imputation": {
+        "log_idw": 2.8071453416689116,
+        "log_max_nb": 3.068052935133617,
+        "log_near_km": 3.242592351485517
+      },
+      "k": 6,
+      "bic": [
+        22594.256922017135,
+        20188.2087898165,
+        19720.310723199433,
+        19474.56130923625,
+        19431.558493909204,
+        19384.854970791377
+      ]
+    },
+    {
+      "year": 2019,
+      "arm": "plume",
+      "density": 2,
+      "seed": 201912,
+      "n_train": 1767,
+      "n_generated": 374,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km"
+      ],
+      "imputation": {
+        "log_idw": 2.678849989961715,
+        "log_max_nb": 2.928523523860541,
+        "log_near_km": 3.2308043957334744
+      },
+      "k": 5,
+      "bic": [
+        12845.848723500847,
+        11630.229377903986,
+        11247.188643638525,
+        11175.944769235632,
+        11105.499098993445,
+        11387.818525938605
+      ]
+    },
+    {
+      "year": 2019,
+      "arm": "plume",
+      "density": 3,
+      "seed": 201913,
+      "n_train": 1307,
+      "n_generated": 78,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km"
+      ],
+      "imputation": {
+        "log_idw": 2.9787641878134994,
+        "log_max_nb": 3.261935314328648,
+        "log_near_km": 3.317815772723105
+      },
+      "k": 5,
+      "bic": [
+        9920.913093269806,
+        8892.500865659786,
+        8769.300981577653,
+        8778.95267383849,
+        8754.579008994599,
+        8793.426677971715
+      ]
+    },
+    {
+      "year": 2019,
+      "arm": "weather",
+      "density": 2,
+      "seed": 201922,
+      "n_train": 1767,
+      "n_generated": 374,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km",
+        "temp_mean_f",
+        "dewpoint_f",
+        "wind_mean_kt"
+      ],
+      "imputation": {
+        "log_idw": 2.678849989961715,
+        "log_max_nb": 2.928523523860541,
+        "log_near_km": 3.2308043957334744,
+        "temp_mean_f": 70.5,
+        "dewpoint_f": 49.5,
+        "wind_mean_kt": 5.3
+      },
+      "k": 6,
+      "bic": [
+        27205.30907184853,
+        25622.7168907696,
+        25275.747128855925,
+        24668.43313411285,
+        24492.44595035124,
+        24366.46520914051
+      ]
+    },
+    {
+      "year": 2019,
+      "arm": "weather",
+      "density": 3,
+      "seed": 201923,
+      "n_train": 1307,
+      "n_generated": 78,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km",
+        "temp_mean_f",
+        "dewpoint_f",
+        "wind_mean_kt"
+      ],
+      "imputation": {
+        "log_idw": 2.9787641878134994,
+        "log_max_nb": 3.261935314328648,
+        "log_near_km": 3.317815772723105,
+        "temp_mean_f": 73.6,
+        "dewpoint_f": 49.2,
+        "wind_mean_kt": 4.8
+      },
+      "k": 5,
+      "bic": [
+        20630.460221009565,
+        19393.545181962585,
+        18978.06323128093,
+        18677.536361786493,
+        18539.00807118318,
+        18620.348834621174
+      ]
+    },
+    {
+      "year": 2020,
+      "arm": "neighbors",
+      "density": 0,
+      "seed": 202000,
+      "n_train": 3526,
+      "n_generated": 6213,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km"
+      ],
+      "imputation": {
+        "log_idw": 2.7091163902237723,
+        "log_max_nb": 2.975529566236472,
+        "log_near_km": 3.242592351485517
+      },
+      "k": 6,
+      "bic": [
+        25699.754823397227,
+        23093.093944090157,
+        22407.780335926524,
+        22221.70448990115,
+        22160.21639786809,
+        21830.172099724336
+      ]
+    },
+    {
+      "year": 2020,
+      "arm": "plume",
+      "density": 2,
+      "seed": 202012,
+      "n_train": 2141,
+      "n_generated": 2713,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km"
+      ],
+      "imputation": {
+        "log_idw": 2.586632036948241,
+        "log_max_nb": 2.833213344056216,
+        "log_near_km": 3.2308043957334744
+      },
+      "k": 6,
+      "bic": [
+        15519.23225470388,
+        13969.125567313964,
+        13592.70859925988,
+        13455.146082808906,
+        13447.794058574656,
+        13262.540150139906
+      ]
+    },
+    {
+      "year": 2020,
+      "arm": "plume",
+      "density": 3,
+      "seed": 202013,
+      "n_train": 1385,
+      "n_generated": 3500,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km"
+      ],
+      "imputation": {
+        "log_idw": 2.936320797435054,
+        "log_max_nb": 3.2228678461377385,
+        "log_near_km": 3.317815772723105
+      },
+      "k": 4,
+      "bic": [
+        10495.530627662725,
+        9437.600714748693,
+        9420.574876982622,
+        9244.217311116345,
+        9287.211466697852,
+        9346.667548039652
+      ]
+    },
+    {
+      "year": 2020,
+      "arm": "weather",
+      "density": 2,
+      "seed": 202022,
+      "n_train": 2141,
+      "n_generated": 2713,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km",
+        "temp_mean_f",
+        "dewpoint_f",
+        "wind_mean_kt"
+      ],
+      "imputation": {
+        "log_idw": 2.586632036948241,
+        "log_max_nb": 2.833213344056216,
+        "log_near_km": 3.2308043957334744,
+        "temp_mean_f": 69.3,
+        "dewpoint_f": 48.4,
+        "wind_mean_kt": 5.2
+      },
+      "k": 6,
+      "bic": [
+        33236.65335648701,
+        31174.72817192001,
+        30396.576698742112,
+        30066.58770985101,
+        29851.403524279853,
+        27489.646458690935
+      ]
+    },
+    {
+      "year": 2020,
+      "arm": "weather",
+      "density": 3,
+      "seed": 202023,
+      "n_train": 1385,
+      "n_generated": 3500,
+      "features": [
+        "log_idw",
+        "log_max_nb",
+        "log_near_km",
+        "temp_mean_f",
+        "dewpoint_f",
+        "wind_mean_kt"
+      ],
+      "imputation": {
+        "log_idw": 2.936320797435054,
+        "log_max_nb": 3.2228678461377385,
+        "log_near_km": 3.317815772723105,
+        "temp_mean_f": 73.3,
+        "dewpoint_f": 48.849999999999994,
+        "wind_mean_kt": 4.8
+      },
+      "k": 6,
+      "bic": [
+        21870.58175536439,
+        20562.73521279279,
+        20317.92865694139,
+        17904.44671910598,
+        17721.211542363653,
+        17635.438561975887
+      ]
+    }
+  ],
+  "generated_sha256": "84851623a421e307e2ae20e232e1952767e458c776ed838907731f94a75de182"
+}

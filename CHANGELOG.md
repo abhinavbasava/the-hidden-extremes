@@ -1,5 +1,8 @@
 # Changelog
 
+**December 16 local development study (separate exploratory work).** See research-audits/local_dec16/METHODS.md. Generated 6,665 chronological site-day reconstructions with three local Gaussian mixture conditions and 59,985 stochastic values. Weather median recovered 1/68 hidden highs, with 302 misses and 260 false alarms overall versus IDW 262 and 288. This is development-only, with no paid calls, final model change, approvals, or confirmatory generation. Candidate-level source reviews remain outside this branch to preserve independence.
+
+
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
