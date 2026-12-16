@@ -2,7 +2,7 @@
 # The Hidden Extremes
 
 **2026-27 TSA High School Data Science and Analytics**  
-Abhinav Basava and Pratyush, Panther Creek High School, NC
+Abhinav Basava and Pratyush Hesi, Panther Creek High School, NC
 
 ## About the Project
 
