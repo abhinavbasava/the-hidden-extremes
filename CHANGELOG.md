@@ -1,5 +1,7 @@
 # Changelog
 
+**Draft PR13, Dec 15, 2026 (not a main release):** V2 mandatory review gate, registry output digest, independent sampler manifest pin, isolated sampler logic 20/20; test-only legacy fixture adapter and branch CI workflow. Full direct-module and release CI pending. No real experiment/approval. See portfolio/DEC15_NATIONAL_READINESS_AND_RELEASE_AUDIT.md.
+
 Each version replaces the previous one on `main`; tags keep every version.
 Details live in `pilot/README.md` ("Changes from ...").
 
