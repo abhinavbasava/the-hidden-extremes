@@ -1,0 +1,7 @@
+model,rule,flagged,found,low_found,severe_found
+neighbors,median,0,0,0,0
+neighbors,p95,524,39,485,5
+plume,median,0,0,0,0
+plume,p95,483,40,443,7
+weather,median,2,1,1,0
+weather,p95,500,37,463,6

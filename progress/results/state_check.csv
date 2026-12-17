@@ -1,0 +1,13 @@
+score,region,pool,reviewed,highs,found,over55
+neighbors_prob_high,all,4081,408,68,35,4
+neighbors_prob_high,CA,2272,227,51,23,2
+neighbors_prob_high,other,1809,181,17,10,0
+risk,all,4081,408,68,32,5
+risk,CA,2272,227,51,17,3
+risk,other,1809,181,17,11,1
+peak,all,4081,408,68,32,4
+peak,CA,2272,227,51,20,3
+peak,other,1809,181,17,10,0
+idw,all,4081,408,68,28,5
+idw,CA,2272,227,51,18,4
+idw,other,1809,181,17,10,0

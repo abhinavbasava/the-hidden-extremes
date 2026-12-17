@@ -1,100 +1,34 @@
-
 # The Hidden Extremes
 
-**2026-27 TSA High School Data Science and Analytics**  
-Abhinav Basava and Pratyush Hesi, Panther Creek High School, NC
+When nearby air monitors all read low, can a model recover a local spike in fine particles?
 
-## About the Project
+[Paper and poster](progress/Hidden_Extremes_Progress_Check.pdf) · [Paper](progress/Hidden_Extremes_Paper.pdf) · [Poster](progress/Hidden_Extremes_Poster.pdf) · [Generated data](progress/evidence/Hidden_Extremes_Local_Generated.csv)
 
-During a wildfire smoke event, one air quality monitor can record a high concentration of fine particulate matter (PM2.5) even when nearby monitors report much lower levels. If that reading is missing, estimating it from surrounding monitors can hide the spike.
+The weather model missed 67 of 68 hidden highs. A hidden high is a daily PM2.5 reading of at least 35.5 µg/m³ when all three to five selected neighbors read below that cutoff. An average with positive weights cannot cross that line. A conditional model can, but rarely did in this test.
 
-We're studying whether generative AI can recover these missing readings using nearby observations, smoke data, and weather information. We're comparing its estimates with conventional statistical methods to see how often each method misses high concentrations or raises false alarms.
+## What the data show
 
-Our research focuses on wildfire smoke episodes in the western United States from 2021 to 2025.
+The first screen covered 2018–2020. It included 120 hidden highs. We used 2018 to train the first model and restricted evaluation to western sites. That removed 51 cases in 2018 and one in Georgia, leaving 68 hidden highs among 6,665 test records from 2019–2020.
 
-## How It Works
+We also asked which records an analyst should retrieve if readings were delayed. In 408 requests the neighbor model found 35 highs, the highest-neighbor rule found 32 and a distance-weighted average found 28. After excluding each target state's earlier measurements from training, the neighbor model tied the highest-neighbor rule at 32. The model's original probabilities implied about 49 highs in the first 408 records. Treat the ranking as exploratory.
 
-1. Collect daily PM2.5 measurements from the EPA and smoke and weather data from NOAA.
-2. Identify and independently review candidate wildfire smoke episodes.
-3. Withhold the PM2.5 reading at a target site and use surrounding observations to estimate it.
-4. Compare the AI estimates with the withheld measurements and two conventional methods: inverse-distance weighting (IDW) and contextual regression.
-5. Measure how often each method misses high readings, falsely flags lower readings, or fails to produce an estimate.
+## Reproduce the study
 
-We define a **hidden extreme** as a site-day with a PM2.5 concentration of at least 35.5 µg/m³ when all selected neighboring sites are below that threshold.
+The [analysis notes](progress/README.md) describe the inputs, software, model settings and checks. The [calibration table](progress/results/calibration_by_review.csv) compares expected and measured counts. The [state comparison](progress/results/state_check.csv) records the geographic test.
 
-Since IDW calculates a weighted average of nearby readings, it cannot estimate a concentration above the highest neighboring measurement. We want to find out whether additional environmental context helps AI overcome this limitation without introducing too many false alarms.
+## Separate follow-up study
 
-The 35.5 µg/m³ threshold is used for this study. Our site-day reference is not an official EPA site AQI value. The contextual regression comparison is exploratory because it does not use exactly the same inputs as the AI.
+The [later-season plan](CURRENT_PROTOCOL.md) covers a different question about a language model. Its confirmatory run is pending. The results above come from locally fitted Gaussian mixtures. No language model supplied the PM2.5 values in the CSV.
 
-## Current Progress
+- [Project status](PROJECT_STATUS.md) records completed work and open decisions.
+- [Research limits](WEAKNESSES.md) describes where the current evidence stops.
+- [Sources](research/RESEARCH_REGISTER.md) and [restoration notes](portfolio/SOURCE_RESTORATION_REPORT.md) trace the inputs.
+- [Change history](CHANGELOG.md) links earlier methods and development records.
 
-The data processing and evaluation pipeline is currently in development. We have a separate engineering pilot using 2020 data and synthetic tests for the confirmatory workflow.
+## Working with the repository
 
-The episode reviews and final research protocol are still pending approval. We have not completed the confirmatory study or generated live AI estimates.
+The paper uses 35.5 µg/m³ as a daily comparison threshold. A site-day in these files is not an official EPA site AQI. A smoke polygon overhead does not establish the cause of pollution at ground level.
 
-For more information, see the [project status](PROJECT_STATUS.md) and [current research protocol](CURRENT_PROTOCOL.md).
+For the underlying workflows, see the [pilot guide](pilot/README.md), [episode screening guide](episodes/README.md) and [protocol approvals](PROTOCOL_APPROVAL.md). Both partners must approve and freeze the plan before the later study runs.
 
-## Repository Structure
-
-| Directory | Description |
-| --- | --- |
-| [episodes/](episodes/) | Wildfire smoke episode screening, review materials, and sampling |
-| [pilot/](pilot/) | Data processing, AI prompts, statistical models, scoring, and testing |
-| [research/](research/) | Literature review and research sources |
-| [research-audits/](research-audits/) | AI-assisted research audits and supporting analyses |
-| [figures/](figures/) | Figures and visualizations generated from project data |
-| [portfolio/](portfolio/) | TSA portfolio drafts and project documentation |
-| [semifinal/](semifinal/) | Semifinal preparation and practice |
-
-### Additional Documentation
-
-- [Project Status](PROJECT_STATUS.md)
-- [Current Research Protocol](CURRENT_PROTOCOL.md)
-- [Known Limitations](WEAKNESSES.md)
-- [Research Register](research/RESEARCH_REGISTER.md)
-- [Source Restoration Report](portfolio/SOURCE_RESTORATION_REPORT.md)
-- [Protocol Approval](PROTOCOL_APPROVAL.md)
-- [Changelog](CHANGELOG.md)
-
-## Getting Started
-
-Clone the repository:
-
-```bash
-git clone https://github.com/abhinavbasava/the-hidden-extremes.git
-cd the-hidden-extremes
-```
-
-Install the required Python packages:
-
-```bash
-pip install -r requirements.txt
-```
-
-### Running Tests
-
-```bash
-python pilot/11_selftest.py
-python pilot/tests/e2e/e2e_confirmatory.py
-python -m pytest
-```
-
-### Reproducing Development Findings
-
-```bash
-python pilot/20_development_findings.py
-```
-
-See the [pilot guide](pilot/README.md) and [episode screening guide](episodes/README.md) for the full workflow and data requirements.
-
-Do not run the confirmatory study until both partners have approved and frozen the research protocol.
-
-### Restoring from a Git Bundle
-
-If using the release bundle instead of cloning from GitHub, check out the release branch explicitly:
-
-```bash
-git clone the-hidden-extremes_v18_complete.bundle repo
-cd repo
-git checkout claude/v18-release
-```
+Project by Abhinav Basava and Pratyush Hesi. The [analysis notes](progress/README.md) describe the software and assistance used.

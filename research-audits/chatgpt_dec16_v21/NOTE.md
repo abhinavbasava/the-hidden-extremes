@@ -1,17 +1,13 @@
-# ChatGPT V21 summary (Dec 16): classification
+# December 16 evidence review
 
-Source: a pasted summary plus the two V21 PDFs. The research ZIP and judging review it names were not attached.
+The first review received two PDFs and a summary. Its [original assessment](https://github.com/abhinavbasava/the-hidden-extremes/blob/ca12122384f38093f3c79bea4c9e5531eac10f3a/research-audits/chatgpt_dec16_v21/NOTE.md) predates the addition of the development files.
 
-| Claim | Class | Basis |
-|---|---|---|
-| V21 is the strongest version yet and the design is more professional | Unsupported | Opinion; no comparison against v19.1 was provided |
-| Self-graded 128 of 150 (portfolio 65/80, poster 63/70) | Unsupported | Self-scored by the same tool that wrote the files. Not an independent judgment. Use for ranking fixes only |
-| Resources and AI reflection scored 3 of 10 | Correct and important | Matches the open items: questions 7 and 8 need the students' answers |
-| Independent validation is the highest-value next step | Correct and important | Matches the repo: 2021-2025 is the held-back confirmatory set |
-| Dataset eligibility needs coordinator confirmation | Correct and important | Open in the repo (`portfolio/COORDINATOR_EMAIL_DRAFT.md`) |
-| Calibration table (neighbor 49.3 expected vs 35 actual, and so on) | Unverified | Cannot be recomputed without the ZIP |
-| All 13 checksums passed; PDFs reproduce pixel for pixel | Unverified | ZIP not attached |
-| Findings come from "AI-generated environmental estimates" | Partially correct | The generator is a local Gaussian mixture, not a general-purpose generative AI model. The study question in the repo is about Claude Opus 5.5 |
-| Team ID and advisor certification missing | Correct and important | Blank on the poster and portfolio cover |
+## Recomputed
 
-Decision: V21 stays in `submissions/regional_v21/` as reference until both partners choose which study they enter. Nothing here changes `pilot/` or the frozen plan.
+- The [generated file](../../progress/evidence/Hidden_Extremes_Local_Generated.csv) has 6,665 rows from 220 sites and 215 dates. Joining measurements by site code, date and last training year gives 68 hidden highs. The weather median flagged one.
+- The [neighbor model](../../progress/results/calibration_by_review.csv) assigned 49.3 expected highs to its first 408 records. The measurements showed 35.
+- All 12 CSV files in the [progress manifest](../../progress/results.sha256) matched after regeneration. The [verification script](../../progress/verify.py) checks the new PDFs. These tests do not establish an exact visual match to the archived files or validate any additional checksum claimed for an earlier package.
+
+## Still open
+
+The 128/150 estimate in the intake summary was a self-assessment. There is no independent judging score. Eligibility of a fitted Gaussian mixture, the two student reflections, team identification and advisor certification still need attention. No independent episode reviews or new-season scores are established by this analysis.
