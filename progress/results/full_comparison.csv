@@ -1,0 +1,11 @@
+method,misses,false,hidden_hits,low_neighbor_false
+idw,262,288,0,0
+peak,68,916,0,0
+neighbors_median,297,254,0,0
+plume_median,278,274,0,0
+weather_median,302,260,1,1
+regression,185,422,0,1
+trees_neighbors,257,316,0,0
+trees_smoke_calendar_region,226,371,3,10
+trees_all,219,381,1,8
+logistic,302,244,0,0

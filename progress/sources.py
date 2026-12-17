@@ -1,0 +1,15 @@
+portfolio_refs = [
+    ('U.S. Environmental Protection Agency, “AirData daily PM2.5, parameter 88101,” 2018–2020, data set.', 'https://aqs.epa.gov/aqsweb/airdata/download_files.html'),
+    ('U.S. Environmental Protection Agency, “AQI breakpoints,” Air Quality System, parameter 88101, 24-hour period, accessed Dec. 16, 2026.', 'https://aqs.epa.gov/aqsweb/documents/codetables/aqi_breakpoints.html'),
+    ('NOAA OSPO, “Hazard Mapping System fire and smoke product,” daily smoke polygons.', 'https://www.ospo.noaa.gov/products/land/hms.html'),
+    ('E. M. Considine et al., “Evaluation of model-based PM2.5 estimates for exposure assessment during wildfire smoke episodes in the Western U.S.,” Environ. Sci. Technol., vol. 57, no. 5, pp. 2031–2041, 2023.', 'https://doi.org/10.1021/acs.est.2c06288'),
+    ('U.S. Environmental Protection Agency, “Supplemental information on the EPA’s update of PM2.5 data from T640/T640X PM mass monitors,” May 2024.', 'https://www.epa.gov/system/files/documents/2024-05/2_supplemental-info_t640-data-update_final-05-13-2024.pdf'),
+    ('NOAA NCEI, “Integrated Surface Database,” ISD-Lite, hourly weather observations.', 'https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database'),
+    ('Scikit-learn developers, “Gaussian mixture model selection,” software documentation. Version used 1.8.0.', 'https://scikit-learn.org/stable/auto_examples/mixture/plot_gmm_selection.html'),
+    ('T. Saito and M. Rehmsmeier, “The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,” PLoS ONE, vol. 10, no. 3, e0118432, 2015.', 'https://doi.org/10.1371/journal.pone.0118432'),
+    ('D. R. Roberts et al., “Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,” Ecography, vol. 40, pp. 913–929, 2017.', 'https://doi.org/10.1111/ecog.02881'),
+    ('B. Van Calster et al., “Calibration: The Achilles heel of predictive analytics,” BMC Med., vol. 17, art. 230, 2019.', 'https://doi.org/10.1186/s12916-019-1466-7'),
+    ('T. Liu et al., “Is the smoke aloft? Caveats regarding the use of the Hazard Mapping System (HMS) smoke product as a proxy for surface smoke presence across the United States,” Int. J. Wildland Fire, vol. 33, WF23148, 2024.', 'https://doi.org/10.1071/WF23148'),
+    ('M. L. Childs et al., “Daily local-level estimates of ambient wildfire smoke PM2.5 for the contiguous US,” Environ. Sci. Technol., vol. 56, no. 19, pp. 13607–13621, 2022.', 'https://doi.org/10.1021/acs.est.2c02934'),
+    ('PublicaMundi, “US states,” MappingAPI, geographic boundary file, accessed via the project map.', 'https://github.com/PublicaMundi/MappingAPI/blob/master/data/geojson/us-states.json'),
+]

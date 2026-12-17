@@ -1,0 +1,5 @@
+rule,flagged,hits,false
+Fitted median,2,1,1
+At least two of three draws,27,1,26
+Any of three draws,199,15,184
+Fitted 95th percentile,500,37,463
